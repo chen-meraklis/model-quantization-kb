@@ -266,40 +266,6 @@
 .clip-legend i.is-tail { background: #e97d74; }
 .clip-legend i.is-line { background: #0b4a7a; }
 
-/* ---------- 08 KV Cache 计算器 ---------- */
-.kv-body {
-  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px 18px; padding: 8px 18px 0; align-items: start;
-}
-.kv-chart { grid-column: 1 / -1; }
-.kv-chart { min-width: 0; }
-.kv-chart svg { display: block; width: 100%; height: auto; }
-.kv-controls {
-  grid-column: 1 / -1;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 18px; align-content: start;
-}
-.kv-formula {
-  grid-column: 1 / -1; font-family: var(--mono); font-size: 11px; line-height: 1.65;
-  color: var(--ink-3); background: var(--surface-3); border: 1px solid var(--line-2);
-  border-radius: 8px; padding: 8px 10px; overflow-x: auto; white-space: nowrap;
-}
-.kv-formula b { color: var(--brand); font-weight: 650; }
-.kv-field { display: grid; gap: 3px; }
-.kv-field .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.kv-field label { font-size: 10.5px; color: var(--ink-4); }
-.kv-field output {
-  font-family: var(--mono); font-size: 11.5px; color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.kv-field input[type="range"] { width: 100%; accent-color: var(--brand); }
-.kv-models { display: flex; flex-wrap: wrap; gap: 5px; }
-.kv-models button {
-  font: inherit; font-size: 10.5px; padding: 3px 8px; border-radius: 6px;
-  border: 1px solid var(--line); background: #fff; color: var(--ink-3); cursor: pointer;
-}
-.kv-models button.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
-
 /* ---------- 响应式 ---------- */
 @media (max-width: 1080px) {
   .sc-axes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -308,8 +274,6 @@
 @media (max-width: 940px) {
   .bit-layout { grid-template-columns: minmax(0, 1fr); }
   .bit-side { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .kv-body { grid-template-columns: minmax(0, 1fr); }
-  .kv-controls { grid-template-columns: minmax(0, 1fr); }
   .bit-cells { overflow-x: auto; padding-bottom: 2px; }
 }
 @media (max-width: 760px) {
@@ -320,8 +284,8 @@
   .bit-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tm-compare { grid-template-columns: minmax(0, 1fr); }
   .table-wrap table { min-width: 640px; }
-  .bit-axis, .clip-canvas, .kv-chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .bit-axis svg, .clip-canvas svg, .kv-chart svg { min-width: 540px; }
+  .bit-axis, .clip-canvas { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bit-axis svg, .clip-canvas svg { min-width: 540px; }
   .qv[data-viz="axis"] .qv-canvas svg { min-width: 520px; }
   .qv[data-viz="matrix"] .qv-canvas svg { min-width: 720px; }
   .scroll-hint { display: block; }

@@ -6,7 +6,7 @@
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
 <link rel="stylesheet" href="assets/site.css?v=19">
-<link rel="stylesheet" href="assets/concepts.css?v=3">
+<link rel="stylesheet" href="assets/concepts.css?v=4">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -501,57 +501,8 @@
         <section class="block" id="c8">
           <h2><span class="num">08</span>KV Cache 与注意力量化</h2>
           <p>
-            权重是固定成本，KV Cache 是<strong>随序列增长的成本</strong>。长上下文下，KV 往往比权重更早达到显存上限；
-            量化 K/V 通常可将这部分显存减半或更多。
+            显存横条在 <a href="index.html#memory">首页 · 量化带来的显存收益</a>：权重是固定存储，激活是计算时的存储，KV 随序列增长。激活量化不改变权重体积。这里只说明两类量化改的不是同一件事。
           </p>
-
-          <figure class="qv qv-kv" data-viz="kv" aria-labelledby="kvTitle">
-            <div class="qv-head">
-              <div>
-                <b id="kvTitle">KV Cache：固定的权重，变长的缓存</b>
-                <small>横条随滑块变化。深色是量化后的权重，不随序列变；青色是 KV，随序列、batch 和精度变</small>
-              </div>
-              <div class="qseg" role="group" aria-label="选择缓存精度">
-                <button type="button" data-kv-bytes="2" class="on" aria-pressed="true">FP16</button>
-                <button type="button" data-kv-bytes="1" aria-pressed="false">INT8</button>
-                <button type="button" data-kv-bytes="0.5" aria-pressed="false">INT4</button>
-              </div>
-            </div>
-
-            <div class="kv-body">
-              <div class="kv-chart" data-kv-chart></div>
-              <div class="kv-controls">
-                <div class="kv-field">
-                  <div class="row"><label>模型形状</label></div>
-                  <div class="kv-models" role="group" aria-label="选择模型形状">
-                    <button type="button" data-kv-model="qwen7b" aria-pressed="false">7B 级</button>
-                    <button type="button" data-kv-model="qwen32b" class="on" aria-pressed="true">32B 级</button>
-                    <button type="button" data-kv-model="llama70b" aria-pressed="false">70B 级</button>
-                  </div>
-                </div>
-                <div class="kv-field">
-                  <div class="row"><label for="kvS">序列长度 S</label><output data-kv-s-out>32K</output></div>
-                  <input id="kvS" type="range" min="2048" max="262144" step="2048" value="32768" data-kv-s>
-                </div>
-                <div class="kv-field">
-                  <div class="row"><label for="kvB">batch</label><output data-kv-batch-out>1</output></div>
-                  <input id="kvB" type="range" min="1" max="8" step="1" value="1" data-kv-batch>
-                </div>
-              </div>
-              <div class="kv-formula" data-kv-formula></div>
-            </div>
-
-            <div class="qv-live" data-kv-live>
-              <div><span>KV 显存</span><b data-l="kv">—</b></div>
-              <div><span>单 token KV</span><b data-l="token">—</b></div>
-              <div><span>权重参考</span><b data-l="weights">—</b></div>
-              <div><span>KV / 权重</span><b data-l="ratio">—</b></div>
-            </div>
-            <figcaption>
-              图 8 · <b>权重量化省的是固定成本</b>，KV 量化省的是随序列增长的成本；
-              长上下文下 KV 可能超过权重。估算不含框架额外开销。
-            </figcaption>
-          </figure>
 
           <h3 class="sub">目标不同的两类量化</h3>
           <div class="grid cols-2">
@@ -669,7 +620,7 @@
 <script src="assets/data.js?v=5"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=3"></script>
-<script src="assets/concepts-viz.js?v=2"></script>
+<script src="assets/concepts-viz.js?v=3"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>
