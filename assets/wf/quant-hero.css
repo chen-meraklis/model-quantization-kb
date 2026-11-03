@@ -14,7 +14,7 @@
 }
 
 /* ---------------- 首屏左侧的两条路径 ---------------- */
-.hero-paths { display: grid; gap: 8px; margin: 0 0 24px; }
+.hero-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 22px; max-width: 760px; }
 .hp {
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr);
@@ -71,7 +71,8 @@
 }
 
 .qh-canvas { padding: 0 12px; }
-.qh-canvas svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+.qh-canvas svg,
+.qv-hero .qv-canvas svg { display: block; width: 100%; max-width: none; height: auto; font-family: var(--sans); }
 
 /* ---------------- bf16 位串 ---------------- */
 .qh-bit-title { font-size: 11px; font-weight: 650; fill: var(--ink-2); }
@@ -249,6 +250,7 @@
 
 /* ---------------- 窄屏 ---------------- */
 @media (max-width: 720px) {
+  .hero-paths { grid-template-columns: minmax(0, 1fr); max-width: none; }
   .qh-canvas { padding: 0 8px; }
   .qh-bit-title { font-size: 14px; }
   .qh-bit-sub { font-size: 13px; }

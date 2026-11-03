@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
-<link rel="stylesheet" href="assets/site.css?v=18">
-<link rel="stylesheet" href="assets/concepts.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=19">
+<link rel="stylesheet" href="assets/concepts.css?v=3">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -244,8 +244,8 @@
           <figure class="qv" data-viz="matrix" aria-labelledby="qvMxTitle">
             <div class="qv-head">
               <div>
-                <b id="qvMxTitle">张量粒度与量化误差热力图</b>
-                <small>行 = token（t）· 列 = channel（c）。格内三行是原始值、量化值、还原值；底色是二者之差。虚线框 = 共享同一个 scale 的范围</small>
+                <b id="qvMxTitle">张量粒度：四张对照热力图</b>
+                <small>同一张 8×8，从左到右、从上到下分别是原始值、量化值、还原值、误差。每张图只画一个量；虚线框是共享 scale 的范围</small>
               </div>
               <div class="qseg" role="group" aria-label="选择目标精度">
                 <button type="button" data-qv-bits="8" aria-pressed="false">INT8</button>
@@ -264,13 +264,6 @@
             <div class="qv-meta" data-qv-meta></div>
             <div class="qv-canvas" data-qv-canvas></div>
             <p class="scroll-hint">窄屏可左右滑动图表</p>
-            <p class="qv-pick" data-qv-pick>选中一格</p>
-            <div class="qv-live qv-cell" data-qv-cell aria-live="polite">
-              <div><span>原始值</span><b data-c="w">—</b></div>
-              <div><span>量化值</span><b data-c="q">—</b></div>
-              <div><span>还原值</span><b data-c="deq">—</b></div>
-              <div><span>原始 − 还原</span><b data-c="diff">—</b></div>
-            </div>
             <div class="qv-live" data-qv-live>
               <div><span>scale 个数</span><b data-l="scale">—</b></div>
               <div><span>最大误差</span><b data-l="max">—</b></div>
@@ -278,8 +271,8 @@
               <div><span>归零元素</span><b data-l="zero">—</b></div>
             </div>
             <figcaption>
-              图 3 · 底色不是权重大小，而是<strong>原始值与还原值的差</strong>。INT4、per-tensor 时，青框里的离群值独自决定整张张量的 scale，多数小权重的量化值变成 0。
-              切到 per-channel 或 per-group，scale 只在虚线框内共享，归零的格子变少，底色变浅。标尺固定为 per-tensor 的最大误差。per-head 不在这张 8×8 里，见下表。
+              图 3 · 四张图共用同一批数，但各看各的。原始值不随粒度变化；量化值和还原值在 INT4、per-tensor 下大多变成 0，因为青框里的离群值撑大了整张张量的 scale。
+              误差图是原始值减还原值，标尺固定为 per-tensor 的最大误差，粒度变细时这张图变浅。per-head 不在这张 8×8 里，见下表。
             </figcaption>
           </figure>
 
@@ -515,8 +508,8 @@
           <figure class="qv qv-kv" data-viz="kv" aria-labelledby="kvTitle">
             <div class="qv-head">
               <div>
-                <b id="kvTitle">KV Cache：随序列长度线性增长的成本</b>
-                <small>调整序列长度与 batch，按公式实时估算</small>
+                <b id="kvTitle">KV Cache：固定的权重，变长的缓存</b>
+                <small>横条随滑块变化。深色是量化后的权重，不随序列变；青色是 KV，随序列、batch 和精度变</small>
               </div>
               <div class="qseg" role="group" aria-label="选择缓存精度">
                 <button type="button" data-kv-bytes="2" class="on" aria-pressed="true">FP16</button>
@@ -675,8 +668,8 @@
 
 <script src="assets/data.js?v=5"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
-<script src="assets/quantviz.js?v=2"></script>
-<script src="assets/concepts-viz.js?v=1"></script>
+<script src="assets/quantviz.js?v=3"></script>
+<script src="assets/concepts-viz.js?v=2"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>
