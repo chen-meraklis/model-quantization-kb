@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计规范与前端口径 · 大模型量化知识库</title>
+<meta name="description" content="站点的字号阶梯、间距、色板与图表引擎：新增页面照此写法，就不必再手写 canvas 和临时像素值。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/wf/engine.css?v=1">
+<script src="assets/wf/engine.js?v=1" defer></script>
+</head>
+<body data-page="styleguide" data-crumb="设计规范">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap wf-hero-pad">
+
+    <section class="block" id="why">
+      <div class="eyebrow">Webfront · 站点引擎</div>
+      <h1 class="wf-t-2xl">让新页面长得像同一个站</h1>
+      <p class="section-lead">这一页既是设计规范，也是图表引擎的用法说明。它记录的三组数字来自对现有 11 个页面的静态审计：
+        <b>100 处内联 style</b>、<b>8 种字号</b>、<b>6 个游离色值</b>。引擎要做的，是把这些临时决定变成一次性的公共决定。</p>
+
+      <div class="wf-kpis wf-mt">
+        <div class="wf-stat"><span>站点 HTML 页</span><b data-wf-count="11">11</b></div>
+        <div class="wf-stat"><span>字号档位</span><b data-wf-count="8">8</b><em>收敛前</em></div>
+        <div class="wf-stat"><span>内联样式</span><b data-wf-count="100">100</b><em>处</em></div>
+        <div class="wf-stat"><span>图表声明</span><b data-wf-count="12">12</b><em>行 JSON</em></div>
+      </div>
+    </section>
+
+    <section class="block" id="type">
+      <h2><span class="num">01</span>字号阶梯</h2>
+      <p class="section-lead">只保留八档。正文 15.5px 是默认值；说明文字用 12–13px；标注最小 11px，不再出现 10.5、11.5、13.5 这类碎片值。</p>
+
+      <div class="wf-grid-2 wf-mt-sm">
+        <div class="wf-figure">
+          <div class="wf-figure-head"><b>档位与实际像素</b><small>行高按用途固定，避免逐处微调</small></div>
+          <div class="wf-pad">
+            <p class="wf-t-2xl">34 / 页面主标题</p>
+            <p class="wf-t-xl">26 / 分节大标题</p>
+            <p class="wf-t-lg">20 / 卡片标题</p>
+            <p class="wf-t-md">17 / 段落小标题</p>
+            <p class="wf-t-base">15.5 / 正文默认，长文阅读的主档</p>
+            <p class="wf-t-sm">13 / 图表说明与图注</p>
+            <p class="wf-t-xs">12 / 辅助信息、时间与来源</p>
+            <p class="wf-t-2xs wf-muted">11 / 最小标注，再小会影响中文可读性</p>
+          </div>
+        </div>
+
+        <div class="wf-figure">
+          <div class="wf-figure-head"><b>对应类名</b><small>直接加在元素上，不写 font-size</small></div>
+          <div class="wf-pad">
+            <pre class="wf-mono wf-t-xs wf-pre">&lt;p class="wf-t-base"&gt;正文&lt;/p&gt;
+&lt;p class="wf-t-sm wf-soft"&gt;图注&lt;/p&gt;
+&lt;span class="wf-t-2xs wf-muted"&gt;标注&lt;/span&gt;</pre>
+            <div class="wf-note wf-mt-sm">
+              <span>审计规则：新增页面若出现上表以外的字号，即视为样式漂移，<span class="wf-mono">webfront_audit</span> 会把它列出来。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="color">
+      <h2><span class="num">02</span>色板</h2>
+      <p class="section-lead">颜色只在 <span class="wf-mono">site.css</span> 的变量里定义一次。页面里写 <span class="wf-mono">var(--brand-2)</span>，不写 <span class="wf-mono">#0e7c86</span>——这样换主题、调对比度只改一处。</p>
+
+      <div class="wf-grid-4 wf-mt-sm">
+        <div class="wf-figure">
+          <div class="wf-swatch wf-swatch-brand"></div>
+          <div class="wf-pad-tight"><b class="wf-t-sm">--brand</b><div class="wf-t-2xs wf-muted wf-mono">#0b4a7a 主色</div></div>
+        </div>
+        <div class="wf-figure">
+          <div class="wf-swatch wf-swatch-brand2"></div>
+          <div class="wf-pad-tight"><b class="wf-t-sm">--brand-2</b><div class="wf-t-2xs wf-muted wf-mono">#0e7c86 强调</div></div>
+        </div>
+        <div class="wf-figure">
+          <div class="wf-swatch wf-swatch-amber"></div>
+          <div class="wf-pad-tight"><b class="wf-t-sm">--amber</b><div class="wf-t-2xs wf-muted wf-mono">#9a6200 警示</div></div>
+        </div>
+        <div class="wf-figure">
+          <div class="wf-swatch wf-swatch-green"></div>
+          <div class="wf-pad-tight"><b class="wf-t-sm">--green</b><div class="wf-t-2xs wf-muted wf-mono">#1d7a4c 正向</div></div>
+        </div>
+      </div>
+
+      <div class="wf-note is-warn wf-mt-sm">
+        <span>图表的六色序列固定为 brand → brand-2 → amber → purple → green → ink-3（<span class="wf-mono">--wf-c1…c6</span>），保证同一含义在多张图里颜色一致。</span>
+      </div>
+    </section>
+
+    <section class="block" id="charts">
+      <h2><span class="num">03</span>图表：一段 JSON 就够</h2>
+      <p class="section-lead">四种图型覆盖知识库九成场景。数据写在页面里，渲染、坐标轴、图例、动效、悬浮提示、响应式全都由引擎处理。</p>
+
+      <div class="wf-grid-2 wf-mt-sm">
+        <figure class="wf-figure">
+          <div class="wf-figure-head">
+            <div><b>柱状图 · 权重体积</b><small>INT8 / INT4 相对 FP16 的权重占用</small></div>
+          </div>
+          <div class="wf-chart" data-wf-chart="bar">
+            <script type="application/json">
+              {
+                "categories": ["7B", "14B", "32B", "72B"],
+                "series": [
+                  { "name": "INT8", "values": [7.1, 14.0, 32.0, 72.0] },
+                  { "name": "INT4", "values": [3.6, 7.2, 16.2, 36.1] }
+                ],
+                "unit": " GB",
+                "labels": true
+              }
+            </script>
+          </div>
+          <div class="wf-legend"></div>
+          <figcaption class="wf-caption">每根柱子的高度都由 <b>values</b> 决定；<b>labels: true</b> 会把数值标在柱顶。</figcaption>
+        </figure>
+
+        <figure class="wf-figure">
+          <div class="wf-figure-head">
+            <div><b>折线图 · 精度随位宽变化</b><small>示例数据，用于说明刻度与长度自适应</small></div>
+          </div>
+          <div class="wf-chart" data-wf-chart="line">
+            <script type="application/json">
+              {
+                "categories": ["FP16", "W8A8", "W4A16", "W4A8", "W4A4"],
+                "series": [
+                  { "name": "困惑度", "values": [5.62, 5.68, 5.81, 6.04, 6.92] },
+                  { "name": "FP16 基线", "values": [5.62, 5.62, 5.62, 5.62, 5.62] }
+                ]
+              }
+            </script>
+          </div>
+          <div class="wf-legend"></div>
+          <figcaption class="wf-caption">折线从基线生长；鼠标移过时提示会给出该档位的全部系列值。</figcaption>
+        </figure>
+      </div>
+
+      <div class="wf-grid-2 wf-mt-sm">
+        <figure class="wf-figure">
+          <div class="wf-figure-head">
+            <div><b>热力图 · 层敏感度</b><small>越深＝该层对该位宽越敏感</small></div>
+          </div>
+          <div class="wf-chart" data-wf-chart="heat">
+            <script type="application/json">
+              {
+                "rows": ["embed", "q_proj", "k_proj", "v_proj", "o_proj", "mlp.down"],
+                "cols": ["W8", "W4", "W3", "W2"],
+                "values": [
+                  [8, 14, 26, 48],
+                  [6, 19, 34, 61],
+                  [12, 22, 38, 66],
+                  [5, 17, 31, 58],
+                  [9, 27, 44, 72],
+                  [15, 33, 52, 81]
+                ]
+              }
+            </script>
+          </div>
+          <figcaption class="wf-caption">行列标签自动截断；单元格不够大时只保留色块，避免文字互相挤压。</figcaption>
+        </figure>
+
+        <figure class="wf-figure">
+          <div class="wf-figure-head">
+            <div><b>环图 · 量化耗时构成</b><small>校准占大头的典型形态</small></div>
+          </div>
+          <div class="wf-chart" data-wf-chart="donut">
+            <script type="application/json">
+              {
+                "items": [
+                  { "label": "校准前向", "value": 46 },
+                  { "label": "权重量化", "value": 22 },
+                  { "label": "激活量化", "value": 17 },
+                  { "label": "精度评估", "value": 15 }
+                ],
+                "center": { "value": "100%", "label": "量化总耗时" }
+              }
+            </script>
+          </div>
+          <figcaption class="wf-caption">环图右侧自带图例与占比数值，不需要额外的 HTML。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="motion">
+      <h2><span class="num">04</span>数值与动效</h2>
+      <p class="section-lead">数字先数到位，再谈动画。所有动效都尊重 <span class="wf-mono">prefers-reduced-motion</span>：系统开启减少动态时，动画时长直接归零。</p>
+
+      <div class="wf-kpis wf-mt-sm">
+        <div class="wf-stat is-good"><span>显存下降</span><b data-wf-count="63.5" data-decimals="1" data-suffix="%">0%</b></div>
+        <div class="wf-stat is-warn"><span>困惑度上升</span><b data-wf-count="7.8" data-decimals="1" data-suffix="%">0%</b></div>
+        <div class="wf-stat"><span>吞吐提升</span><b data-wf-count="2.4" data-decimals="1" data-suffix="×">0×</b></div>
+        <div class="wf-stat is-bad"><span>需要回退的层</span><b data-wf-count="3" data-suffix=" 层">0</b></div>
+      </div>
+
+      <div class="wf-grid-2 wf-mt-sm">
+        <div class="wf-figure">
+          <div class="wf-figure-head"><b>写法</b><small>数字动效只需要一个属性</small></div>
+          <div class="wf-pad">
+            <pre class="wf-mono wf-t-xs wf-pre">&lt;b data-wf-count="63.5"
+   data-decimals="1"
+   data-suffix="%"&gt;0%&lt;/b&gt;</pre>
+            <pre class="wf-mono wf-t-xs wf-pre">&lt;div class="wf-stat"&gt;
+  &lt;span&gt;显存下降&lt;/span&gt;
+  &lt;b data-wf-count="63.5"&gt;0%&lt;/b&gt;
+&lt;/div&gt;</pre>
+          </div>
+        </div>
+
+        <div class="wf-figure">
+          <div class="wf-figure-head"><b>时长与曲线</b><small>只有四档，页面里不写 transition 时间</small></div>
+          <div class="wf-pad">
+            <table class="wf-table">
+              <tbody>
+                <tr><td class="wf-mono">--wf-d1 · 120ms</td><td class="wf-soft">颜色、悬停反馈</td></tr>
+                <tr><td class="wf-mono">--wf-d2 · 220ms</td><td class="wf-soft">按钮、标签页切换</td></tr>
+                <tr><td class="wf-mono">--wf-d3 · 380ms</td><td class="wf-soft">区块入场</td></tr>
+                <tr><td class="wf-mono">--wf-d4 · 700ms</td><td class="wf-soft">图表生长、数字滚动</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="use">
+      <h2><span class="num">05</span>接入方式</h2>
+      <p class="section-lead">两步：在 <span class="wf-mono">&lt;head&gt;</span> 引入引擎样式与脚本，然后在正文里写声明式标记。</p>
+
+      <div class="wf-figure wf-mt-sm">
+        <div class="wf-pad">
+          <pre class="wf-mono wf-t-xs wf-pre">&lt;link rel="stylesheet" href="assets/wf/engine.css"&gt;
+&lt;script src="assets/wf/engine.js" defer&gt;&lt;/script&gt;
+
+&lt;figure class="wf-figure"&gt;
+  &lt;div class="wf-figure-head"&gt;&lt;b&gt;标题&lt;/b&gt;&lt;small&gt;副标题&lt;/small&gt;&lt;/div&gt;
+  &lt;div class="wf-chart" data-wf-chart="bar"&gt;
+    &lt;script type="application/json"&gt;
+      {"categories":["A","B"],"series":[{"name":"x","values":[1,2]}]}
+    &lt;/script&gt;
+  &lt;/div&gt;
+  &lt;div class="wf-legend"&gt;&lt;/div&gt;
+  &lt;figcaption class="wf-caption"&gt;图注&lt;/figcaption&gt;
+&lt;/figure&gt;</pre>
+        </div>
+      </div>
+
+      <div class="wf-note wf-mt-sm">
+        <span>这套引擎只负责「表达」：数据仍然写在页面里，不需要构建步骤，也没有运行时依赖。想改图就改 JSON，想改风格就改 <span class="wf-mono">engine.css</span> 顶部的变量。区块入场沿用站点既有的 <span class="wf-mono">.reveal</span>，不需要再写一遍。</span>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页用途</b>
+      新增页面前的对照基准：字号、颜色、间距、图表与动效都从这里取值。
+    </div>
+  </div>
+</footer>
+
+<script src="assets/site.js?v=8"></script>
+</body>
+</html>

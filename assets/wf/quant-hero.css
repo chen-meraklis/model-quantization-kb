@@ -1,0 +1,288 @@
+/* 首页首图：bf16 → 低精度格点
+   .qh- 前缀，只服务这一张图；颜色与时长取自站点与 engine 的变量。
+   两条路径共用坐标系：整型走品牌蓝，非整型走紫色，
+   误差单独放在底部带阴影的悬浮图层里。 */
+
+.qh {
+  position: relative;
+  --qh-accent: var(--brand);
+  --qh-accent-soft: var(--brand-4);
+}
+.qh[data-branch="float"] {
+  --qh-accent: var(--purple);
+  --qh-accent-soft: var(--purple-soft);
+}
+
+/* ---------------- 首屏左侧的两条路径 ---------------- */
+.hero-paths { display: grid; gap: 8px; margin: 0 0 24px; }
+.hp {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+.hp-k {
+  display: inline-flex;
+  justify-content: center;
+  padding: 3px 0;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .02em;
+  color: var(--brand);
+  background: var(--brand-3);
+}
+.hp-k.is-float { color: var(--purple); background: var(--purple-soft); }
+.hp b { display: block; font-size: 12.5px; color: var(--ink); line-height: 1.4; }
+.hp small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--ink-4); line-height: 1.5; }
+
+/* ---------------- 步骤说明 ---------------- */
+.qh-caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 18px 0;
+  min-height: 42px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.qh-caption b { color: var(--ink); font-weight: 650; }
+.qh-caption sup { font-size: .72em; line-height: 0; }
+.qh-stepdots { display: inline-flex; gap: 4px; padding-top: 5px; flex: none; }
+.qh-stepdots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background var(--wf-d2) var(--wf-ease), transform var(--wf-d2) var(--wf-ease);
+}
+.qh-stepdots i.is-on { background: var(--brand-2); transform: scale(1.35); }
+.qh-cap-text { display: inline-block; }
+.qh-cap-text.is-swap { animation: qhCapIn 300ms var(--wf-ease) both; }
+@keyframes qhCapIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+.qh-canvas { padding: 0 12px; }
+.qh-canvas svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+
+/* ---------------- bf16 位串 ---------------- */
+.qh-bit-title { font-size: 11px; font-weight: 650; fill: var(--ink-2); }
+.qh-bitcell { stroke-width: 1; }
+.qh-bit-sign { fill: #fbeccd; stroke: #d9a441; }
+.qh-bit-exp { fill: #e3eef8; stroke: #8fb2cd; }
+.qh-bit-man { fill: #e2f1f2; stroke: #9cc6ca; }
+.qh-bit-sub { font-size: 10.5px; fill: var(--ink-4); text-anchor: middle; }
+.qh-bit-str {
+  font-size: 11px;
+  fill: var(--ink-2);
+  font-family: var(--mono);
+  letter-spacing: .02em;
+}
+.qh-bit-hint { font-size: 10.5px; fill: var(--ink-4); }
+.qh-end { text-anchor: end; }
+.qh-readbeam { fill: var(--amber); opacity: 0; pointer-events: none; }
+.qh-readbeam.is-run { animation: qhRead 480ms var(--wf-ease) 1; }
+@keyframes qhRead {
+  0% { opacity: .38; transform: translateX(0); }
+  72% { opacity: .26; }
+  100% { opacity: 0; transform: translateX(186px); }
+}
+
+/* ---------------- 轴与 minmax 边界 ---------------- */
+.qh-axis { stroke: var(--ink-4); stroke-width: 1.2; }
+.qh-zero { stroke: var(--ink-3); stroke-width: 1.4; }
+.qh-zero-label { font-size: 10.5px; fill: var(--ink-4); font-family: var(--mono); }
+.qh-boundary,
+.qh-ruler { transition: opacity var(--wf-d3) var(--wf-ease); }
+.qh-bound {
+  stroke: var(--amber);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: .42;
+}
+.qh-bound-label { font-size: 10.5px; fill: var(--amber); font-family: var(--mono); }
+
+/* ---------------- 格点 ---------------- */
+.qh-grid { transition: opacity var(--wf-d3) var(--wf-ease); }
+.qh-cell { fill: var(--brand-4); }
+.qh-cell.is-alt { fill: var(--brand-3); }
+.qh-band { fill: var(--brand-4); }
+.qh-tick { stroke: var(--ink-4); opacity: .35; }
+.qh-ftick { stroke: var(--purple); stroke-width: 1.2; opacity: .8; stroke-linecap: round; }
+.qh-fdot { fill: var(--purple); }
+
+.qh-ruler-line { stroke: var(--ink-4); stroke-width: 1; }
+.qh-ruler-text { font-size: 10.5px; fill: var(--ink-4); font-family: var(--mono); }
+.qh-hint { font-size: 10.5px; fill: var(--ink-4); }
+
+/* ---------------- 原值、连线、误差段 ---------------- */
+.qh-link {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0;
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+.qh-home {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.1;
+  stroke-dasharray: 3 2.5;
+  opacity: 0;
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+.qh-errseg {
+  stroke: var(--red);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+.qh-target {
+  fill: var(--qh-accent);
+  opacity: 0;
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+
+/* ---------------- 数值点 ---------------- */
+.qh-dot {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transition: transform var(--wf-d3) var(--wf-ease-out);
+  will-change: transform;
+}
+.qh-dot-core { fill: var(--qh-accent); stroke: #fff; stroke-width: 1.2; }
+.qh-dot .qh-val {
+  font-size: 10.5px;
+  fill: var(--ink-3);
+  font-family: var(--mono);
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+.qh-dot .qh-code {
+  font-size: 10.5px;
+  font-weight: 650;
+  fill: var(--qh-accent);
+  font-family: var(--mono);
+  opacity: 0;
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+.qh-dot .qh-code.is-swap { animation: qhCodeIn 320ms var(--wf-ease) both; }
+@keyframes qhCodeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------------- 阶段显隐：只改 data-stage ---------------- */
+.qh[data-stage="0"] .qh-grid,
+.qh[data-stage="0"] .qh-ruler,
+.qh[data-stage="0"] .qh-boundary { opacity: 0; }
+
+.qh[data-stage="1"] .qh-grid,
+.qh[data-stage="1"] .qh-ruler,
+.qh[data-stage="1"] .qh-boundary { opacity: 1; }
+
+.qh[data-stage="2"] .qh-code,
+.qh[data-stage="3"] .qh-code { opacity: 1; }
+
+.qh[data-stage="2"] .qh-val,
+.qh[data-stage="3"] .qh-val { opacity: 0; }
+
+.qh[data-stage="2"] .qh-home,
+.qh[data-stage="3"] .qh-home,
+.qh[data-stage="2"] .qh-link,
+.qh[data-stage="3"] .qh-link,
+.qh[data-stage="2"] .qh-errseg,
+.qh[data-stage="3"] .qh-errseg,
+.qh[data-stage="2"] .qh-target,
+.qh[data-stage="3"] .qh-target { opacity: 1; }
+
+/* ---------------- 误差图层 ---------------- */
+.qh-errpanel {
+  transition: opacity var(--wf-d3) var(--wf-ease), transform var(--wf-d3) var(--wf-ease);
+}
+.qh.is-err-off .qh-errpanel { opacity: 0; transform: translateY(10px); pointer-events: none; }
+.qh-panel-bg { fill: #fff; stroke: var(--line); stroke-width: 1; }
+.qh-panel-title { font-size: 11.5px; font-weight: 650; fill: var(--ink); }
+.qh-panel-sub { font-size: 10.5px; fill: var(--ink-4); }
+.qh-panel-stats { font-size: 10.5px; fill: var(--ink-3); font-family: var(--mono); }
+.qh-panel-axis { font-size: 10.5px; fill: var(--ink-4); font-family: var(--mono); }
+.qh-err-base { stroke: var(--line); stroke-width: 1; }
+.qh-bar { transition: opacity var(--wf-d3) var(--wf-ease); }
+.qh-panel-empty {
+  font-size: 10.5px;
+  fill: var(--ink-4);
+  opacity: 0;
+  transition: opacity var(--wf-d3) var(--wf-ease);
+}
+.qh[data-stage="0"] .qh-bar,
+.qh[data-stage="1"] .qh-bar { opacity: 0; }
+.qh[data-stage="0"] .qh-panel-empty,
+.qh[data-stage="1"] .qh-panel-empty { opacity: 1; }
+
+/* ---------------- 控件与免责说明 ---------------- */
+.qh-fmts button { padding: 4px 8px; }
+.qh-controls { padding: 9px 18px 0; }
+.qh-controls .lab { margin-left: auto; font-size: 10px; }
+.qh-err-btn[aria-pressed="true"] { color: var(--brand); border-color: #c3d5e4; background: var(--brand-4); }
+.qh-err-btn[aria-pressed="false"] { color: var(--ink-4); background: var(--surface-3); }
+
+.qh-scope {
+  margin: 12px 18px 16px;
+  padding: 9px 12px;
+  border-left: 3px solid #d9a441;
+  background: var(--surface-2);
+  border-radius: 0 8px 8px 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.qh-scope b { color: var(--ink-2); }
+.qh-scope sup { font-size: .74em; line-height: 0; }
+
+/* ---------------- 窄屏 ---------------- */
+@media (max-width: 720px) {
+  .qh-canvas { padding: 0 8px; }
+  .qh-bit-title { font-size: 14px; }
+  .qh-bit-sub { font-size: 13px; }
+  .qh-bit-str { font-size: 14px; }
+  .qh-bit-hint { font-size: 13px; }
+  .qh-bound-label,
+  .qh-zero-label,
+  .qh-ruler-text,
+  .qh-hint { font-size: 13px; }
+  .qh-dot .qh-val,
+  .qh-dot .qh-code { font-size: 14px; }
+  .qh-panel-title { font-size: 15px; }
+  .qh-panel-sub,
+  .qh-panel-stats,
+  .qh-panel-axis,
+  .qh-panel-empty { font-size: 13px; }
+  .qh-caption { font-size: 13px; padding: 2px 16px 0; }
+  .qh-controls .lab { display: none; }
+  .qh-scope { font-size: 12.5px; margin: 10px 16px 14px; }
+  .hp { grid-template-columns: 54px minmax(0, 1fr); padding: 9px 12px; }
+  .hp b { font-size: 12px; }
+  .hp small { font-size: 11px; }
+}
+
+@media (max-width: 480px) {
+  .qh-bit-sub { display: none; }
+  .qh-bit-hint.qh-end { display: none; }
+  .qh-dot .qh-val:not(.is-key) { display: none; }
+}
+
+/* 减少动态：直接给终态 */
+@media (prefers-reduced-motion: reduce) {
+  .qh-dot,
+  .qh-cap-text,
+  .qh-readbeam,
+  .qh-dot .qh-code { transition: none; animation: none; }
+}

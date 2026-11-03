@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>硬件与部署 · 大模型量化知识库</title>
+<meta name="description" content="昇腾硬件平台与推理引擎对量化模式的支持差异、导出格式与引擎的匹配关系、部署前检查清单。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+</head>
+<body data-page="hardware" data-crumb="硬件与部署">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Hardware &amp; Deployment</div>
+      <h1>硬件与部署</h1>
+      <p class="lead">
+        量化方案能不能用，最终由<strong>平台能力 × 引擎实现 × 导出格式</strong>三者共同决定。
+        本页把这条适配链拆成可核对的检查项，避免“量化成功但加载失败”。
+      </p></div>
+
+    <section class="block">
+      <h2><span class="num">01</span>适配链：从产物到服务</h2>
+      <figure class="vz wide">
+        <div class="vz-head">
+          <span class="vz-tag">图 1</span>
+          <b>量化产物 → 导出格式 → 推理引擎 → 硬件平台</b>
+          <span class="vz-sub">各段均需显式核对</span>
+        </div>
+        <div class="vz-body">
+        <svg viewBox="0 34 1060 216" role="img" aria-label="量化产物到部署服务的适配链示意图">
+          <defs>
+            <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
+            </marker>
+          </defs>
+
+          <rect x="20" y="46" width="200" height="86" rx="11" fill="#e8f1f8" stroke="#cfe0ee"/>
+          <text x="120" y="72" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">量化产物</text>
+          <text x="120" y="92" font-size="10.5" text-anchor="middle" fill="#5b7185">权重分片</text>
+          <text x="120" y="108" font-size="10.5" text-anchor="middle" fill="#5b7185">+ 描述文件</text>
+          <text x="120" y="124" font-size="10.5" text-anchor="middle" fill="#5b7185">+ 最佳实践 YAML</text>
+
+          <rect x="272" y="46" width="200" height="86" rx="11" fill="#f4f8fb" stroke="#d5e5f2"/>
+          <text x="372" y="72" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">导出格式</text>
+          <text x="372" y="92" font-size="10.5" text-anchor="middle" fill="#5b7185">AscendV1</text>
+          <text x="372" y="108" font-size="10.5" text-anchor="middle" fill="#5b7185">compressed-tensors</text>
+          <text x="372" y="124" font-size="10.5" text-anchor="middle" fill="#5b7185">MindIE SD</text>
+
+          <rect x="524" y="46" width="200" height="86" rx="11" fill="#eef7f8" stroke="#c9e3e5"/>
+          <text x="624" y="72" font-size="12" text-anchor="middle" fill="#0e7c86" font-weight="600">推理引擎</text>
+          <text x="624" y="92" font-size="10.5" text-anchor="middle" fill="#5b7185">vLLM-Ascend · SGLang</text>
+          <text x="624" y="108" font-size="10.5" text-anchor="middle" fill="#5b7185">MindIE · MindIE SD</text>
+          <text x="624" y="124" font-size="10.5" text-anchor="middle" fill="#5b7185">（版本决定算子覆盖）</text>
+
+          <rect x="776" y="46" width="200" height="86" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
+          <text x="876" y="72" font-size="12" text-anchor="middle" fill="#1d7a4c" font-weight="600">硬件平台</text>
+          <text x="876" y="92" font-size="10.5" text-anchor="middle" fill="#5b7185">Atlas A2 / A3</text>
+          <text x="876" y="108" font-size="10.5" text-anchor="middle" fill="#5b7185">Ascend 950PR&amp;950DT</text>
+          <text x="876" y="124" font-size="10.5" text-anchor="middle" fill="#5b7185">决定数值格式可用性</text>
+
+          <path d="M224,89 L268,89" stroke="#b6c8d8" marker-end="url(#ar5)"/>
+          <path d="M476,89 L520,89" stroke="#b6c8d8" marker-end="url(#ar5)"/>
+          <path d="M728,89 L772,89" stroke="#b6c8d8" marker-end="url(#ar5)"/>
+
+          <line x1="20" y1="164" x2="1040" y2="164" stroke="#eef1f5"/>
+          <text x="20" y="188" font-size="11.5" fill="#b42318" font-weight="600">常见失败情形</text>
+          <text x="20" y="210" font-size="11" fill="#667085">① 格式与引擎不匹配：compressed-tensors 产物用 --quantization ascend 加载 → 直接失败</text>
+          <text x="20" y="228" font-size="11" fill="#667085">② 模式与平台不匹配：在 A2/A3 上尝试 W8A8_MXFP8 → 通常不可用</text>
+          <text x="20" y="246" font-size="11" fill="#667085">③ 依赖版本不匹配：量化与推理对 transformers 版本要求不同，未切换则加载报错</text>
+        </svg>
+        </div>
+        <figcaption>图 1 · <b>每一段适配都需要显式核对</b>，不能靠「应该可以」。</figcaption>
+      </figure>
+
+      <figure class="motion">
+        <div class="motion-bar">
+          <span class="lab"><i class="dot"></i><b>动图</b> 量化产物从落盘到被执行</span>
+          <button class="mbtn" type="button">暂停</button>
+        </div>
+        <svg viewBox="0 0 1060 300" role="img" aria-label="量化产物落盘后依次经过描述文件解析、算子匹配、执行；算子匹配失败时回退到反量化加浮点算子，只省显存不加速">
+          <defs>
+            <marker id="hwFlowArm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0e7c86"/>
+            </marker>
+            <marker id="hwFlowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#d9a9a3"/>
+            </marker>
+          </defs>
+
+          <rect x="47" y="56" width="210" height="84" rx="11" fill="#fff" stroke="#e4e7ec"/>
+          <rect x="57" y="56" width="190" height="3" rx="1.5" fill="#0b4a7a"/>
+          <rect class="m-seq" x="47" y="56" width="210" height="84" rx="11" fill="none" stroke="#0b4a7a" stroke-width="1.6" style="animation-delay:0s"/>
+          <circle cx="69" cy="78" r="11" fill="#e8f1f8"/>
+          <text x="69" y="82" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">1</text>
+          <text x="87" y="82" font-size="12" font-weight="600" fill="#0b4a7a">量化产物落盘</text>
+          <text x="63" y="108" font-size="10.5" fill="#5b7185">权重分片 + 描述文件</text>
+          <text x="63" y="124" font-size="10.5" fill="#5b7185">+ 最佳实践 YAML</text>
+
+          <rect x="299" y="56" width="210" height="84" rx="11" fill="#fff" stroke="#e4e7ec"/>
+          <rect x="309" y="56" width="190" height="3" rx="1.5" fill="#0b4a7a"/>
+          <rect class="m-seq" x="299" y="56" width="210" height="84" rx="11" fill="none" stroke="#0b4a7a" stroke-width="1.6" style="animation-delay:1.6s"/>
+          <circle cx="321" cy="78" r="11" fill="#e8f1f8"/>
+          <text x="321" y="82" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">2</text>
+          <text x="339" y="82" font-size="12" font-weight="600" fill="#0b4a7a">描述文件解析</text>
+          <text x="315" y="108" font-size="10.5" fill="#5b7185">读取 dtype / scope</text>
+          <text x="315" y="124" font-size="10.5" fill="#5b7185">确定每层量化类型</text>
+
+          <rect x="551" y="56" width="210" height="84" rx="11" fill="#fff" stroke="#e4e7ec"/>
+          <rect x="561" y="56" width="190" height="3" rx="1.5" fill="#0e7c86"/>
+          <rect class="m-seq" x="551" y="56" width="210" height="84" rx="11" fill="none" stroke="#0e7c86" stroke-width="1.6" style="animation-delay:3.2s"/>
+          <circle cx="573" cy="78" r="11" fill="#eef7f8"/>
+          <text x="573" y="82" font-size="11.5" text-anchor="middle" fill="#0e7c86" font-weight="600">3</text>
+          <text x="591" y="82" font-size="12" font-weight="600" fill="#0e7c86">算子匹配</text>
+          <text x="567" y="108" font-size="10.5" fill="#5b7185">对照引擎算子注册表</text>
+          <text x="567" y="124" font-size="10.5" fill="#5b7185">dtype + scope + symmetric</text>
+
+          <rect x="803" y="56" width="210" height="84" rx="11" fill="#fff" stroke="#e4e7ec"/>
+          <rect x="813" y="56" width="190" height="3" rx="1.5" fill="#1d7a4c"/>
+          <rect class="m-seq" x="803" y="56" width="210" height="84" rx="11" fill="none" stroke="#1d7a4c" stroke-width="1.6" style="animation-delay:4.8s"/>
+          <circle cx="825" cy="78" r="11" fill="#f2f7f4"/>
+          <text x="825" y="82" font-size="11.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">4</text>
+          <text x="843" y="82" font-size="12" font-weight="600" fill="#1d7a4c">执行</text>
+          <text x="819" y="108" font-size="10.5" fill="#5b7185">低精度算子直通</text>
+          <text x="819" y="124" font-size="10.5" fill="#5b7185">显存与算力同时降低</text>
+
+          <path class="m-dash" d="M261,98 L293,98" fill="none" stroke="#0e7c86" stroke-width="1.5" marker-end="url(#hwFlowArm)"/>
+          <path class="m-dash" d="M513,98 L545,98" fill="none" stroke="#0e7c86" stroke-width="1.5" marker-end="url(#hwFlowArm)"/>
+          <path class="m-dash" d="M765,98 L797,98" fill="none" stroke="#0e7c86" stroke-width="1.5" marker-end="url(#hwFlowArm)"/>
+
+          <rect x="803" y="152" width="210" height="26" rx="13" fill="#f2f7f4" stroke="#d2e6da"/>
+          <text x="908" y="169" font-size="10.5" fill="#1d7a4c" text-anchor="middle">命中 → 走低精度算子</text>
+
+          <path d="M656,144 L656,176" stroke="#d9a9a3" fill="none" marker-end="url(#hwFlowRed)"/>
+          <text x="668" y="164" font-size="11" fill="#b42318">匹配失败</text>
+
+          <g class="m-blink">
+            <rect x="356" y="184" width="600" height="52" rx="10" fill="#fdf2f1" stroke="#e0b4ae"/>
+            <text x="656" y="206" font-size="12" font-weight="600" fill="#b42318" text-anchor="middle">回退到反量化 + 浮点算子（不加速）</text>
+            <text x="656" y="224" font-size="10.5" fill="#7a3a34" text-anchor="middle">可运行，但仅降低显存占用；推理性能与量化前基本一致</text>
+          </g>
+
+          <text x="47" y="262" font-size="10.5" fill="#98a2b3">注：描述文件与实际权重必须同批产出；缺片或错位会让第 3 步的判断整体偏移</text>
+        </svg>
+        <figcaption>图 2 · 决定「能否加速」的是第 3 步，而非量化本身是否成功</figcaption>
+      </figure>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">02</span>平台能力与模式可用性</h2>
+      <p>
+        通常通过“模型 × 量化模式”的支持矩阵给结论：<code>√</code> 表示已验证，<code>-</code> 表示未验证。
+        未验证组合可以尝试，但量化效果与功能稳定性不由保证。
+      </p>
+      <figure class="vz wide">
+        <div class="vz-head">
+          <span class="vz-tag">图 3</span>
+          <b>逐层校验：任一关不通过均归为「不可用」</b>
+          <span class="vz-sub">√ = 全部校验通过，− = 未验证</span>
+        </div>
+        <div class="vz-body">
+          <svg viewBox="0 0 1060 262" role="img" aria-label="平台数值格式、引擎实现、场景标签依次判断，任一关不通过即为不可用；全部通过才能在目标栈加载并走低精度算子">
+            <defs>
+              <marker id="hwGateArm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
+              </marker>
+            </defs>
+
+            <rect x="20" y="34" width="208" height="102" rx="11" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="20" y="34" width="208" height="3" rx="1.5" fill="#0b4a7a"/>
+            <circle cx="38" cy="58" r="11" fill="#e8f1f8"/>
+            <text x="38" y="62" font-size="11" text-anchor="middle" fill="#0b4a7a" font-weight="600">1</text>
+            <text x="57" y="62" font-size="12" font-weight="600" fill="#101828">平台数值格式</text>
+            <text x="34" y="88" font-size="10.5" fill="#5b7185">A2 / A3 上 MXFP8 等</text>
+            <text x="34" y="105" font-size="10.5" fill="#5b7185">MX 组合通常不可用</text>
+            <text x="34" y="122" font-size="10" fill="#98a2b3">需要具备 MXFP 能力的硬件</text>
+
+            <path d="M232,85 L264,85" stroke="#b6c8d8" marker-end="url(#hwGateArm)"/>
+
+            <rect x="268" y="34" width="208" height="102" rx="11" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="268" y="34" width="208" height="3" rx="1.5" fill="#0e7c86"/>
+            <circle cx="286" cy="58" r="11" fill="#eef7f8"/>
+            <text x="286" y="62" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">2</text>
+            <text x="305" y="62" font-size="12" font-weight="600" fill="#101828">引擎实现</text>
+            <text x="282" y="88" font-size="10.5" fill="#5b7185">C8（KV Cache / FA3）</text>
+            <text x="282" y="105" font-size="10.5" fill="#5b7185">稀疏 · PD-Mix：仅 MindIE</text>
+            <text x="282" y="122" font-size="10" fill="#98a2b3">W8A16：MindIE 与通用适配器</text>
+
+            <path d="M480,85 L512,85" stroke="#b6c8d8" marker-end="url(#hwGateArm)"/>
+
+            <rect x="516" y="34" width="208" height="102" rx="11" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="516" y="34" width="208" height="3" rx="1.5" fill="#b26a00"/>
+            <circle cx="534" cy="58" r="11" fill="#fdf4e6"/>
+            <text x="534" y="62" font-size="11" text-anchor="middle" fill="#b26a00" font-weight="600">3</text>
+            <text x="553" y="62" font-size="12" font-weight="600" fill="#101828">场景标签</text>
+            <text x="530" y="88" font-size="10.5" fill="#5b7185">部分混合精度方案只对</text>
+            <text x="530" y="105" font-size="10.5" fill="#5b7185">特定平台 + 引擎验证</text>
+            <text x="530" y="122" font-size="10" fill="#98a2b3">需 --tags 显式指定</text>
+
+            <path d="M728,85 L760,85" stroke="#b6c8d8" marker-end="url(#hwGateArm)"/>
+
+            <rect x="764" y="34" width="256" height="102" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
+            <rect x="764" y="34" width="256" height="3" rx="1.5" fill="#1d7a4c"/>
+            <text x="892" y="60" font-size="12.5" font-weight="600" fill="#1d7a4c" text-anchor="middle">三关全过 → 可加速</text>
+            <text x="892" y="84" font-size="10.5" fill="#5b7185" text-anchor="middle">能在目标栈加载</text>
+            <text x="892" y="101" font-size="10.5" fill="#5b7185" text-anchor="middle">且低精度算子已注册</text>
+            <text x="892" y="122" font-size="10" fill="#98a2b3" text-anchor="middle">此时才谈性能收益</text>
+
+            <rect x="20" y="152" width="208" height="28" rx="14" fill="#fdf2f1" stroke="#f3d6d3"/>
+            <text x="124" y="170" font-size="10.5" fill="#b42318" text-anchor="middle">不过 → 不可用</text>
+            <rect x="268" y="152" width="208" height="28" rx="14" fill="#fdf2f1" stroke="#f3d6d3"/>
+            <text x="372" y="170" font-size="10.5" fill="#b42318" text-anchor="middle">不过 → 不可用</text>
+            <rect x="516" y="152" width="208" height="28" rx="14" fill="#fdf2f1" stroke="#f3d6d3"/>
+            <text x="620" y="170" font-size="10.5" fill="#b42318" text-anchor="middle">不过 → 不可用</text>
+
+            <rect x="20" y="196" width="1000" height="50" rx="10" fill="#f8fafc" stroke="#e9edf3"/>
+            <text x="38" y="217" font-size="11" fill="#667085">未验证（−）≠ 不可用：可以尝试，但量化效果与功能稳定性不在保证范围内。</text>
+            <text x="38" y="235" font-size="11" fill="#667085">换模型、换引擎、换硬件，三道闸门都要重新核对一遍，不能沿用上一次的结论。</text>
+          </svg>
+        </div>
+        <figcaption>图 3 · <b>矩阵里的 √ 只是「三关都过」的结果</b>，不是某种位宽自带的能力。</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>约束类型</th><th>涉及模式</th><th>结论</th></tr></thead>
+          <tbody>
+            <tr><td>平台数值格式</td><td>W8A8 MXFP8 等 MX 组合</td><td>在 Atlas A2 / A3 上通常不可用，需要具备 MXFP 能力的硬件</td></tr>
+            <tr><td>引擎实现</td><td>w8a8c8 / w4a8c8 / w4a4c8</td><td>KVCache 与 FA3 量化均归入 C8，仅 MindIE 支持</td></tr>
+            <tr><td>引擎实现</td><td>W8A16</td><td>MindIE 路径已验证；transformers 通用适配器支持 w8a16</td></tr>
+            <tr><td>引擎实现</td><td>w8a8s / w16a16s</td><td>稀疏量化仅 MindIE 支持；配合 Atlas 推理系列解压缩特性更佳</td></tr>
+            <tr><td>引擎实现</td><td>PD-Mix</td><td>采用 PDMIX 方案的最佳实践仅 MindIE 支持</td></tr>
+            <tr><td>场景标签</td><td>部分混合精度方案</td><td>仅对特定平台 + 引擎组合验证，需通过 <code>--tags</code> 显式指定</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout note">
+        <span class="ci" data-icon="info"></span>
+        <div class="cb">
+          <b>如何读支持矩阵</b>
+          <p>先按模型类别定位模型，再横向查看模式列；若该格为 <code>-</code>，不得以「相同位宽在其他模型上可用」推断其可用性。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="h-choose">
+      <h2><span class="num">03</span>选型：从引擎倒推格式</h2>
+      <figure class="vz wide" style="margin:0">
+        <div class="vz-head">
+          <span class="vz-tag">图 4</span>
+          <b>从目标引擎出发</b>
+        </div>
+        <div class="vz-body">
+        <svg viewBox="0 0 1060 456" role="img" aria-label="格式选择决策流程：先确定目标推理引擎，再对应 AscendV1、compressed-tensors 或 MindIE SD，然后判断格式能否被加载、该模式的低精度算子是否已注册，分别得到能加速、只能省显存、不可用三种结论">
+          <defs>
+            <marker id="hwArm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
+            </marker>
+            <marker id="hwArmRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#d9a9a3"/>
+            </marker>
+          </defs>
+
+          <rect x="390" y="16" width="280" height="46" rx="23" fill="#0b4a7a"/>
+          <text x="530" y="44" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="600">目标推理引擎是什么？</text>
+
+          <path d="M530,62 L530,76" stroke="#b6c8d8" fill="none"/>
+          <path d="M190,76 L870,76" stroke="#b6c8d8" fill="none"/>
+          <path d="M190,76 L190,84" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+          <path d="M530,76 L530,84" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+          <path d="M870,76 L870,84" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+
+          <rect x="60" y="88" width="260" height="52" rx="10" fill="#e8f1f8" stroke="#cfe0ee"/>
+          <text x="190" y="110" font-size="12.5" fill="#0b4a7a" text-anchor="middle" font-weight="600">AscendV1</text>
+          <text x="190" y="128" font-size="10.5" fill="#5b7185" text-anchor="middle">vLLM-Ascend · MindIE</text>
+
+          <rect x="400" y="88" width="260" height="52" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
+          <text x="530" y="110" font-size="12.5" fill="#0b4a7a" text-anchor="middle" font-weight="600">compressed-tensors</text>
+          <text x="530" y="128" font-size="10.5" fill="#5b7185" text-anchor="middle">HF 生态 · vLLM 系</text>
+
+          <rect x="740" y="88" width="260" height="52" rx="10" fill="#eef7f8" stroke="#c9e3e5"/>
+          <text x="870" y="110" font-size="12.5" fill="#0e7c86" text-anchor="middle" font-weight="600">MindIE SD</text>
+          <text x="870" y="128" font-size="10.5" fill="#5b7185" text-anchor="middle">多模态生成</text>
+
+          <path d="M190,140 L190,152" stroke="#b6c8d8" fill="none"/>
+          <path d="M870,140 L870,152" stroke="#b6c8d8" fill="none"/>
+          <path d="M530,140 L530,152" stroke="#b6c8d8" fill="none"/>
+          <path d="M190,152 L870,152" stroke="#b6c8d8" fill="none"/>
+          <path d="M530,152 L530,161" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+
+          <path d="M530,165 L705,207 L530,249 L355,207 Z" fill="#fff" stroke="#c3d2df"/>
+          <text x="530" y="211" font-size="11" fill="#344054" text-anchor="middle">格式能被目标引擎加载吗？</text>
+
+          <path d="M705,207 L760,207" stroke="#d9a9a3" fill="none" marker-end="url(#hwArmRed)"/>
+          <text x="722" y="199" font-size="11" fill="#b42318" text-anchor="middle">否</text>
+          <rect x="766" y="181" width="254" height="52" rx="10" fill="#fdf2f1" stroke="#f3d6d3"/>
+          <text x="893" y="203" font-size="12" fill="#b42318" text-anchor="middle" font-weight="600">不可用</text>
+          <text x="893" y="220" font-size="10.5" fill="#7a3a34" text-anchor="middle">格式或版本不匹配，加载即失败</text>
+
+          <path d="M530,249 L530,259" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+          <text x="542" y="257" font-size="11" fill="#1d7a4c">是</text>
+
+          <path d="M530,262 L715,306 L530,350 L345,306 Z" fill="#fff" stroke="#c3d2df"/>
+          <text x="530" y="303" font-size="11" fill="#344054" text-anchor="middle">该模式的低精度算子已注册吗？</text>
+          <text x="530" y="320" font-size="10.5" fill="#98a2b3" text-anchor="middle">dtype + scope + symmetric</text>
+
+          <path d="M530,350 L530,364 L365,364 L365,374" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+          <path d="M530,364 L765,364 L765,374" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
+          <text x="478" y="358" font-size="11" fill="#1d7a4c" text-anchor="end">是</text>
+          <text x="582" y="358" font-size="11" fill="#b26a00">否</text>
+
+          <rect x="250" y="378" width="230" height="50" rx="10" fill="#f2f7f4" stroke="#d2e6da"/>
+          <text x="365" y="399" font-size="12" fill="#1d7a4c" text-anchor="middle" font-weight="600">能加速</text>
+          <text x="365" y="416" font-size="10.5" fill="#5b7185" text-anchor="middle">算子直通，显存与算力同时降低</text>
+
+          <rect x="590" y="378" width="350" height="50" rx="10" fill="#fdf4e6" stroke="#f0dfc2"/>
+          <text x="765" y="399" font-size="12" fill="#b26a00" text-anchor="middle" font-weight="600">仅降低显存占用，不加速</text>
+          <text x="765" y="416" font-size="10.5" fill="#5b7185" text-anchor="middle">反量化回退到浮点算子，算力没有变化</text>
+
+          <text x="20" y="442" font-size="10.5" fill="#98a2b3">菱形为判断节点，圆角矩形为结论；两道判断都通过，量化才真正加速</text>
+        </svg>
+        </div>
+        <figcaption>图 4 · <b>判定顺序固定为「引擎 → 格式 → 算子」</b>，两关都过才谈性能收益</figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="h-format">
+      <h2><span class="num">04</span>格式 × 引擎矩阵</h2>
+      <p>
+        各类格式分别面向 HF / vLLM 通用生态与昇腾自研栈。
+        <strong>生态覆盖与能力上限通常此消彼长</strong>，格式选择实际上决定了目标生态。
+      </p>
+
+      <div class="compare">
+        <div class="cmp amber">
+          <h4>compressed-tensors <span class="badge ghost">生态宽 · 能力窄</span></h4>
+          <p>HF 系产物的事实标准，vLLM、SGLang、llm-compressor 等可直接读取。</p>
+          <ul>
+            <li>当前只有 W8A8 静态 / 动态两种</li>
+            <li>不支持 KV Cache 量化与分布式导出</li>
+            <li>不能用 <code>--quantization ascend</code> 加载</li>
+          </ul>
+          <div class="cmp-foot">代价：能力上限受生态约定限制，昇腾侧特性无法表达。</div>
+        </div>
+        <div class="cmp teal">
+          <h4>AscendV1 <span class="badge ghost">能力宽 · 生态窄</span></h4>
+          <p>昇腾侧原生落盘格式，逐层标注量化类型，覆盖 20+ 模式。</p>
+          <ul>
+            <li>主要面向 vLLM-Ascend 与 MindIE</li>
+            <li>支持 KV Cache、稀疏与分布式导出</li>
+            <li>MXFP8 必须用它落盘</li>
+          </ul>
+          <div class="cmp-foot">代价：跨生态通用性弱，换栈通常要转换或重新导出。</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>导出格式</th><th>主要消费方</th><th>能力上限</th><th>明显限制</th></tr></thead>
+          <tbody>
+            <tr><td><a href="#algo-f-ascendv1">AscendV1</a></td><td>vLLM-Ascend、MindIE</td><td>逐层标注量化类型，覆盖 20+ 模式，支持分布式导出</td><td>跨生态通用性弱</td></tr>
+            <tr><td><a href="#algo-f-compressed-tensors">compressed-tensors</a></td><td>HF 生态、vLLM 系</td><td>当前仅 W8A8 静态 / 动态</td><td>不支持 KV Cache 与分布式导出；不可用 <code>--quantization ascend</code> 加载</td></tr>
+            <tr><td><a href="#algo-f-mindie">MindIE SD</a></td><td>MindIE SD</td><td>面向多模态生成</td><td>需配合多模态生成配置协议</td></tr>
+            <tr><td><a href="#algo-f-modelslim-convert">modelslim_convert</a></td><td>格式转换</td><td>FP8 block / INT4 packed / FLOAT / MXFP8 之间转换</td><td>纯权重转换，不重新做校准</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <span class="ci" data-icon="alert"></span>
+        <div class="cb">
+          <b>产物格式不可互换加载</b>
+          <p>更换推理栈或模型品类时，通常需要重新导出；MXFP8 必须用 AscendV1 落盘。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">05</span>部署前检查清单</h2>
+      <p>
+        部署阶段真正需要核对的是两类事项：<strong>产物是否完整可加载</strong>、<strong>运行时是否与量化阶段一致</strong>。
+        这两类事项不通过，精度与性能均无从谈起。
+      </p>
+      <div class="grid cols-2">
+        <div class="card">
+          <div class="card-ico-row"><span class="ic sm teal" data-icon="doc"></span><span class="kicker">Artifact</span></div>
+          <h3>文件与格式</h3>
+          <ul class="small">
+            <li><code>quant_model_description.json</code> 与实际权重同批产出、内容一致</li>
+            <li>权重分片数量与 <code>part_file_size</code> 对应，缺片会静默错位</li>
+            <li>确认目标引擎只吃某一种格式，必要时先用 <a href="algorithms.html#algo-f-modelslim-convert">modelslim_convert</a> 转换</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-ico-row"><span class="ic sm purple" data-icon="cpu"></span><span class="kicker">Runtime</span></div>
+          <h3>运行时</h3>
+          <ul class="small">
+            <li>transformers 版本切换到推理引擎要求（可能与量化阶段不同）</li>
+            <li>先健康检查，再预热请求；首次请求结果可能异常，应丢弃</li>
+            <li>关注端口占用、OOM、通信后端回退、图模式捕获限制等告警</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout tip">
+        <span class="ci" data-icon="check"></span>
+        <div class="cb">
+          <b>验收口径</b>
+          <p>部署验证只证明「能加载、能出结果」；精度是否达标要在量化侧的第 07 环节按同集同参评测，性能是否改善要在目标引擎压测。三件事不能互相替代。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">06</span>推理引擎条目</h2>
+      <div class="algo-list" id="engineCards"></div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">07</span>导出格式条目</h2>
+      <div class="algo-list" id="formatCards"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="pipeline.html#s9">环节 09 导出</a>
+        <a href="pipeline.html#s10">环节 10 部署验证</a>
+        <a href="modes.html">量化模式</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/site.js?v=8"></script>
+</body>
+</html>

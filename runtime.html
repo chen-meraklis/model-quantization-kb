@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运行链路 · 大模型量化知识库</title>
+<meta name="description" content="大模型一次完整推理的全链路拆解：从分词、Embedding、注意力、MLP 到 logits 与采样，逐节点标注量化发生位置、作用组件与速度/显存/精度影响。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+</head>
+<body data-page="runtime" data-crumb="运行链路">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Runtime</div>
+      <h1>运行链路</h1>
+      <p class="lead">
+        一次推理从输入文本到输出 token，可归纳为查表、矩阵乘与逐元素运算三类操作。量化落点数量有限，但直接影响
+        <strong>执行速度</strong>、<strong>显存占用</strong>与<strong>数值误差</strong>。以下按实际执行顺序展开。
+      </p></div>
+
+    <div class="split">
+      <aside class="toc" id="toc">
+        <div class="t">本页目录</div>
+        <a href="#r1">01 前置概念</a>
+        <a href="#r2">02 分步拆解</a>
+        <a href="#r3">03 架构剖面与流向</a>
+        <a href="#r4">04 常见疑问</a>
+      </aside>
+
+      <div>
+        <!-- 01 -->
+        <section class="block" id="r1">
+          <h2><span class="num">01</span>前置概念</h2>
+          <p>
+            下列概念覆盖全链路的主要算子。矩阵乘（GEMM）是主要算力来源；其余为查表、归约或逐元素计算。
+            量化主要作用于 GEMM 与 KV Cache 两类对象。
+          </p>
+
+          <figure class="vz wide">
+            <div class="vz-head">
+              <span class="vz-tag">图 1</span>
+              <b>算子分类与算力分布</b>
+              <span class="vz-sub">按运算类型分类；量化仅介入矩阵乘与 KV Cache</span>
+            </div>
+            <div class="vz-body">
+              <svg viewBox="0 0 1060 320" role="img" aria-label="基础算子按运算类型分为查表与访存、矩阵乘、归约与逐元素三类；量化只改变 GEMM 的权重与激活位宽，以及 KV Cache 的存储位宽">
+                <rect x="20" y="20" width="320" height="186" rx="11" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <rect x="20" y="20" width="320" height="42" rx="11" fill="#e8f1f8"/>
+                <rect x="20" y="52" width="320" height="10" fill="#e8f1f8"/>
+                <text x="38" y="47" font-size="13" font-weight="600" fill="#0b4a7a">查表与访存</text>
+                <text x="38" y="88" font-size="11.5" fill="#344054">Embedding 查表 · 步骤 02</text>
+                <text x="38" y="112" font-size="11.5" fill="#344054">KV Cache 读写 · 步骤 05 / 06</text>
+                <text x="38" y="136" font-size="11.5" fill="#344054">采样与排序 · 步骤 10</text>
+                <text x="38" y="160" font-size="11.5" fill="#344054">Engram 哈希查表 · 可选</text>
+                <text x="38" y="188" font-size="10.5" fill="#98a2b3">没有矩阵乘，耗时由带宽决定</text>
+
+                <rect x="370" y="20" width="320" height="186" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
+                <rect x="370" y="20" width="320" height="42" rx="11" fill="#e6f2ea"/>
+                <rect x="370" y="52" width="320" height="10" fill="#e6f2ea"/>
+                <text x="388" y="47" font-size="13" font-weight="600" fill="#1d7a4c">矩阵乘（GEMM）</text>
+                <text x="388" y="88" font-size="11.5" fill="#344054">GEMM 通用矩阵乘</text>
+                <text x="388" y="112" font-size="11.5" fill="#344054">QKᵀ 注意力打分</text>
+                <text x="388" y="136" font-size="11.5" fill="#344054">PV 加权求和</text>
+                <text x="388" y="160" font-size="11.5" fill="#344054">GEMM1 / GEMM2</text>
+                <text x="532" y="88" font-size="11.5" fill="#344054">SwiGLU 门控</text>
+                <text x="532" y="112" font-size="11.5" fill="#344054">MoE 路由打分</text>
+                <text x="532" y="136" font-size="11.5" fill="#344054">LM Head / logits</text>
+                <text x="532" y="160" font-size="11.5" fill="#344054">FA 融合实现</text>
+                <text x="388" y="188" font-size="10.5" fill="#2d6b4b">参数与算力集中在这里，是量化收益主体</text>
+
+                <rect x="720" y="20" width="320" height="186" rx="11" fill="#fbf7f1" stroke="#efe2cc"/>
+                <rect x="720" y="20" width="320" height="42" rx="11" fill="#fdf1e0"/>
+                <rect x="720" y="52" width="320" height="10" fill="#fdf1e0"/>
+                <text x="738" y="47" font-size="13" font-weight="600" fill="#b26a00">归约与逐元素</text>
+                <text x="738" y="88" font-size="11.5" fill="#344054">RMSNorm · 步骤 03 / 08 / 09</text>
+                <text x="738" y="112" font-size="11.5" fill="#344054">RoPE 位置旋转 · 步骤 05</text>
+                <text x="738" y="136" font-size="11.5" fill="#344054">Softmax · 步骤 06</text>
+                <text x="738" y="160" font-size="11.5" fill="#344054">反量化 · 量化 GEMM 内部</text>
+                <text x="738" y="184" font-size="11.5" fill="#344054">权重 / 激活 · 贯穿全部步骤</text>
+
+                <rect x="20" y="226" width="1020" height="80" rx="10" fill="#f8fafc" stroke="#e4e7ec"/>
+                <text x="40" y="250" font-size="11.5" font-weight="600" fill="#0b4a7a">量化可获益的位置：GEMM 的权重 / 激活位宽，以及 KV Cache 的存储位宽</text>
+                <text x="40" y="270" font-size="11" fill="#5b7185">权重与激活是贯穿全部步骤的两类张量，量化参数只在它们身上设定；其余算子默认留在高精度。</text>
+                <text x="40" y="290" font-size="11" fill="#98a2b3">归一化、位置编码、Softmax 属于访存型或误差敏感型：量化省不下算力，却会放大误差，收益与风险不对等。</text>
+              </svg>
+            </div>
+            <figcaption>图 1 · <b>先分清算子属于哪一档</b>，再判断这一处值不值得量化。</figcaption>
+          </figure>
+
+          <div class="sub-bar"><span class="ic sm teal" data-icon="memory"></span>查表与访存<em>带宽决定耗时</em></div>
+          <div class="grid cols-3">
+            <div class="card tight">
+              <h3>Embedding 查表</h3>
+              <p class="small">按 token id 从词表矩阵里取出一行向量，不做乘法。词表常达数十万行，所以它也能占几百 MB 显存。</p>
+              <p class="small muted mb0">出现于 步骤 02</p>
+            </div>
+            <div class="card tight">
+              <h3>KV Cache</h3>
+              <p class="small">把历史 token 的 K/V 存下来，生成新 token 时直接复用，避免重算。显存随上下文长度线性增长。</p>
+              <p class="small muted mb0">出现于 步骤 05 / 06</p>
+            </div>
+            <div class="card tight">
+              <h3>采样</h3>
+              <p class="small">按温度、top-p、top-k 从 logits 中挑出下一个 token。纯查表与排序，不涉及量化。</p>
+              <p class="small muted mb0">出现于 步骤 10</p>
+            </div>
+            <div class="card tight">
+              <h3>Engram 条件记忆</h3>
+              <p class="small">把局部 n-gram 上下文哈希成索引，O(1) 查一张超大的静态记忆表，再用隐藏状态门控后融合。查的是多 token 组合，不是单个 token。</p>
+              <p class="small muted mb0">可选，插在 步骤 02 之后</p>
+            </div>
+          </div>
+
+          <div class="sub-bar"><span class="ic sm" data-icon="grid"></span>矩阵乘（GEMM）<em>算力与权重带宽的主体</em></div>
+          <div class="grid cols-3">
+            <div class="card tight">
+              <h3>GEMM</h3>
+              <p class="small">通用矩阵乘，形如 <code>Y = X·W</code>。大模型里绝大多数参数和算力都在 GEMM 上，也是量化收益最集中的算子。</p>
+              <p class="small muted mb0">出现于 步骤 04 / 06 / 07 / 08 / 09</p>
+            </div>
+            <div class="card tight">
+              <h3>注意力打分 QKᵀ</h3>
+              <p class="small">当前 token 的 Q 与所有历史 K 做点积，得到“该看哪里”的分数矩阵。本质是 GEMM。</p>
+              <p class="small muted mb0">出现于 步骤 06</p>
+            </div>
+            <div class="card tight">
+              <h3>PV 加权</h3>
+              <p class="small">用 Softmax 权重对历史 V 加权求和，得到本 token 的注意力输出。也是 GEMM。</p>
+              <p class="small muted mb0">出现于 步骤 06</p>
+            </div>
+            <div class="card tight">
+              <h3>FA（FlashAttention）</h3>
+              <p class="small">把打分与加权分块放进片上缓存计算，避免生成完整 N×N 分数矩阵。它是“怎么算注意力”的实现方式。</p>
+              <p class="small muted mb0">实现于 步骤 06</p>
+            </div>
+            <div class="card tight">
+              <h3>SwiGLU</h3>
+              <p class="small">MLP 的门控结构：<code>SiLU(gate) ⊙ up</code>，再经 down 投影。多一次 GEMM，换来更好的效果。</p>
+              <p class="small muted mb0">出现于 步骤 08</p>
+            </div>
+            <div class="card tight">
+              <h3>GEMM1 / GEMM2</h3>
+              <p class="small">注意力里两次矩阵乘的固定叫法：GEMM1 算 QKᵀ 得到分数，GEMM2 用分数加权 V。前者输出随序列变长，后者累加维度随序列变长。</p>
+              <p class="small muted mb0">出现于 步骤 06</p>
+            </div>
+            <div class="card tight">
+              <h3>MoE 路由</h3>
+              <p class="small">稀疏模型的做法：先用一个小 GEMM 给每个 token 打分，只激活 top-k 个专家，其余专家不读权重也不计算。</p>
+              <p class="small muted mb0">替代 步骤 08 的稠密 MLP</p>
+            </div>
+            <div class="card tight">
+              <h3>LM Head / logits</h3>
+              <p class="small">把隐藏向量投影到词表维度，得到每个候选 token 的分数（logits）。词表越大，这一步越贵。</p>
+              <p class="small muted mb0">出现于 步骤 09</p>
+            </div>
+          </div>
+
+          <div class="sub-bar"><span class="ic sm amber" data-icon="gauge"></span>归约与逐元素<em>默认保持高精度</em></div>
+          <div class="grid cols-3">
+            <div class="card tight">
+              <h3>权重 / 激活</h3>
+              <p class="small">权重是训练好的参数，推理时不变；激活是数据流过时临时算出的张量，每个 token 都不同。量化对两者可以分别设定。</p>
+              <p class="small muted mb0">贯穿全部步骤</p>
+            </div>
+            <div class="card tight">
+              <h3>RMSNorm</h3>
+              <p class="small">按行求均方根后缩放，稳定数值幅度。只做归约与逐元素乘，访存为主，量化收益极低。</p>
+              <p class="small muted mb0">出现于 步骤 03 / 08 / 09</p>
+            </div>
+            <div class="card tight">
+              <h3>RoPE</h3>
+              <p class="small">旋转位置编码：把 Q/K 的分量按位置角度两两旋转，让模型知道 token 的先后顺序。纯逐元素运算。</p>
+              <p class="small muted mb0">出现于 步骤 05</p>
+            </div>
+            <div class="card tight">
+              <h3>Softmax</h3>
+              <p class="small">把分数变成和为 1 的权重，通常含缩放与掩码。指数运算对精度极敏感，几乎总是保持高精度。</p>
+              <p class="small muted mb0">出现于 步骤 06</p>
+            </div>
+            <div class="card tight">
+              <h3>反量化</h3>
+              <p class="small">读出低比特整数后乘回 scale，还原成浮点参与运算。低精度算子在内部完成，会有额外带宽与转换开销。</p>
+              <p class="small muted mb0">出现在所有量化 GEMM 内部</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 02 -->
+        <section class="block" id="r2">
+          <h2><span class="num">02</span>执行步骤</h2>
+          <p>
+            每一步都给出：执行的操作、涉及的算子、是否量化、量化类型与张量范围、以及速度 / 显存 / 精度三项影响。
+            量化卡片的三类信息可通过按钮切换，以便按维度查看。
+          </p>
+
+          <figure class="vz wide">
+            <div class="vz-head">
+              <span class="vz-tag">图 2</span>
+              <b>执行步骤与阶段划分</b>
+              <span class="vz-sub">单层内部重复 N 次，量化落点集中在中段</span>
+            </div>
+            <div class="vz-body">
+              <svg viewBox="0 0 1060 210" role="img" aria-label="执行步骤分为输入处理、单层内部（重复 N 次）、输出与循环三个阶段；橙色为量化重点，蓝色为可量化，灰色为通常不量化">
+                <rect x="20" y="16" width="320" height="146" rx="11" fill="#f8fafc" stroke="#e4e7ec"/>
+                <text x="38" y="40" font-size="12.5" font-weight="600" fill="#344054">① 输入处理</text>
+                <text x="322" y="40" font-size="11" text-anchor="end" fill="#98a2b3">执行 1 次</text>
+                <rect x="38" y="56" width="88" height="30" rx="7" fill="#f7fafc" stroke="#e4e7ec"/>
+                <text x="82" y="75" font-size="10.5" text-anchor="middle" fill="#5b7185">01 分词</text>
+                <rect x="134" y="56" width="88" height="30" rx="7" fill="#e8f1f8" stroke="#cfe0ee"/>
+                <text x="178" y="75" font-size="10.5" text-anchor="middle" fill="#0b4a7a">02 Embedding</text>
+                <rect x="230" y="56" width="88" height="30" rx="7" fill="#f7fafc" stroke="#e4e7ec"/>
+                <text x="274" y="75" font-size="10.5" text-anchor="middle" fill="#5b7185">03 归一化</text>
+                <text x="38" y="112" font-size="10.5" fill="#5b7185">入口只做查表与归一化</text>
+                <text x="38" y="130" font-size="10.5" fill="#98a2b3">Embedding 可量化，但低频 token 敏感</text>
+                <text x="38" y="148" font-size="10.5" fill="#98a2b3">序列长度在此确定，决定后续缓存规模</text>
+
+                <rect x="360" y="16" width="340" height="146" rx="11" fill="#fdf9f1" stroke="#f2e0c2"/>
+                <text x="378" y="40" font-size="12.5" font-weight="600" fill="#b26a00">② 单层内部</text>
+                <text x="682" y="40" font-size="11" text-anchor="end" fill="#b26a00">重复 N 次</text>
+                <rect x="378" y="56" width="94" height="30" rx="7" fill="#fdf4e6" stroke="#f2e0c2"/>
+                <text x="425" y="75" font-size="10.5" text-anchor="middle" fill="#7a4a00">04 QKV 投影</text>
+                <rect x="480" y="56" width="94" height="30" rx="7" fill="#fdf4e6" stroke="#f2e0c2"/>
+                <text x="527" y="75" font-size="10.5" text-anchor="middle" fill="#7a4a00">05 RoPE+KV</text>
+                <rect x="582" y="56" width="94" height="30" rx="7" fill="#fdf4e6" stroke="#f2e0c2"/>
+                <text x="629" y="75" font-size="10.5" text-anchor="middle" fill="#7a4a00">06 注意力</text>
+                <rect x="378" y="94" width="94" height="30" rx="7" fill="#fdf4e6" stroke="#f2e0c2"/>
+                <text x="425" y="113" font-size="10.5" text-anchor="middle" fill="#7a4a00">07 Wo 投影</text>
+                <rect x="480" y="94" width="94" height="30" rx="7" fill="#fdf4e6" stroke="#f2e0c2"/>
+                <text x="527" y="113" font-size="10.5" text-anchor="middle" fill="#7a4a00">08 MLP</text>
+                <text x="582" y="113" font-size="10.5" text-anchor="middle" fill="#7a4a00">多数步骤为量化重点</text>
+                <text x="378" y="148" font-size="10.5" fill="#98a2b3">权重与激活的主体都在这一段</text>
+
+                <rect x="720" y="16" width="320" height="146" rx="11" fill="#f8fafc" stroke="#e4e7ec"/>
+                <text x="738" y="40" font-size="12.5" font-weight="600" fill="#344054">③ 输出与循环</text>
+                <text x="1022" y="40" font-size="11" text-anchor="end" fill="#98a2b3">每 token 1 次</text>
+                <rect x="738" y="56" width="88" height="30" rx="7" fill="#f7fafc" stroke="#e4e7ec"/>
+                <text x="782" y="75" font-size="10.5" text-anchor="middle" fill="#5b7185">09 LM Head</text>
+                <rect x="834" y="56" width="88" height="30" rx="7" fill="#f7fafc" stroke="#e4e7ec"/>
+                <text x="878" y="75" font-size="10.5" text-anchor="middle" fill="#5b7185">10 采样</text>
+                <text x="738" y="112" font-size="10.5" fill="#5b7185">lm_head 通常列入 exclude</text>
+                <text x="738" y="130" font-size="10.5" fill="#98a2b3">采样本身不涉及量化</text>
+                <text x="738" y="148" font-size="10.5" fill="#98a2b3">每步回读缓存，KV 量化在此持续兑现</text>
+
+                <rect x="20" y="176" width="10" height="10" rx="2" fill="#fdf4e6" stroke="#f2e0c2"/>
+                <text x="38" y="185" font-size="10.5" fill="#7a4a00">量化重点</text>
+                <rect x="118" y="176" width="10" height="10" rx="2" fill="#e8f1f8" stroke="#cfe0ee"/>
+                <text x="136" y="185" font-size="10.5" fill="#0b4a7a">可量化</text>
+                <rect x="200" y="176" width="10" height="10" rx="2" fill="#f7fafc" stroke="#e4e7ec"/>
+                <text x="218" y="185" font-size="10.5" fill="#5b7185">通常不量化</text>
+              </svg>
+            </div>
+            <figcaption>图 2 · <b>三段的分工不同</b>：入口决定规模，中段决定收益，输出段决定风险。</figcaption>
+          </figure>
+
+          <div class="dim-bar" id="dimBar" role="group" aria-label="切换量化信息维度">
+            <button class="dim-btn on" data-dim="all">全部</button>
+            <button class="dim-btn" data-dim="pos">① 发生位置</button>
+            <button class="dim-btn" data-dim="comp">② 作用组件</button>
+            <button class="dim-btn" data-dim="eff">③ 实际效果</button>
+          </div>
+
+          <div class="rt-timeline" id="timeline">
+            <article class="rt-step">
+              <div class="rt-head">
+                <span class="rt-no">01</span>
+                <div>
+                  <h3>文本分词</h3>
+                  <p class="rt-op">算子：Tokenizer（BPE / SentencePiece）｜输出 token id 序列</p>
+                </div>
+                <span class="badge ghost">不量化</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>在 GPU 之前，由 CPU 侧分词器把文本切成 subword 并映射成整数 id，随后整理成 <code>[batch, seq]</code> 张量送入显存。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>不涉及模型参数，只有词表映射表，因此没有可量化的张量。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>量化在此无收益；但序列长度与 batch 会决定后面 KV Cache 的大小，是容量评估的起点。</p></div>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">02</span>
+                <div>
+                  <h3>Embedding 查表</h3>
+                  <p class="rt-op">算子：Gather（按 id 取行）｜张量 <code>[vocab, hidden]</code></p>
+                </div>
+                <span class="badge mid">可量化</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>模型入口，第一层之前。按 token id 从词表矩阵直接取行，不做矩阵乘。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>作用在 <code>embed_tokens</code> 的整张词表权重上；量化后每个 id 取出的是一行低比特向量，需在进入第一层前还原。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：访存瓶颈，体积缩小后取行带宽下降；显存：词表矩阵通常占数百 MB，INT8 约减半；精度：低频 token、多语种与生僻字最敏感，实践中常整表保持高精度或按 group 量化。</p></div>
+                <div class="rt-variant">
+                  <b>可选分支 · Engram 条件记忆</b>
+                  <p>带 Engram 的模型在这一步之后多一条旁路：取当前位置的后缀 2-gram / 3-gram → 多头哈希成索引 → 从静态记忆表 O(1) 取向量 → 用当前隐藏状态算一个门控系数 → 加权融合回主干。</p>
+                  <p>它和 Embedding 的分工很清楚：Embedding 按<strong>单个 token id</strong> 查表，给的是词本身的向量；Engram 按<strong>多个 token 的组合</strong>查表，给的是“这个固定搭配/实体”的记忆，且带门控过滤哈希冲突。</p>
+                  <p>量化落点：记忆表是纯查表、无 GEMM，可按 INT8/INT4 存以压缩体积，索引不变所以地址可预取；门控是一小段 GEMM + 归一化，对精度敏感，通常保持高精度。</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="rt-step">
+              <div class="rt-head">
+                <span class="rt-no">03</span>
+                <div>
+                  <h3>输入归一化</h3>
+                  <p class="rt-op">算子：RMSNorm（逐行归约 + 逐元素乘）</p>
+                </div>
+                <span class="badge ghost">通常不量化</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>每一层注意力的入口，以及 MLP 的入口，各做一次。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>作用在隐藏状态张量上，没有大矩阵参与。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：本身就是访存型算子，量化收益接近零；显存：只占一个向量；精度：归一化对数值范围高度敏感，量化会放大下游误差，因此默认排除。</p></div>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">04</span>
+                <div>
+                  <h3>QKV 投影</h3>
+                  <p class="rt-op">算子：GEMM ×3（Wq / Wk / Wv），常合并为一次大矩阵乘</p>
+                </div>
+                <span class="badge high">量化重点</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>每层注意力最开始，归一化之后。三个 GEMM 把隐藏向量投影成查询、键、值。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>权重 <code>Wq/Wk/Wv</code> 与输入激活。权重按 per-channel 或 per-group 量化，激活按 per-token 动态量化。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：prefill 阶段算力密集，收益最直接；显存：权重约为总参数的 1/4，W8 减半、W4 降至 1/4；精度：K 投影与位置编码耦合，精度下降通常从 K 侧开始。</p></div>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">05</span>
+                <div>
+                  <h3>位置编码与 KV 写入</h3>
+                  <p class="rt-op">算子：RoPE（逐元素旋转）+ Cache Store（追加写入）</p>
+                </div>
+                <span class="badge high">量化重点</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>RoPE 在打分之前作用于 Q/K；随后 K/V 追加写入缓存，供当前与后续所有 token 复用。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>位置编码通常保持高精度；量化落在 <strong>KV Cache 张量</strong>上，粒度多为 per-channel 或 per-head。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：解码阶段带宽受限，缓存变小直接提速；显存：缓存是长上下文的主要开销，8bit 约减半；精度：误差随序列长度累积，长上下文最明显。</p></div>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">06</span>
+                <div>
+                  <h3>打分、Softmax 与加权</h3>
+                  <p class="rt-op">算子：GEMM（QKᵀ）→ Softmax → GEMM（PV），常由 FA 融合实现</p>
+                </div>
+                <span class="badge mid">部分可量化</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>注意力内部：先算 Q 与全部历史 K 的点积得到分数，再归一化成权重，最后对 V 加权求和。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>两个 GEMM 的输入是 Q/K/V 激活，可按 per-head 量化；Softmax 与掩码始终留在浮点域。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：注意力量化只在支持低精度 FA 算子的后端生效，prefill 收益明显、decode 收益有限；显存：几乎不省；精度：Softmax 前后误差会被放大，是精度下降的敏感区域。</p></div>
+                <figure class="vz wide" style="margin:6px 0 0">
+                  <div class="vz-head">
+                    <span class="vz-tag">图 3</span>
+                    <b>两次 GEMM 的差别不在“谁更重要”</b>
+                    <span class="vz-sub">增长维度不同 · 输入分布不同</span>
+                  </div>
+                  <div class="vz-body">
+                  <svg viewBox="0 0 1060 236" role="img" aria-label="GEMM1 与 GEMM2 的形状差异：QKᵀ 与 PV">
+                    <text x="32" y="24" font-size="12" font-weight="600" fill="#0b4a7a">GEMM1 · QKᵀ（算分数）</text>
+                    <text x="552" y="24" font-size="12" font-weight="600" fill="#0e7c86">GEMM2 · PV（加权求和）</text>
+
+                    <rect x="32" y="44" width="58" height="88" rx="7" fill="#f7fafd" stroke="#dbe7f1"/>
+                    <text x="61" y="84" font-size="11" text-anchor="middle" fill="#344054">Q</text>
+                    <text x="61" y="102" font-size="10" text-anchor="middle" fill="#98a2b3">S×d</text>
+                    <text x="104" y="94" font-size="15" text-anchor="middle" fill="#98a2b3">×</text>
+                    <rect x="120" y="44" width="88" height="56" rx="7" fill="#f7fafd" stroke="#dbe7f1"/>
+                    <text x="164" y="70" font-size="11" text-anchor="middle" fill="#344054">Kᵀ</text>
+                    <text x="164" y="88" font-size="10" text-anchor="middle" fill="#98a2b3">d×S</text>
+                    <path d="M214,88 L244,88" stroke="#b6c8d8" marker-end="url(#rtAr)"/>
+                    <rect x="250" y="44" width="88" height="88" rx="7" fill="#e8f1f8" stroke="#cfe0ee"/>
+                    <text x="294" y="84" font-size="11" text-anchor="middle" fill="#0b4a7a">S（分数）</text>
+                    <text x="294" y="102" font-size="10" text-anchor="middle" fill="#28506e">S×S</text>
+                    <text x="32" y="156" font-size="10.5" fill="#5b7185">输出维度 S 随上下文变长，prefill 的 O(S²) 算力来源</text>
+                    <text x="32" y="174" font-size="10.5" fill="#98a2b3">操作数：Q / K 是激活，有正有负</text>
+
+                    <rect x="552" y="44" width="88" height="88" rx="7" fill="#eef7f8" stroke="#c9e3e5"/>
+                    <text x="596" y="84" font-size="11" text-anchor="middle" fill="#0e7c86">P（权重）</text>
+                    <text x="596" y="102" font-size="10" text-anchor="middle" fill="#28506e">S×S</text>
+                    <text x="656" y="94" font-size="15" text-anchor="middle" fill="#98a2b3">×</text>
+                    <rect x="672" y="44" width="58" height="88" rx="7" fill="#f7fafd" stroke="#dbe7f1"/>
+                    <text x="701" y="84" font-size="11" text-anchor="middle" fill="#344054">V</text>
+                    <text x="701" y="102" font-size="10" text-anchor="middle" fill="#98a2b3">S×d</text>
+                    <path d="M736,88 L766,88" stroke="#b6c8d8" marker-end="url(#rtAr)"/>
+                    <rect x="772" y="44" width="58" height="88" rx="7" fill="#e8f1f8" stroke="#cfe0ee"/>
+                    <text x="801" y="84" font-size="11" text-anchor="middle" fill="#0b4a7a">O</text>
+                    <text x="801" y="102" font-size="10" text-anchor="middle" fill="#28506e">S×d</text>
+                    <text x="552" y="156" font-size="10.5" fill="#5b7185">累加维度 S 随上下文变长，读同一份 P 与 V</text>
+                    <text x="552" y="174" font-size="10.5" fill="#b26a00">P 是 softmax 概率（0–1），量化要用无符号档或独立 scale</text>
+
+                    <text x="852" y="96" font-size="10.5" fill="#98a2b3">解码阶段 S 退化为 1，</text>
+                    <text x="852" y="114" font-size="10.5" fill="#98a2b3">GEMM1 变成向量乘矩阵，</text>
+                    <text x="852" y="132" font-size="10.5" fill="#98a2b3">瓶颈转为读取 K/V 的带宽</text>
+                  </svg>
+                  </div>
+                  <figcaption>图 3 · <b>两次 GEMM 的差别不在“谁更重要”</b>，而在增长的是哪一维、输入是什么分布。</figcaption>
+                </figure>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">07</span>
+                <div>
+                  <h3>注意力输出投影</h3>
+                  <p class="rt-op">算子：GEMM（Wo）+ 残差相加（Add）</p>
+                </div>
+                <span class="badge mid">可量化</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>注意力加权结果经 <code>Wo</code> 投回隐藏维度，再与输入相加形成残差。<b>这是「注意力层」的终点。</b></p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>权重 <code>Wo</code> 与注意力输出激活；残差相加本身不量化，保持浮点累加。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：与 QKV 同理，算力密集；显存：权重占比小；精度：残差是误差汇聚点，量化误差会沿层数叠加。</p></div>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">08</span>
+                <div>
+                  <h3>MLP：门控、激活与降维</h3>
+                  <p class="rt-op">算子：GEMM（Gate/Up）→ SiLU 与逐元素乘 → GEMM（Down）</p>
+                </div>
+                <span class="badge high">量化重点</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>每层注意力的残差之后：先升维投影并门控，再降维回隐藏维度，然后第二次残差相加。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>三个 GEMM 的权重占整模型参数的多数，是量化的主要收益来源；SiLU 与逐元素乘保持浮点。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：解码阶段是带宽瓶颈，权重位宽直接决定耗时；显存：降位宽后收益最大；精度：门控非线性会放大截断误差，W4 的精度下降多源于此。</p></div>
+                <div class="rt-variant">
+                  <b>稀疏变体 · MoE 专家层（多数前沿模型用这一形态）</b>
+                  <p>稠密模型里每个 token 都过同一套 gate/up/down；MoE 把这段换成：小 GEMM 路由器打分 → 取 top-k 专家 → 按专家把 token 分组（跨卡时走 All-to-All）。</p>
+                  <p>每个被选中的专家各自做 gate/up → SiLU → down → 按门控权重合并；部分结构另带一个始终激活的共享专家。</p>
+                  <p>量化落点：专家权重占全模型参数绝大多数，是按专家分别统计 scale 的主要对象（专家之间分布差异大，共用一套 scale 会导致精度下降）。</p>
+                  <p>路由器很小，但决定“选谁”，选错会放大误差，通常保持高精度或单独校准。解码阶段只读被激活的专家，所以收益既来自位宽，也来自“要读的专家更少”。</p>
+                </div>
+              </div>
+            </article>
+
+            <article class="rt-step q">
+              <div class="rt-head">
+                <span class="rt-no">09</span>
+                <div>
+                  <h3>输出头与 logits</h3>
+                  <p class="rt-op">算子：RMSNorm（最终）+ GEMM（LM Head），输出 <code>[batch, vocab]</code></p>
+                </div>
+                <span class="badge mid">通常排除</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>所有层跑完、取最后一个 token 的隐藏状态，投影到词表维度得到 logits。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p><code>lm_head</code> 权重（常与 Embedding 共享）。量化可省显存，但误差会直接改变候选 token 的分数排序。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：只在每步末尾执行一次，收益有限；显存：与词表同量级，量化可省数百 MB；精度：影响直接体现在生成分布上，故实践中多列入 exclude。</p></div>
+              </div>
+            </article>
+
+            <article class="rt-step">
+              <div class="rt-head">
+                <span class="rt-no">10</span>
+                <div>
+                  <h3>采样与自回归循环</h3>
+                  <p class="rt-op">算子：温度缩放 / top-p / top-k / 排序，随后 Detokenize</p>
+                </div>
+                <span class="badge ghost">不量化</span>
+              </div>
+              <div class="rt-body">
+                <div class="rt-row dim-pos"><b>发生位置</b><p>logits 之后：按采样策略选出下一个 token，拼回文本；若未结束，把它作为新输入回到步骤 02。</p></div>
+                <div class="rt-row dim-comp"><b>作用组件</b><p>只操作 logits 概率分布，不含大矩阵，无量化对象。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：本身极轻，但循环次数决定总时延；显存：每步都要读写 KV Cache，缓存量化收益在此持续兑现；精度：采样在浮点域进行，可避免额外误差。</p></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 03 -->
+        <section class="block" id="r3">
+          <h2><span class="num">03</span>架构剖面与流向</h2>
+          <p>
+            一次前向就是从下往上穿过这些层：同一套 block 重复 N 次，block 内是「注意力子层 + 专家子层」两条并列支路。
+            量化落点并不随层数增加而变多，增加的是重复次数与 KV Cache 长度。
+          </p>
+          <p class="small muted">
+            下面内嵌的是独立的 3D 架构对照工具：左右并排两套真实模型，可切换模型、播放导览，底部「量化剖面」会按落点给组件着色。
+            需要更大视野时可<a href="3d/" target="_blank" rel="noopener">在新窗口打开</a>。
+          </p>
+
+          <div class="view-tabs" id="viewTabs">
+            <button class="view-tab on" data-view="stack">三维剖面</button>
+            <button class="view-tab" data-view="flow">平铺流程</button>
+          </div>
+
+          <figure class="archmap" id="stackWrap">
+            <div class="flowmap-bar">
+              <span class="lab"><i class="dot"></i>真实模型 · 拖拽旋转 · 滚轮缩放 · 点击模块展开内部</span>
+              <div class="flowmap-tools">
+                <a class="mbtn" href="3d/" target="_blank" rel="noopener">新窗口打开 ↗</a>
+              </div>
+            </div>
+            <div class="arch-embed">
+              <iframe src="3d/?embed=1" title="真实模型三维架构对照，可切换模型并开启量化剖面" loading="lazy" allow="fullscreen"></iframe>
+            </div>
+            <figcaption class="figure-cap">
+              图 4 · 真实模型的三维剖面：橙色标出线性层，紫色标出专家权重，青色标出注意力内部的低精度矩阵乘，蓝色标出 KV Cache；其余算子保持 BF16
+            </figcaption>
+          </figure>
+
+          <figure class="flowmap" id="flowmap" hidden>
+            <div class="flowmap-bar">
+              <span class="lab"><i class="dot"></i>单层前向 + 自回归回环</span>
+              <div class="flowmap-tools">
+                <button class="mbtn" data-act="in" aria-label="放大">＋</button>
+                <button class="mbtn" data-act="out" aria-label="缩小">－</button>
+                <button class="mbtn" data-act="fit">适配</button>
+                <button class="mbtn" data-act="qonly" id="qonlyBtn">只看量化</button>
+              </div>
+            </div>
+            <div class="flowmap-canvas">
+              <svg id="flowSvg" viewBox="0 0 1120 1080" role="img" aria-label="大模型推理全链路数据流向图，含量化落点标记">
+                <defs>
+                  <marker id="rtAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
+                  </marker>
+                  <marker id="rtArQ" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#d8a55f"/>
+                  </marker>
+                </defs>
+                <g class="flowmap-viewport" id="flowVp"></g>
+              </svg>
+            </div>
+            <figcaption class="figure-cap">
+              图 4 · 左列为入口与出口，中列为单层内部（重复 N 次），右侧为跨 token 复用的 KV Cache；点击任意节点查看说明
+            </figcaption>
+          </figure>
+
+          <div class="rt-panel" id="rtPanel">
+            <div class="rt-panel-empty">点击叠层剖面或平铺流程里的任意层/节点，这里会显示它的算子、量化情况与影响。</div>
+          </div>
+        </section>
+
+        <!-- 04 -->
+        <section class="block" id="r4">
+          <h2><span class="num">04</span>常见疑问</h2>
+          <p>
+            下列问题指向同一判断顺序：<strong>先确认瓶颈位置，再确认算子是否实际执行低精度路径，最后调整粒度与回退范围</strong>。
+            下图按问题类型分组，可先定位再看对应条目。
+          </p>
+
+          <figure class="vz wide">
+            <div class="vz-head">
+              <span class="vz-tag">图 5</span>
+              <b>常见问题分类</b>
+              <span class="vz-sub">先判断瓶颈，再讨论参数</span>
+            </div>
+            <div class="vz-body">
+              <svg viewBox="0 0 1060 250" role="img" aria-label="常见疑问分为四类：速度与开销、精度与粒度、显存与结构、选型与部署，并给出统一的排查顺序">
+                <rect x="20" y="16" width="240" height="160" rx="11" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="38" y="42" font-size="12.5" font-weight="600" fill="#0b4a7a">① 速度与开销</text>
+                <text x="38" y="68" font-size="11" fill="#344054">· 权重压小了，速度为何没变</text>
+                <text x="38" y="92" font-size="11" fill="#344054">· 反量化有开销，为何还更快</text>
+                <text x="38" y="140" font-size="10.5" fill="#98a2b3">关注：prefill 算力 / decode 带宽</text>
+                <text x="38" y="158" font-size="10.5" fill="#98a2b3">先确认瓶颈，再确定位宽</text>
+
+                <rect x="280" y="16" width="240" height="160" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
+                <text x="298" y="42" font-size="12.5" font-weight="600" fill="#1d7a4c">② 精度与粒度</text>
+                <text x="298" y="68" font-size="11" fill="#344054">· Softmax、归一化为何不量化</text>
+                <text x="298" y="92" font-size="11" fill="#344054">· 激活为何要动态 per-token</text>
+                <text x="298" y="116" font-size="11" fill="#344054">· 误差为何逐层累积</text>
+                <text x="298" y="140" font-size="10.5" fill="#98a2b3">关注：误差被放大或累积的位置</text>
+                <text x="298" y="158" font-size="10.5" fill="#98a2b3">收益小、风险高的算子默认留高精度</text>
+
+                <rect x="540" y="16" width="240" height="160" rx="11" fill="#fbf7f1" stroke="#efe2cc"/>
+                <text x="558" y="42" font-size="12.5" font-weight="600" fill="#b26a00">③ 显存与结构</text>
+                <text x="558" y="68" font-size="11" fill="#344054">· KV Cache 为何对长上下文收益大</text>
+                <text x="558" y="92" font-size="11" fill="#344054">· lm_head 为何常被排除</text>
+                <text x="558" y="140" font-size="10.5" fill="#98a2b3">关注：显存随长度、并发线性增长</text>
+                <text x="558" y="158" font-size="10.5" fill="#98a2b3">省显存与省算力是两笔不同的账</text>
+
+                <rect x="800" y="16" width="240" height="160" rx="11" fill="#f3effa" stroke="#e2d8f3"/>
+                <text x="818" y="42" font-size="12.5" font-weight="600" fill="#6b4c9a">④ 选型与部署</text>
+                <text x="818" y="68" font-size="11" fill="#344054">· W8A8 与 W4A16 的选择依据</text>
+                <text x="818" y="92" font-size="11" fill="#344054">· 同一模型换引擎为何不同</text>
+                <text x="818" y="116" font-size="11" fill="#344054">· 精度掉了按什么顺序排查</text>
+                <text x="818" y="140" font-size="10.5" fill="#98a2b3">关注：格式 × 引擎 × 算子注册</text>
+
+                <rect x="20" y="192" width="1020" height="48" rx="10" fill="#f8fafc" stroke="#e4e7ec"/>
+                <text x="40" y="212" font-size="11.5" font-weight="600" fill="#0b4a7a">统一排查顺序：症状 → 瓶颈类型 → 算子是否真的低精度 → 粒度与校准 → 敏感层回退</text>
+                <text x="40" y="230" font-size="10.5" fill="#5b7185">跳过前两步直接调参，往往是在优化一个不是瓶颈的环节。</text>
+              </svg>
+            </div>
+            <figcaption>图 5 · <b>问题分类即排查顺序</b>，先定位类型，再进入对应条目。</figcaption>
+          </figure>
+
+          <details class="faq" open>
+            <summary>权重压缩后吞吐未提升的原因</summary>
+            <p>推理分两个阶段：prefill 是算力受限，decode 是带宽受限。如果瓶颈在别处——例如注意力、Softmax，或引擎未走低精度算子——权重变小仅降低显存占用，不提升速度。应先确认实际执行的算子，再确定位宽。</p>
+          </details>
+          <details class="faq">
+            <summary>反量化的额外开销与融合收益</summary>
+            <p>低精度 GEMM 省下的权重读取带宽，通常远大于把整数乘回 scale 的代价；且反量化在算子内部与矩阵乘融合，不单独占一趟显存访问。但若粒度切得过细（例如 per-group 32），scale 本身也会变成带宽负担。</p>
+          </details>
+          <details class="faq">
+            <summary>Softmax 与归一化通常不量化的原因</summary>
+            <p>它们的输入范围被上游决定，输出又直接进入后续非线性或注意力权重，误差会被指数与除法放大；而它们的算力占比极低，量化换不来速度。收益小、风险大，所以默认留在高精度。</p>
+          </details>
+          <details class="faq">
+            <summary>KV Cache 量化在长上下文中的收益来源</summary>
+            <p>缓存大小与上下文长度、并发数成正比，是长上下文推理的主要显存开销，也是解码阶段的主要读取对象。缩到 8bit 等于显存减半、带宽减半，这两项正好压在 decode 的瓶颈上。</p>
+          </details>
+          <details class="faq">
+            <summary>lm_head 通常被排除量化的原因</summary>
+            <p>它只有一次 GEMM，节省的算力有限；但它决定词表上每个候选的分数，量化误差会直接改变概率排序，表现为偶发乱码或重复。风险与收益不对等，所以常被排除。</p>
+          </details>
+          <details class="faq">
+            <summary>激活量化采用动态 per-token 的原因</summary>
+            <p>不同 token 的激活幅度差异很大，全局固定 scale 会被个别极端值放大，导致其余数值被压缩到少数格点。按 token 实时求 scale 可自适应每个输入的分布，代价是多一次归约。</p>
+          </details>
+          <details class="faq">
+            <summary>量化误差逐层累积的机制</summary>
+            <p>每层都有残差相加，本层的量化误差会原样带进下一层，并与下一层的误差叠加；层数越深，累积越多。这也是为什么敏感层分析通常只需回退少数几层，而不是整模型降级。</p>
+          </details>
+          <details class="faq">
+            <summary>W8A8 与 W4A16 的选择依据</summary>
+            <p>W8A8 可视为通用档位：权重与激活同时降低，算力与带宽均受益，精度可控。W4A16 仅压缩权重，主要降低显存占用与解码带宽，适用于显存受限但激活量化精度下降明显的模型。选择依据是瓶颈位于算力还是显存。</p>
+          </details>
+          <details class="faq">
+            <summary>同一量化模型在不同引擎上表现差异的原因</summary>
+            <p>量化只定义“存成什么”，能否加速取决于引擎有没有对应算子、是否在算子内融合反量化、以及格式是否被识别。格式与引擎不匹配时，模型能加载但会退回高精度路径。</p>
+          </details>
+          <details class="faq">
+            <summary>精度下降后的排查顺序</summary>
+            <p>按现象判断：整体崩坏多为激活范围被截断，应先做离群值抑制或改为动态激活；小幅精度下降应先调整粒度与校准集；仅特定任务下降，应先做敏感层或注意力头分析，再定向回退；指标下降但显存未减少，应先确认引擎是否实际执行了低精度算子。</p>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="concepts.html">核心概念</a>
+        <a href="pipeline.html">端到端流程</a>
+        <a href="3d/">3D 架构对照</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/site.js?v=8"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 02 维度切换 ---------- */
+  var bar = document.getElementById('dimBar');
+  var timeline = document.getElementById('timeline');
+  if (bar && timeline) {
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.dim-btn');
+      if (!btn) return;
+      var dim = btn.getAttribute('data-dim');
+      Array.prototype.forEach.call(bar.querySelectorAll('.dim-btn'), function (b) {
+        b.classList.toggle('on', b === btn);
+      });
+      timeline.setAttribute('data-show', dim === 'all' ? '' : dim);
+    });
+  }
+
+  /* ---------- 03 流向图 ---------- */
+  var NODES = [
+    { id: 'in', col: 'a', y: 44, t: '输入文本', op: 'Prompt', d: '用户输入的原始文本，尚未进入模型。', q: 0 },
+    { id: 'tok', col: 'a', y: 114, t: '分词', op: 'Tokenizer', d: '把文本切成 subword 并映射为整数 id，形成 [batch, seq] 张量。', q: 0 },
+    { id: 'embed', col: 'a', y: 184, t: 'Embedding 查表', op: 'Gather', d: '按 token id 从词表矩阵取出隐藏向量，不做乘法。', q: 1, qt: 'Embedding INT8 / INT4 · 词表矩阵', qe: '显存省一半到四分三；生僻字与多语种最敏感' },
+    { id: 'fnorm', col: 'a', y: 300, t: '最终归一化', op: 'RMSNorm', d: '所有层结束后对最后位置做归一化，稳定幅度。', q: 0 },
+    { id: 'lm', col: 'a', y: 370, t: '输出投影', op: 'GEMM · lm_head', d: '把隐藏向量投到词表维度，得到每个候选 token 的分数。', q: 1, qt: '权重 INT8 · lm_head', qe: '省数百 MB；误差直接改变词表分布，常被排除' },
+    { id: 'logits', col: 'a', y: 440, t: 'logits', op: '浮点张量', d: '形状 [batch, vocab] 的分数，保持高精度。', q: 0 },
+    { id: 'sample', col: 'a', y: 510, t: '采样', op: '温度 / top-p / top-k', d: '按策略从 logits 中选出下一个 token。', q: 0 },
+    { id: 'detok', col: 'a', y: 580, t: '反分词', op: 'Tokenizer', d: '把 token id 还原成文本片段，拼接输出。', q: 0 },
+    { id: 'out', col: 'a', y: 650, t: '输出文本', op: 'Response', d: '若未遇到结束符，把新 token 作为输入回到 Embedding。', q: 0 },
+
+    { id: 'norm1', col: 'b', y: 44, t: '输入归一化', op: 'RMSNorm', d: '每层入口对隐藏状态做均方根缩放。', q: 0 },
+    { id: 'qkv', col: 'b', y: 114, t: 'QKV 投影', op: 'GEMM ×3', d: '把隐藏向量投影成查询 Q、键 K、值 V。', q: 1, qt: '权重 per-channel + 激活 per-token 动态', qe: 'prefill 提速明显；权重约占全模型 1/4' },
+    { id: 'rope', col: 'b', y: 184, t: '位置编码', op: 'RoPE', d: '按位置角度旋转 Q/K 的分量，注入顺序信息。', q: 0 },
+    { id: 'kvw', col: 'b', y: 254, t: '写入 KV Cache', op: 'Cache Store', d: '把本 token 的 K/V 追加进缓存，供后续 token 复用。', q: 1, qt: '缓存 per-channel / per-head · INT8 或 FP8', qe: '显存随序列线性下降；误差沿上下文累积' },
+    { id: 'qk', col: 'b', y: 324, t: '注意力打分', op: 'GEMM · QKᵀ', d: '当前 Q 与全部历史 K 做点积，得到相关性分数。', q: 1, qt: 'Attention 激活 per-head（FA3 类路径）', qe: 'prefill 算力下降；仅支持低精度 FA 的后端生效' },
+    { id: 'sm', col: 'b', y: 394, t: 'Softmax', op: '归一化 + 掩码', d: '把分数变成和为 1 的权重，通常与缩放、掩码融合。', q: 0 },
+    { id: 'pv', col: 'b', y: 464, t: '加权求和', op: 'GEMM · PV', d: '用权重对历史 V 加权求和，得到注意力输出。', q: 1, qt: 'Attention 激活 per-head（与打分同步）', qe: '与打分共享一套低精度路径；不单独开启' },
+    { id: 'oproj', col: 'b', y: 534, t: '输出投影', op: 'GEMM · Wo', d: '把注意力输出投回隐藏维度。', q: 1, qt: '权重 INT8 / INT4 + 激活 INT8', qe: '带宽与算力同降；误差进入残差并被累加' },
+    { id: 'res1', col: 'b', y: 604, t: '残差相加', op: 'Add', d: '把注意力结果与层输入相加，保持梯度与信息通路。', q: 0 },
+    { id: 'norm2', col: 'b', y: 674, t: '归一化', op: 'RMSNorm', d: 'MLP 入口再次归一化。', q: 0 },
+    { id: 'gateup', col: 'b', y: 744, t: 'Gate / Up 投影', op: 'GEMM ×2', d: '升维到中间维度，为门控准备两路结果。', q: 1, qt: '权重 per-channel / per-group + 激活 per-token', qe: '参数占比最高，位宽下降对显存收益最大' },
+    { id: 'silu', col: 'b', y: 814, t: '门控激活', op: 'SiLU ⊙ 逐元素乘', d: '一路过 SiLU 后与另一路逐元素相乘，形成门控。', q: 0 },
+    { id: 'down', col: 'b', y: 884, t: 'Down 投影', op: 'GEMM', d: '降维回隐藏维度，结束 MLP。', q: 1, qt: '权重 per-channel / per-group + 激活 per-token', qe: 'decode 带宽受限时收益最直接' },
+    { id: 'res2', col: 'b', y: 954, t: '残差相加', op: 'Add', d: '与层输入相加，进入下一层；共重复 N 层。', q: 0 }
+  ];
+
+  var byId = {};
+  NODES.forEach(function (n) { byId[n.id] = n; });
+
+  var W_A = 212, W_B = 252, X_A = 36, X_B = 330, H = 62;
+
+  function box(n) {
+    var x = n.col === 'a' ? X_A : X_B;
+    var w = n.col === 'a' ? W_A : W_B;
+    var fill = n.q ? '#fffaf2' : '#fbfcfd';
+    var stroke = n.q ? '#e6c99a' : '#dde5ee';
+    var ink = n.q ? '#b26a00' : '#101828';
+    var sub = n.q ? '#9a6a1f' : '#98a2b3';
+    var g = '<g class="fm-node' + (n.q ? ' q' : '') + '" data-id="' + n.id + '" tabindex="0" role="button" aria-label="' + n.t + '">';
+    g += '<rect x="' + x + '" y="' + n.y + '" width="' + w + '" height="' + H + '" rx="10" fill="' + fill + '" stroke="' + stroke + '"/>';
+    if (n.q) {
+      g += '<rect x="' + (x + w - 24) + '" y="' + (n.y + 9) + '" width="16" height="16" rx="4" fill="#b26a00"/>';
+      g += '<text x="' + (x + w - 16) + '" y="' + (n.y + 21) + '" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">Q</text>';
+    }
+    g += '<text x="' + (x + 14) + '" y="' + (n.y + 26) + '" font-size="12.5" font-weight="600" fill="' + ink + '">' + n.t + '</text>';
+    g += '<text x="' + (x + 14) + '" y="' + (n.y + 46) + '" font-size="10.5" fill="' + sub + '" font-family="monospace">' + n.op + '</text>';
+    g += '</g>';
+    return g;
+  }
+
+  function edge(d, dashed, q) {
+    return '<path class="fm-edge' + (q ? ' q' : '') + '" d="' + d + '" fill="none" stroke="' + (q ? '#d8a55f' : '#c3d0dd') + '"' +
+      (dashed ? ' stroke-dasharray="5 5"' : '') + ' marker-end="url(#' + (q ? 'rtArQ' : 'rtAr') + ')"/>';
+  }
+
+  function cy(id) { return byId[id].y + H / 2; }
+
+  function build() {
+    var s = '';
+    /* 左列纵向连线 */
+    s += edge('M' + (X_A + W_A / 2) + ',' + (byId['in'].y + H) + ' L' + (X_A + W_A / 2) + ',' + byId['tok'].y);
+    s += edge('M' + (X_A + W_A / 2) + ',' + (byId['tok'].y + H) + ' L' + (X_A + W_A / 2) + ',' + byId['embed'].y);
+    /* Embedding → 第 1 层 */
+    s += edge('M' + (X_A + W_A) + ',' + cy('embed') + ' L' + X_B + ',' + cy('norm1'));
+    /* 层内纵向 */
+    ['norm1', 'qkv', 'rope', 'kvw', 'qk', 'sm', 'pv', 'oproj', 'res1', 'norm2', 'gateup', 'silu', 'down'].forEach(function (id) {
+      var nx = byId[id];
+      var next = NODES[NODES.indexOf(nx) + 1];
+      s += edge('M' + (X_B + W_B / 2) + ',' + (nx.y + H) + ' L' + (X_B + W_B / 2) + ',' + next.y);
+    });
+    /* 最后一层 → 最终归一化 */
+    s += edge('M' + X_B + ',' + cy('res2') + ' L312,' + cy('res2') + ' L312,' + cy('fnorm') + ' L' + (X_A + W_A) + ',' + cy('fnorm'));
+    /* 出口链 */
+    ['fnorm', 'lm', 'logits', 'sample', 'detok'].forEach(function (id) {
+      var nx = byId[id];
+      var next = NODES[NODES.indexOf(nx) + 1];
+      s += edge('M' + (X_A + W_A / 2) + ',' + (nx.y + H) + ' L' + (X_A + W_A / 2) + ',' + next.y, false, nx.q || next.q);
+    });
+    /* 层循环 */
+    s += '<path class="fm-edge" d="M' + (X_B + W_B / 2) + ',' + (byId['res2'].y + H) + ' L' + (X_B + W_B / 2) + ',1040 L296,1040 L296,' + cy('norm1') + ' L' + X_B + ',' + cy('norm1') + '" fill="none" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>';
+    s += '<text x="288" y="' + ((cy('norm1') + 1040) / 2) + '" font-size="10.5" fill="#98a2b3" transform="rotate(-90 288 ' + ((cy('norm1') + 1040) / 2) + ')" text-anchor="middle">层循环 × N</text>';
+    /* 解码回环 */
+    s += '<path class="fm-edge" d="M' + (X_A + W_A / 2) + ',' + (byId['out'].y + H) + ' L' + (X_A + W_A / 2) + ',740 L20,740 L20,' + cy('embed') + ' L' + X_A + ',' + cy('embed') + '" fill="none" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>';
+    s += '<text x="10" y="470" font-size="10.5" fill="#98a2b3" transform="rotate(-90 10 470)" text-anchor="middle">生成下一个 token</text>';
+
+    /* 节点本体（放在连线之上，避免线头穿出卡片） */
+    s += NODES.map(box).join('');
+
+    /* KV Cache 块 */
+    s += '<g class="fm-node q" data-id="kvx" tabindex="0" role="button" aria-label="KV Cache 存储">' +
+      '<rect x="660" y="200" width="300" height="380" rx="12" fill="#fffaf2" stroke="#e6c99a"/>' +
+      '<text x="678" y="226" font-size="13" font-weight="600" fill="#b26a00">KV Cache 存储</text>' +
+      '<text x="678" y="246" font-size="10.5" fill="#9a6a1f">历史 token 的 K / V，跨步复用</text>' +
+      '<rect x="678" y="262" width="120" height="46" rx="8" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="690" y="282" font-size="11" fill="#344054">K 缓存</text>' +
+      '<text x="690" y="298" font-size="10" fill="#98a2b3">[层, 头, 位置, 维]</text>' +
+      '<rect x="810" y="262" width="132" height="46" rx="8" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="822" y="282" font-size="11" fill="#344054">V 缓存</text>' +
+      '<text x="822" y="298" font-size="10" fill="#98a2b3">结构同 K</text>' +
+      '<text x="678" y="336" font-size="10.5" fill="#5b7185">随序列长度线性增长，长上下文时</text>' +
+      '<text x="678" y="352" font-size="10.5" fill="#5b7185">往往超过权重本身</text>' +
+      '<rect x="678" y="372" width="264" height="28" rx="7" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="690" y="391" font-size="10.5" fill="#b26a00">量化：INT8 / FP8 · per-channel 或 per-head</text>' +
+      '<text x="678" y="424" font-size="10.5" fill="#5b7185">显存：约减半</text>' +
+      '<text x="678" y="442" font-size="10.5" fill="#5b7185">带宽：解码阶段主要读取对象</text>' +
+      '<text x="678" y="460" font-size="10.5" fill="#5b7185">精度：误差随上下文累积</text>' +
+      '<text x="678" y="492" font-size="10.5" fill="#98a2b3">注意：缓存只存 K/V，不存 Q</text>' +
+      '<text x="678" y="510" font-size="10.5" fill="#98a2b3">注意力打分每次都重新算 Q</text>' +
+      '</g>';
+    /* 写入 / 读取连线 */
+    s += edge('M' + (X_B + W_B) + ',' + cy('kvw') + ' L660,' + cy('kvw'), false, true);
+    s += '<text x="596" y="' + (cy('kvw') - 8) + '" font-size="10" fill="#b26a00">写入</text>';
+    s += '<path class="fm-edge q" d="M660,' + cy('qk') + ' L' + (X_B + W_B) + ',' + cy('qk') + '" fill="none" stroke="#d8a55f" marker-end="url(#rtArQ)"/>';
+    s += '<text x="596" y="' + (cy('qk') - 8) + '" font-size="10" fill="#b26a00">读 K</text>';
+    s += '<path class="fm-edge q" d="M660,' + cy('pv') + ' L' + (X_B + W_B) + ',' + cy('pv') + '" fill="none" stroke="#d8a55f" marker-end="url(#rtArQ)"/>';
+    s += '<text x="596" y="' + (cy('pv') - 8) + '" font-size="10" fill="#b26a00">读 V</text>';
+
+    /* 可选模块：Engram 与 MoE */
+    s += '<g class="fm-node q" data-id="engram" tabindex="0" role="button" aria-label="Engram 条件记忆">' +
+      '<rect x="660" y="44" width="300" height="120" rx="12" fill="#fbf7fd" stroke="#e0d4ef"/>' +
+      '<text x="678" y="68" font-size="12.5" font-weight="600" fill="#6b4c9a">Engram 条件记忆（可选）</text>' +
+      '<text x="678" y="90" font-size="10.5" fill="#57407e">2 / 3-gram 哈希 → 查静态记忆表</text>' +
+      '<text x="678" y="108" font-size="10.5" fill="#57407e">门控系数由当前隐藏状态决定</text>' +
+      '<text x="678" y="126" font-size="10.5" fill="#b26a00">量化：记忆表 INT8 / INT4，索引不变可预取</text>' +
+      '<text x="678" y="146" font-size="10.5" fill="#98a2b3">查的是多 token 组合，不是单个 token</text>' +
+      '</g>';
+
+    s += '<g class="fm-node q" data-id="moe" tabindex="0" role="button" aria-label="MoE 专家分支">' +
+      '<rect x="660" y="760" width="300" height="220" rx="12" fill="#fffaf2" stroke="#e6c99a"/>' +
+      '<text x="678" y="784" font-size="12.5" font-weight="600" fill="#b26a00">MoE 专家分支（稀疏模型）</text>' +
+      '<text x="678" y="806" font-size="10.5" fill="#9a6a1f">替代稠密 MLP 的同一段</text>' +
+      '<rect x="678" y="818" width="264" height="26" rx="6" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="690" y="835" font-size="10.5" fill="#344054">① 路由器 GEMM（小）· 通常不量化</text>' +
+      '<rect x="678" y="850" width="264" height="26" rx="6" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="690" y="867" font-size="10.5" fill="#344054">② Top-k 选择 · 只激活少数专家</text>' +
+      '<rect x="678" y="882" width="264" height="26" rx="6" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="690" y="899" font-size="10.5" fill="#344054">③ 专家 ×k：gate/up → SiLU → down</text>' +
+      '<rect x="678" y="914" width="264" height="26" rx="6" fill="#fff" stroke="#eddcc1"/>' +
+      '<text x="690" y="931" font-size="10.5" fill="#344054">④ 按门控权重合并 + 共享专家</text>' +
+      '<text x="678" y="960" font-size="10.5" fill="#b26a00">量化：专家权重按专家分别统计 scale</text>' +
+      '</g>';
+
+    s += '<path class="fm-edge" d="M' + (X_A + W_A) + ',' + cy('embed') + ' L272,' + cy('embed') + ' L272,28 L640,28 L640,104 L660,104" fill="none" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>';
+    s += '<path class="fm-edge" d="M660,140 L620,140 L620,' + cy('norm1') + ' L' + (X_B + W_B) + ',' + cy('norm1') + '" fill="none" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>';
+    s += '<path class="fm-edge" d="M' + (X_B + W_B) + ',' + cy('gateup') + ' L660,' + cy('gateup') + '" fill="none" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>';
+    s += '<path class="fm-edge" d="M660,880 L620,880 L620,' + cy('down') + ' L' + (X_B + W_B) + ',' + cy('down') + '" fill="none" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>';
+
+    /* 图例 */
+    s += '<g class="fm-legend">' +
+      '<rect x="660" y="620" width="300" height="118" rx="10" fill="#fbfcfd" stroke="#e4e7ec"/>' +
+      '<text x="678" y="644" font-size="11.5" font-weight="600" fill="#344054">图例</text>' +
+      '<rect x="678" y="656" width="14" height="14" rx="3" fill="#fffaf2" stroke="#e6c99a"/>' +
+      '<text x="700" y="668" font-size="10.5" fill="#5b7185">量化落点（含缓存块）</text>' +
+      '<rect x="678" y="680" width="14" height="14" rx="3" fill="#fbfcfd" stroke="#dde5ee"/>' +
+      '<text x="700" y="692" font-size="10.5" fill="#5b7185">浮点运算，不量化</text>' +
+      '<path d="M678,712 L692,712" stroke="#c3d0dd" stroke-dasharray="5 5" marker-end="url(#rtAr)"/>' +
+      '<text x="700" y="716" font-size="10.5" fill="#5b7185">复用 / 回环，不是新计算</text>' +
+      '</g>';
+
+    document.getElementById('flowVp').innerHTML = s;
+  }
+  build();
+
+  /* 交互：缩放、平移、节点选择、量化过滤 */
+  var svg = document.getElementById('flowSvg');
+  var vp = document.getElementById('flowVp');
+  var view = { x: 0, y: 0, k: 1 };
+  var BASE_W = 1120, BASE_H = 1080;
+
+  function apply() {
+    vp.setAttribute('transform', 'translate(' + view.x + ',' + view.y + ') scale(' + view.k + ')');
+  }
+  function clampK(k) { return Math.max(0.55, Math.min(2.4, k)); }
+
+  function zoomAt(factor, px, py) {
+    var k2 = clampK(view.k * factor);
+    var real = k2 / view.k;
+    view.x = px - (px - view.x) * real;
+    view.y = py - (py - view.y) * real;
+    view.k = k2;
+    apply();
+  }
+
+  svg.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = svg.getBoundingClientRect();
+    var px = (e.clientX - r.left) * (BASE_W / r.width);
+    var py = (e.clientY - r.top) * (BASE_H / r.height);
+    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, px, py);
+  }, { passive: false });
+
+  var drag = null;
+  var lastDragEnd = 0;
+
+  function onMove(e) {
+    if (!drag) return;
+    var r = svg.getBoundingClientRect();
+    var sx = BASE_W / r.width, sy = BASE_H / r.height;
+    var dx = (e.clientX - drag.x) * sx, dy = (e.clientY - drag.y) * sy;
+    drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y));
+    view.x = drag.vx + dx;
+    view.y = drag.vy + dy;
+    apply();
+    svg.style.cursor = 'grabbing';
+  }
+
+  function onUp() {
+    if (drag && drag.moved >= 4) lastDragEnd = Date.now();
+    drag = null;
+    svg.style.cursor = 'grab';
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+  }
+
+  svg.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: 0 };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+
+  svg.addEventListener('click', function (e) {
+    if (Date.now() - lastDragEnd < 90) return;
+    var g = e.target.closest ? e.target.closest('.fm-node') : null;
+    if (g) select(g.getAttribute('data-id'));
+  });
+  svg.addEventListener('keydown', function (e) {
+    var g = e.target.closest ? e.target.closest('.fm-node') : null;
+    if (g && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      select(g.getAttribute('data-id'));
+    }
+  });
+
+  var panel = document.getElementById('rtPanel');
+  function select(id) {
+    Array.prototype.forEach.call(vp.querySelectorAll('.fm-node.sel'), function (g) { g.classList.remove('sel'); });
+    var g = vp.querySelector('.fm-node[data-id="' + id + '"]');
+    if (g) g.classList.add('sel');
+
+    var n = byId[id];
+    if (id === 'kvx') {
+      panel.innerHTML =
+        '<div class="rt-panel-head"><span class="badge mid">量化落点</span><h4>KV Cache 存储</h4><span class="rt-panel-op">Cache</span></div>' +
+        '<p>历史 token 的 K/V 常驻显存、跨步复用。缓存只存 K/V，Q 每步重新计算。</p>' +
+        '<div class="rt-grid">' +
+        '<div><b>量化类型</b><p>KV Cache INT8 / FP8，per-channel 或 per-head</p></div>' +
+        '<div><b>作用张量</b><p>K 缓存与 V 缓存（[层, 头, 位置, 维]）</p></div>' +
+        '<div><b>速度</b><p>解码阶段读取量下降，长上下文吞吐上升</p></div>' +
+        '<div><b>显存</b><p>约减半，是长上下文的主要收益来源</p></div>' +
+        '<div><b>精度</b><p>误差沿上下文累积，序列越长越明显</p></div>' +
+        '<div><b>边界</b><p>与注意力激活量化择一，避免两条误差路径叠加</p></div>' +
+        '</div>';
+      return;
+    }
+    if (id === 'engram') {
+      panel.innerHTML =
+        '<div class="rt-panel-head"><span class="badge mid">量化落点</span><h4>Engram 条件记忆</h4><span class="rt-panel-op">Hash Lookup</span></div>' +
+        '<p>取当前位置的后缀 2-gram / 3-gram 做多头哈希，从一张静态记忆表里 O(1) 取向量，再用当前隐藏状态算出的门控系数加权融合回主干。它插在早期层，与 MoE 构成两条互补的稀疏轴。</p>' +
+        '<div class="rt-grid">' +
+        '<div><b>量化类型</b><p>记忆表 INT8 / INT4；门控段保持高精度</p></div>' +
+        '<div><b>作用张量</b><p>哈希索引指向的静态记忆表整表权重</p></div>' +
+        '<div><b>速度</b><p>纯查表无 GEMM，量化不提算力，但缩小表体积可降低取行带宽；索引与量化无关，地址可预取</p></div>' +
+        '<div><b>显存</b><p>记忆表可做到远超词表规模，位宽下降是控制容量的主要手段，也便于卸载到 Host Memory</p></div>' +
+        '<div><b>精度</b><p>只影响命中项的取值；门控决定融合强度，门控本身不量化以免选错</p></div>' +
+        '<div><b>与 Embedding 的区别</b><p>Embedding 按单个 token id 查表；Engram 按多 token 组合查表，表达固定搭配与实体</p></div>' +
+        '</div>';
+      return;
+    }
+    if (id === 'moe') {
+      panel.innerHTML =
+        '<div class="rt-panel-head"><span class="badge mid">量化落点</span><h4>MoE 专家分支</h4><span class="rt-panel-op">GEMM ×k</span></div>' +
+        '<p>稀疏模型用一小段路由器给每个 token 打分，只激活 top-k 个专家；被选中的专家各自做 gate/up → SiLU → down，再按门控权重合并，部分结构另有始终激活的共享专家。它在流图里替代稠密 MLP 的同一段。</p>' +
+        '<div class="rt-grid">' +
+        '<div><b>量化类型</b><p>专家权重 INT8 / INT4，按专家分别统计 scale；路由器通常不量化</p></div>' +
+        '<div><b>作用张量</b><p>各专家的 gate / up / down 权重与对应激活</p></div>' +
+        '<div><b>速度</b><p>解码只读被激活的专家，收益同时来自位宽下降与“要读的专家更少”</p></div>' +
+        '<div><b>显存</b><p>专家权重占全模型参数绝大多数，位宽下降是显存收益的最大来源</p></div>' +
+        '<div><b>精度</b><p>专家分布差异大，共用一套 scale 会导致精度下降；路由器选错会被放大，故保持高精度或单独校准</p></div>' +
+        '<div><b>边界</b><p>跨卡分发要过 All-to-All，是否量化专家需与通信开销一起权衡</p></div>' +
+        '</div>';
+      return;
+    }
+    if (id === 'attn') {
+      panel.innerHTML =
+        '<div class="rt-panel-head"><span class="badge mid">量化落点</span><h4>注意力子层</h4><span class="rt-panel-op">QKV · GEMM1 · Softmax · GEMM2 · Wo</span></div>' +
+        '<p>一条注意力子层里有 4 类可量化对象：QKV/Wo 的权重与激活、KV Cache 张量、打分与加权的输入激活（低精度 FA 路径）。前两类是主流做法，最后一种只在支持低精度 FA 算子的后端生效。</p>' +
+        '<div class="rt-grid">' +
+        '<div><b>发生位置</b><p>每层残差之前：先做 QKV 投影，再逐 token 算分数并加权，最后由 Wo 投回隐藏维。</p></div>' +
+        '<div><b>作用组件</b><p>Wq/Wk/Wv/Wo 权重、Q/K/V 激活、KV Cache 张量</p></div>' +
+        '<div><b>速度</b><p>prefill 受 GEMM1/GEMM2 的 O(S²) 约束，收益明显；decode 时 S→1，瓶颈转为读 K/V 的带宽</p></div>' +
+        '<div><b>显存</b><p>权重约占全模型 1/4；KV Cache 随上下文线性增长，长上下文时往往超过权重本身</p></div>' +
+        '<div><b>精度</b><p>Softmax 会把误差指数放大，是精度最敏感的区域；通常只动权重与缓存，不动 Softmax</p></div>' +
+        '<div><b>边界</b><p>KV Cache 量化与 FA 激活量化共享同一个 c8 能力位，不能叠加开启</p></div>' +
+        '</div>';
+      return;
+    }
+    if (id === 'normX') {
+      panel.innerHTML =
+        '<div class="rt-panel-head"><span class="badge ghost">不量化</span><h4>归一化 / 残差</h4><span class="rt-panel-op">RMSNorm · Add</span></div>' +
+        '<p>这两类算子不含大矩阵，只有归约、逐元素乘与相加。量化的收益来自减少大张量的读写与乘加，这里两头都不占，因此默认保持浮点。</p>' +
+        '<div class="rt-grid">' +
+        '<div><b>发生位置</b><p>每个子层的入口（归一化）与出口（残差相加）。</p></div>' +
+        '<div><b>作用组件</b><p>隐藏状态向量本身，没有权重矩阵参与。</p></div>' +
+        '<div><b>速度</b><p>访存型算子，量化换不来速度，反而多一次转换。</p></div>' +
+        '<div><b>精度</b><p>归一化对幅度高度敏感；残差是误差汇聚点，每层误差原样带入下一层。</p></div>' +
+        '</div>';
+      return;
+    }
+    if (!n) return;
+    var badge = n.q ? '<span class="badge mid">量化落点</span>' : '<span class="badge ghost">不量化</span>';
+    var html = '<div class="rt-panel-head">' + badge + '<h4>' + n.t + '</h4><span class="rt-panel-op">' + n.op + '</span></div><p>' + n.d + '</p>';
+    if (n.q) {
+      html += '<div class="rt-grid">' +
+        '<div><b>作用张量</b><p>' + n.qt + '</p></div>' +
+        '<div><b>影响</b><p>' + n.qe + '</p></div>' +
+        '</div>';
+    } else {
+      html += '<div class="rt-note">该节点以逐元素或归约运算为主，算力占比低，量化收益小于风险，因此保持浮点。</div>';
+    }
+    panel.innerHTML = html;
+  }
+
+  /* ---------- 03 架构剖面：内嵌 3D 工具 + 平铺流程切换 ---------- */
+  var stackWrap = document.getElementById('stackWrap');
+
+  var tabs = document.getElementById('viewTabs');
+  if (tabs) tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('.view-tab');
+    if (!b) return;
+    var v = b.getAttribute('data-view');
+    Array.prototype.forEach.call(tabs.querySelectorAll('.view-tab'), function (x) { x.classList.toggle('on', x === b); });
+    stackWrap.hidden = v !== 'stack';
+    document.getElementById('flowmap').hidden = v !== 'flow';
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('#flowmap .flowmap-tools .mbtn'), function (btn) {
+    btn.addEventListener('click', function () {
+      var act = btn.getAttribute('data-act');
+      if (act === 'in') zoomAt(1.2, BASE_W / 2, BASE_H / 2);
+      else if (act === 'out') zoomAt(1 / 1.2, BASE_W / 2, BASE_H / 2);
+      else if (act === 'fit') { view = { x: 0, y: 0, k: 1 }; apply(); }
+      else if (act === 'qonly') {
+        var on = document.getElementById('flowmap').classList.toggle('qonly');
+        btn.classList.toggle('on', on);
+        btn.textContent = on ? '显示全部' : '只看量化';
+      }
+    });
+  });
+
+  apply();
+})();
+</script>
+</body>
+</html>

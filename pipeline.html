@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>端到端流程 · 大模型量化知识库</title>
+<meta name="description" content="大模型量化端到端流程：需求评估、结构解析、校准集准备、风险预判、参数配置、执行、精度校验、性能优化、导出与部署验证。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+</head>
+<body data-page="pipeline" data-crumb="端到端流程">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Pipeline</div>
+      <h1>端到端流程</h1>
+      <p class="lead">
+        流程按阶段推进；每个环节说明<strong>产出物</strong>、<strong>失败表现</strong>与<strong>回退位置</strong>。
+        点击流程图任意节点可直接跳转到对应说明。
+      </p></div>
+
+    <section class="block">
+      <h2><span class="num">01</span>全链路流程图</h2>
+
+      <div class="phase-strip">
+        <span class="p"><i style="background:#0b4a7a"></i>规划与准备 01–04</span>
+        <span class="p"><i style="background:#0e7c86"></i>配置与执行 05–06</span>
+        <span class="p"><i style="background:#b26a00"></i>校验与优化 07–08</span>
+        <span class="p"><i style="background:#1d7a4c"></i>交付与部署 09–10</span>
+      </div>
+
+      <figure class="flow-figure" style="margin:0">
+        <svg viewBox="0 0 1060 492" role="img" aria-label="大模型量化端到端流程图，按阶段排列">
+          <defs>
+            <marker id="far" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
+            </marker>
+          </defs>
+
+          <!-- 阶段条 -->
+          <rect x="24" y="40" width="8" height="70" rx="4" fill="#0b4a7a"/>
+          <rect x="24" y="146" width="8" height="70" rx="4" fill="#0e7c86"/>
+          <rect x="24" y="252" width="8" height="70" rx="4" fill="#b26a00"/>
+          <rect x="24" y="358" width="8" height="70" rx="4" fill="#1d7a4c"/>
+
+          <text x="18" y="132" font-size="11.5" fill="#0b4a7a" transform="rotate(-90 18 132)" text-anchor="middle" letter-spacing="1">规划与准备</text>
+          <text x="18" y="238" font-size="11.5" fill="#0e7c86" transform="rotate(-90 18 238)" text-anchor="middle" letter-spacing="1">配置与执行</text>
+          <text x="18" y="344" font-size="11.5" fill="#b26a00" transform="rotate(-90 18 344)" text-anchor="middle" letter-spacing="1">校验与优化</text>
+          <text x="18" y="450" font-size="11.5" fill="#1d7a4c" transform="rotate(-90 18 450)" text-anchor="middle" letter-spacing="1">交付与部署</text>
+
+          <!-- 第一行 01-04 -->
+          <a class="flow-node" href="#s1">
+            <title>01 量化需求评估</title>
+            <rect class="box" x="100" y="48" width="190" height="62" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="100" y="48" width="5" height="62" rx="2.5" fill="#0b4a7a"/>
+            <text x="116" y="70" font-size="10.5" font-family="monospace" fill="#98a2b3">01</text>
+            <text x="116" y="90" font-size="11.5" fill="#101828">量化需求评估</text>
+            <text x="116" y="104" font-size="10" fill="#98a2b3">模式 · 基线 · 验收阈值</text>
+          </a>
+          <path d="M292,79 L340,79" stroke="#b6c8d8" marker-end="url(#far)"/>
+          <a class="flow-node" href="#s2">
+            <title>02 待量化模型结构解析</title>
+            <rect class="box" x="345" y="48" width="190" height="62" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="345" y="48" width="5" height="62" rx="2.5" fill="#0b4a7a"/>
+            <text x="361" y="70" font-size="10.5" font-family="monospace" fill="#98a2b3">02</text>
+            <text x="361" y="90" font-size="11.5" fill="#101828">待量化模型结构解析</text>
+            <text x="361" y="104" font-size="10" fill="#98a2b3">架构 · 适配器 · 原生格式</text>
+          </a>
+          <path d="M537,79 L585,79" stroke="#b6c8d8" marker-end="url(#far)"/>
+          <a class="flow-node" href="#s3">
+            <title>03 校准数据集准备</title>
+            <rect class="box" x="590" y="48" width="190" height="62" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="590" y="48" width="5" height="62" rx="2.5" fill="#0b4a7a"/>
+            <text x="606" y="70" font-size="10.5" font-family="monospace" fill="#98a2b3">03</text>
+            <text x="606" y="90" font-size="11.5" fill="#101828">校准数据集准备</text>
+            <text x="606" y="104" font-size="10" fill="#98a2b3">样本 · 分布 · 序列长度</text>
+          </a>
+          <path d="M782,79 L830,79" stroke="#b6c8d8" marker-end="url(#far)"/>
+          <a class="flow-node" href="#s4">
+            <title>04 量化风险点预判</title>
+            <rect class="box" x="835" y="48" width="190" height="62" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
+            <rect x="835" y="48" width="5" height="62" rx="2.5" fill="#0b4a7a"/>
+            <text x="851" y="70" font-size="10.5" font-family="monospace" fill="#98a2b3">04</text>
+            <text x="851" y="90" font-size="11.5" fill="#101828">量化风险点预判</text>
+            <text x="851" y="104" font-size="10" fill="#98a2b3">敏感层 · 回退清单</text>
+          </a>
+
+          <path d="M1025,79 H1044 V131 H195 V146" fill="none" stroke="#b6c8d8" marker-end="url(#far)"/>
+
+          <!-- 第二行 05-06 -->
+          <a class="flow-node" href="#s5">
+            <title>05 量化参数配置</title>
+            <rect class="box" x="100" y="152" width="190" height="62" rx="10" fill="#f7fbfc" stroke="#dbe3ec"/>
+            <rect x="100" y="152" width="5" height="62" rx="2.5" fill="#0e7c86"/>
+            <text x="116" y="174" font-size="10.5" font-family="monospace" fill="#98a2b3">05</text>
+            <text x="116" y="194" font-size="11.5" fill="#101828">量化参数配置</text>
+            <text x="116" y="208" font-size="10" fill="#98a2b3">处理器链 · qconfig · saver</text>
+          </a>
+          <path d="M292,183 L340,183" stroke="#b6c8d8" marker-end="url(#far)"/>
+          <a class="flow-node" href="#s6">
+            <title>06 量化执行</title>
+            <rect class="box" x="345" y="152" width="190" height="62" rx="10" fill="#f7fbfc" stroke="#dbe3ec"/>
+            <rect x="345" y="152" width="5" height="62" rx="2.5" fill="#0e7c86"/>
+            <text x="361" y="174" font-size="10.5" font-family="monospace" fill="#98a2b3">06</text>
+            <text x="361" y="194" font-size="11.5" fill="#101828">量化执行</text>
+            <text x="361" y="208" font-size="10" fill="#98a2b3">校准 · 转换 · 调度</text>
+          </a>
+
+          <path d="M537,183 H1044 V237 H195 V252" fill="none" stroke="#b6c8d8" marker-end="url(#far)"/>
+
+          <!-- 第三行 07-08 -->
+          <a class="flow-node" href="#s7">
+            <title>07 精度对齐校验</title>
+            <rect class="box" x="100" y="258" width="190" height="62" rx="10" fill="#fdfbf7" stroke="#dbe3ec"/>
+            <rect x="100" y="258" width="5" height="62" rx="2.5" fill="#b26a00"/>
+            <text x="116" y="280" font-size="10.5" font-family="monospace" fill="#98a2b3">07</text>
+            <text x="116" y="300" font-size="11.5" fill="#101828">精度对齐校验</text>
+            <text x="116" y="314" font-size="10" fill="#98a2b3">同集同参 · 逐样本</text>
+          </a>
+          <path d="M292,289 L340,289" stroke="#b6c8d8" marker-end="url(#far)"/>
+          <a class="flow-node" href="#s8">
+            <title>08 性能优化</title>
+            <rect class="box" x="345" y="258" width="190" height="62" rx="10" fill="#fdfbf7" stroke="#dbe3ec"/>
+            <rect x="345" y="258" width="5" height="62" rx="2.5" fill="#b26a00"/>
+            <text x="361" y="280" font-size="10.5" font-family="monospace" fill="#98a2b3">08</text>
+            <text x="361" y="300" font-size="11.5" fill="#101828">性能优化</text>
+            <text x="361" y="314" font-size="10" fill="#98a2b3">耗时 · 显存 · 并行</text>
+          </a>
+
+          <path d="M537,289 H1044 V343 H195 V358" fill="none" stroke="#b6c8d8" marker-end="url(#far)"/>
+
+          <!-- 第四行 09-10 -->
+          <a class="flow-node" href="#s9">
+            <title>09 量化模型导出</title>
+            <rect class="box" x="100" y="364" width="190" height="62" rx="10" fill="#f8fbf9" stroke="#dbe3ec"/>
+            <rect x="100" y="364" width="5" height="62" rx="2.5" fill="#1d7a4c"/>
+            <text x="116" y="386" font-size="10.5" font-family="monospace" fill="#98a2b3">09</text>
+            <text x="116" y="406" font-size="11.5" fill="#101828">量化模型导出</text>
+            <text x="116" y="420" font-size="10" fill="#98a2b3">格式 · 描述文件 · 分片</text>
+          </a>
+          <path d="M292,395 L340,395" stroke="#b6c8d8" marker-end="url(#far)"/>
+          <a class="flow-node" href="#s10">
+            <title>10 部署兼容性验证</title>
+            <rect class="box" x="345" y="364" width="190" height="62" rx="10" fill="#f8fbf9" stroke="#dbe3ec"/>
+            <rect x="345" y="364" width="5" height="62" rx="2.5" fill="#1d7a4c"/>
+            <text x="361" y="386" font-size="10.5" font-family="monospace" fill="#98a2b3">10</text>
+            <text x="361" y="406" font-size="11.5" fill="#101828">部署兼容性验证</text>
+            <text x="361" y="420" font-size="10" fill="#98a2b3">加载 · 冒烟 · 预热</text>
+          </a>
+
+          <text x="590" y="395" font-size="11" fill="#98a2b3">交付后若精度或性能不达标，回到 07 / 08 继续调优；</text>
+          <text x="590" y="412" font-size="11" fill="#98a2b3">若加载失败，先核对 09 的格式与引擎匹配，再回到 05。</text>
+        </svg>
+        <figcaption class="figure-cap">图 1 · 点击任意环节可跳转到下方对应说明；流程可回退，但每次回退都应记录原因</figcaption>
+      </figure>
+
+      <figure class="motion" style="margin-top:18px">
+        <div class="motion-bar">
+          <span class="lab"><i class="dot"></i><b>动图</b> 量化流程依次经过各环节</span>
+          <button class="mbtn" type="button">暂停</button>
+        </div>
+        <svg viewBox="0 0 1060 196" role="img" aria-label="量化流程依次推进的动图，各环节按阶段顺序高亮">
+          <text x="37" y="28" font-size="11" fill="#0b4a7a" letter-spacing="1">规划与准备</text>
+          <text x="437" y="28" font-size="11" fill="#0e7c86" letter-spacing="1">配置与执行</text>
+          <text x="637" y="28" font-size="11" fill="#b26a00" letter-spacing="1">校验与优化</text>
+          <text x="837" y="28" font-size="11" fill="#1d7a4c" letter-spacing="1">交付与部署</text>
+          <text x="1023" y="28" font-size="11" fill="#98a2b3" text-anchor="end">时间方向 →</text>
+
+          <g class="m-seq" style="animation-delay:0s">
+            <rect x="37" y="44" width="86" height="58" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
+            <rect x="37" y="44" width="4" height="58" rx="2" fill="#0b4a7a"/>
+            <text x="50" y="64" font-size="10" font-family="monospace" fill="#98a2b3">01</text>
+            <text x="50" y="84" font-size="11.5" fill="#101828">需求评估</text>
+          </g>
+          <g class="m-seq" style="animation-delay:0.7s">
+            <rect x="137" y="44" width="86" height="58" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
+            <rect x="137" y="44" width="4" height="58" rx="2" fill="#0b4a7a"/>
+            <text x="150" y="64" font-size="10" font-family="monospace" fill="#98a2b3">02</text>
+            <text x="150" y="84" font-size="11.5" fill="#101828">结构解析</text>
+          </g>
+          <g class="m-seq" style="animation-delay:1.4s">
+            <rect x="237" y="44" width="86" height="58" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
+            <rect x="237" y="44" width="4" height="58" rx="2" fill="#0b4a7a"/>
+            <text x="250" y="64" font-size="10" font-family="monospace" fill="#98a2b3">03</text>
+            <text x="250" y="84" font-size="11.5" fill="#101828">校准集</text>
+          </g>
+          <g class="m-seq" style="animation-delay:2.1s">
+            <rect x="337" y="44" width="86" height="58" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
+            <rect x="337" y="44" width="4" height="58" rx="2" fill="#0b4a7a"/>
+            <text x="350" y="64" font-size="10" font-family="monospace" fill="#98a2b3">04</text>
+            <text x="350" y="84" font-size="11.5" fill="#101828">风险预判</text>
+          </g>
+          <g class="m-seq" style="animation-delay:2.8s">
+            <rect x="437" y="44" width="86" height="58" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
+            <rect x="437" y="44" width="4" height="58" rx="2" fill="#0e7c86"/>
+            <text x="450" y="64" font-size="10" font-family="monospace" fill="#98a2b3">05</text>
+            <text x="450" y="84" font-size="11.5" fill="#101828">参数配置</text>
+          </g>
+          <g class="m-seq" style="animation-delay:3.5s">
+            <rect x="537" y="44" width="86" height="58" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
+            <rect x="537" y="44" width="4" height="58" rx="2" fill="#0e7c86"/>
+            <text x="550" y="64" font-size="10" font-family="monospace" fill="#98a2b3">06</text>
+            <text x="550" y="84" font-size="11.5" fill="#101828">执行量化</text>
+          </g>
+          <g class="m-seq" style="animation-delay:4.2s">
+            <rect x="637" y="44" width="86" height="58" rx="9" fill="#fdf4e6" stroke="#f2e0c2"/>
+            <rect x="637" y="44" width="4" height="58" rx="2" fill="#b26a00"/>
+            <text x="650" y="64" font-size="10" font-family="monospace" fill="#98a2b3">07</text>
+            <text x="650" y="84" font-size="11.5" fill="#101828">精度校验</text>
+          </g>
+          <g class="m-seq" style="animation-delay:4.9s">
+            <rect x="737" y="44" width="86" height="58" rx="9" fill="#fdf4e6" stroke="#f2e0c2"/>
+            <rect x="737" y="44" width="4" height="58" rx="2" fill="#b26a00"/>
+            <text x="750" y="64" font-size="10" font-family="monospace" fill="#98a2b3">08</text>
+            <text x="750" y="84" font-size="11.5" fill="#101828">性能优化</text>
+          </g>
+          <g class="m-seq" style="animation-delay:5.6s">
+            <rect x="837" y="44" width="86" height="58" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
+            <rect x="837" y="44" width="4" height="58" rx="2" fill="#1d7a4c"/>
+            <text x="850" y="64" font-size="10" font-family="monospace" fill="#98a2b3">09</text>
+            <text x="850" y="84" font-size="11.5" fill="#101828">导出格式</text>
+          </g>
+          <g class="m-seq" style="animation-delay:6.3s">
+            <rect x="937" y="44" width="86" height="58" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
+            <rect x="937" y="44" width="4" height="58" rx="2" fill="#1d7a4c"/>
+            <text x="950" y="64" font-size="10" font-family="monospace" fill="#98a2b3">10</text>
+            <text x="950" y="84" font-size="11.5" fill="#101828">部署验证</text>
+          </g>
+
+          <line x1="37" y1="122" x2="1023" y2="122" stroke="#cfe0ea" stroke-width="1.4" class="m-dash"/>
+
+          <path d="M694,140 C660,162 520,162 480,142" fill="none" stroke="#b26a00" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#pipeBack)"/>
+          <text x="498" y="176" font-size="10.5" fill="#b26a00">07 / 08 不达标：回到 04 / 05 调整，而不是从头重跑</text>
+
+          <defs>
+            <marker id="pipeBack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#b26a00"/>
+            </marker>
+          </defs>
+        </svg>
+        <figcaption>图 2 · 推进顺序即时间顺序；红色虚线标出主要回退路径</figcaption>
+      </figure>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">02</span>常见误判</h2>
+      <p>
+        下列判断看似合理，但分别对应一个被跳过的环节。<strong>误判的后果不是增加一次执行，而是无法获得可比较的结论</strong>。
+      </p>
+
+      <div class="compare three">
+        <div class="cmp red">
+          <h4>环节 01 之前：缺少浮点基线</h4>
+          <p>缺少浮点基线时，量化收益无法度量。基线必须与量化后使用同一测评集、同一采样配置。</p>
+          <div class="cmp-foot">影响：结论不可比，只能重跑。</div>
+        </div>
+        <div class="cmp amber">
+          <h4>环节 05 之前：配置过度复杂</h4>
+          <p>处理器链越长，越难定位是哪一环引入的问题。应先用已验证的配置完成一次完整验证，再逐项替换。</p>
+          <div class="cmp-foot">影响：故障定位范围扩大，排查成本随之上升。</div>
+        </div>
+        <div class="cmp purple">
+          <h4>环节 09 之后：导出成功即视为可部署</h4>
+          <p>不同导出格式不可互换加载；更换推理栈通常需要重新导出，而不是修改权重。</p>
+          <div class="cmp-foot">影响：交付阶段返工，回到环节 09。</div>
+        </div>
+      </div>
+
+      <div class="callout key">
+        <span class="ci" data-icon="target"></span>
+        <div class="cb">
+          <b>以产出物作为阶段完成的判据</b>
+          <p>逐阶段记录交付物，误判会直接暴露：缺少基线报告，说明环节 01 未完成；缺少加载冒烟结果，说明环节 10 未完成。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">03</span>环节详解</h2>
+      <p>每个环节按「目标 / 关键动作 / 产出物 / 风险边界」排列，先确认产出物，再检查配置；关键配置收在折叠块中，需要时展开。</p>
+      <div id="stepDetails"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="algorithms.html">算法库</a>
+        <a href="hardware.html">硬件与部署</a>
+        <a href="benchmarks.html">实测数据</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/site.js?v=8"></script>
+</body>
+</html>

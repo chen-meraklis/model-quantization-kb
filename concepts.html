@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>核心概念 · 大模型量化知识库</title>
+<meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/concepts.css?v=1">
+</head>
+<body data-page="concepts" data-crumb="核心概念">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Concepts</div>
+      <h1>核心概念</h1>
+      <p class="lead">
+        覆盖作用模块、张量角色、数值格式、粒度与统计时机等决策点。
+        首页呈现现象，本页给出可复现的方案描述与工程取舍。
+      </p></div>
+
+    <div class="split">
+      <aside class="toc" id="toc">
+        <div class="t">本页目录</div>
+        <a href="#c1">01 方案描述：必要维度</a>
+        <a href="#c2">02 数值表示</a>
+        <a href="#c3">03 量化粒度</a>
+        <a href="#c4">04 统计时机</a>
+        <a href="#c5">05 对称与非对称</a>
+        <a href="#c6">06 离群值</a>
+        <a href="#c7">07 敏感度</a>
+        <a href="#c8">08 KV Cache 与注意力</a>
+        <a href="#c9">09 误差传播</a>
+      </aside>
+
+      <div>
+        <!-- 01 -->
+        <section class="block" id="c1">
+          <h2><span class="num">01</span>方案描述：必要维度</h2>
+          <p>
+            一个量化方案不能只用 <code>W8A8</code> 这类简写描述，需要同时确定以下维度：
+            作用模块、张量角色、数值格式、粒度与时序。缺少任一维度，方案都不可复现。
+          </p>
+
+          <figure class="qv qv-scheme" data-viz="scheme" aria-labelledby="scTitle">
+            <div class="qv-head">
+              <div>
+                <b id="scTitle">在模型图中选择作用模块，并补齐必要维度</b>
+                <small>点击模块或选项，下方方案描述与读数会同步更新</small>
+              </div>
+              <div class="qseg" role="group" aria-label="方案预设">
+                <button type="button" data-sc-preset="w8a8" class="on" aria-pressed="true">W8A8 静态</button>
+                <button type="button" data-sc-preset="kv8" aria-pressed="false">KV INT8</button>
+                <button type="button" data-sc-preset="fa8" aria-pressed="false">FA FP8</button>
+              </div>
+            </div>
+
+            <div class="sc-map-note"><i>1</i> 先选择作用模块：误差从该位置进入计算图</div>
+            <div class="sc-map" role="group" aria-label="模型模块">
+              <button type="button" class="sc-node" data-sc-module="embedding" aria-pressed="false">
+                <b>Embedding</b><span>嵌入 · 权重</span>
+              </button>
+              <span class="sc-arrow" aria-hidden="true">→</span>
+              <div class="sc-stack">
+                <button type="button" class="sc-node" data-sc-module="attention" aria-pressed="false">
+                  <b>Attention</b><span>Q / K / V 激活</span>
+                </button>
+                <button type="button" class="sc-node" data-sc-module="kvcache" aria-pressed="false">
+                  <b>KV Cache</b><span>历史 K / V 缓存</span>
+                </button>
+              </div>
+              <span class="sc-arrow" aria-hidden="true">→</span>
+              <div class="sc-stack">
+                <button type="button" class="sc-node on" data-sc-module="linear" aria-pressed="true">
+                  <b>MLP · Linear</b><span>权重 + 激活</span>
+                </button>
+                <button type="button" class="sc-node" data-sc-module="moe" aria-pressed="false">
+                  <b>MoE · 专家</b><span>按 token 路由</span>
+                </button>
+              </div>
+              <span class="sc-arrow" aria-hidden="true">→</span>
+              <div class="sc-node is-static"><b>LM Head</b><span>通常保留高精度</span></div>
+            </div>
+
+            <div class="sc-axes">
+              <fieldset class="sc-axis">
+                <legend><span>①</span>作用模块（压在哪）</legend>
+                <p>在模型图中点选。模块决定误差进入哪条路径，以及它影响权重、激活还是缓存。</p>
+                <span class="sc-module-now" data-sc-module-now>Linear · 线性层</span>
+              </fieldset>
+
+              <fieldset class="sc-axis">
+                <legend><span>②</span>张量角色（压什么）</legend>
+                <p>权重为静态参数，激活随输入变化，KV Cache 的生命周期最长。</p>
+                <div class="sc-opts" data-sc-opts="roles" role="group" aria-label="张量角色"></div>
+              </fieldset>
+
+              <fieldset class="sc-axis">
+                <legend><span>③</span>数值格式（压成什么）</legend>
+                <p>位宽与位分配决定误差形态：均匀格点，或带指数的浮点档位。</p>
+                <div class="sc-opts" data-sc-opts="format" role="group" aria-label="数值格式"></div>
+              </fieldset>
+
+              <fieldset class="sc-axis">
+                <legend><span>④</span>粒度与时序（切分方式）</legend>
+                <p>共享同一 scale 的元素范围，以及 scale 的计算时机。</p>
+                <span class="sc-sub">粒度</span>
+                <div class="sc-opts" data-sc-opts="grans" role="group" aria-label="量化粒度"></div>
+                <span class="sc-sub">时序</span>
+                <div class="sc-opts" data-sc-opts="timing" role="group" aria-label="统计时机"></div>
+              </fieldset>
+            </div>
+
+            <div class="sc-out" data-sc-out aria-live="polite"></div>
+
+            <div class="qv-controls">
+              <button type="button" class="qv-btn" data-sc-clear>清空选项</button>
+              <span class="lab">清空后看一次“方案不完整”的状态</span>
+            </div>
+
+            <div class="qv-live" data-sc-live>
+              <div><span>覆盖模块</span><b data-l="cover">—</b></div>
+              <div><span>显存收益</span><b data-l="mem">—</b></div>
+              <div><span>精度风险</span><b data-l="risk">—</b></div>
+              <div><span>运行时开销</span><b data-l="runtime">—</b></div>
+            </div>
+
+            <figcaption>
+              图 1 · <b>各维度齐全，方案才可复现</b>；<code>W8A8</code> 只覆盖 Linear，
+              Attention 与 KV Cache 要单独描述。
+            </figcaption>
+          </figure>
+
+          <div class="callout key">
+            <span class="ci" data-icon="target"></span>
+            <div class="cb">
+              <b>各维度分别回答一个问题</b>
+              <p>
+                <strong>模块</strong>决定误差进入哪条路径；<strong>张量</strong>决定它影响静态权重还是输入相关激活；
+                <strong>格式</strong>决定误差形态；<strong>粒度与时序</strong>决定共享范围与统计成本。
+              </p>
+            </div>
+          </div>
+
+          <p class="small muted">相关：<a href="modes.html">模式矩阵</a> · <a href="algorithms.html#algo-m-c8">KVCache per-channel 量化</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a></p>
+        </section>
+
+        <!-- 02 -->
+        <section class="block" id="c2">
+          <h2><span class="num">02</span>数值表示：位分配决定动态范围与精度</h2>
+          <p>
+            8 bit 并不是一种格式。符号、指数、尾数如何分配，决定了<strong>动态范围</strong>与<strong>精度</strong>。
+            点击任意位可翻转编码，拖动探针可观察同一权重在不同格式下的吸附结果。
+          </p>
+
+          <figure class="qv qv-bits" data-viz="bits" aria-labelledby="bitTitle">
+            <div class="qv-head">
+              <div>
+                <b id="bitTitle">位分配与量化误差：点击位、拖动探针</b>
+                <small>点击任意位翻转编码；拖动探针改变原始值，观察该格式最近的格点</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择数值格式">
+                <button type="button" data-bit-fmt="int8" class="on" aria-pressed="true">INT8</button>
+                <button type="button" data-bit-fmt="fp8" aria-pressed="false">FP8 E4M3</button>
+                <button type="button" data-bit-fmt="mxfp8" aria-pressed="false">MXFP8</button>
+                <button type="button" data-bit-fmt="nvfp4" aria-pressed="false">NVFP4</button>
+                <button type="button" data-bit-fmt="mxfp4" aria-pressed="false">MXFP4</button>
+              </div>
+            </div>
+
+            <div class="bit-layout">
+              <div class="bit-main">
+                <div class="bit-legend" data-bit-legend></div>
+                <div class="bit-cells" data-bit-cells></div>
+                <div class="bit-aux" data-bit-aux></div>
+                <div class="bit-axis" data-bit-axis></div>
+                <div class="bit-probe">
+                  <label for="bitW">原始值 w</label>
+                  <input id="bitW" type="range" min="-1000" max="1000" value="117" step="1" data-bit-slider>
+                  <output data-bit-w>0.1173</output>
+                </div>
+                <p class="scroll-hint">窄屏可左右滑动坐标轴</p>
+              </div>
+
+              <div class="bit-side">
+                <div class="bit-read"><span>当前编码</span><b data-bit-code>—</b></div>
+                <div class="bit-read"><span>还原值 ŵ</span><b data-bit-deq>—</b></div>
+                <div class="bit-read"><span>误差 ŵ − w</span><b data-bit-err>—</b></div>
+                <div class="bit-read"><span>可表示值</span><b data-bit-count>—</b></div>
+                <div class="bit-read"><span>动态范围</span><b data-bit-range>—</b></div>
+              </div>
+            </div>
+
+            <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
+
+            <figcaption>
+              图 2 · <b>同样的位宽，位分配决定可表示范围与精度</b>；INT8 是均匀格点，FP8 的格点按指数分布，
+              MXFP / NVFP4 再加一层共享块尺度。下方对比条固定同一个原始值，便于直接比较误差。
+            </figcaption>
+          </figure>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>格式</th><th>位分配</th><th>动态范围</th><th>误差特征</th><th>典型用途</th></tr></thead>
+              <tbody>
+                <tr><td>INT8 / INT4</td><td>1 符号 + 7 / 3 数值位（补码）</td><td>窄，依赖 scale</td><td>格点均匀；离群值撑大 scale，小值被压成 0</td><td>W8A8 / W4A8 的主力路径</td></tr>
+                <tr><td>FP8 E4M3</td><td>1 符号 + 4 指数 + 3 尾数</td><td>宽，上界 448</td><td>相对误差稳定；尾数少，精细度有限</td><td>对离群敏感的激活、注意力路径</td></tr>
+                <tr><td>MXFP8 / MXFP4</td><td>FP8 / E2M1 + 每 32 元素共享 E8M0</td><td>块内自适应</td><td>块内分布不均时误差集中；要求末维 32 对齐</td><td>低比特权重与激活</td></tr>
+                <tr><td>NVFP4</td><td>E2M1 + 每 16 元素共享 FP8 scale</td><td>块内自适应</td><td>4 bit 只有 16 个档位，误差明显大于 INT8</td><td>极低比特权重，需硬件支持</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout note">
+            <span class="ci" data-icon="info"></span>
+            <div class="cb">
+              <b>块尺度是共享的</b>
+              <p>
+                MXFP 的块指数、NVFP4 的块 scale 都是块内共享：块内分布不均时，误差会集中到少数元素。
+                可用性由平台与引擎决定，A2/A3 上部分 MX 组合不可用。
+              </p>
+            </div>
+          </div>
+
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-minmax">MinMax</a> · <a href="algorithms.html#algo-m-w8a8fp8">W8A8 FP8 动态量化</a> · <a href="algorithms.html#algo-m-w8a8mx">W8A8 MXFP8 动态量化</a></p>
+        </section>
+
+        <!-- 03 -->
+        <section class="block" id="c3">
+          <h2><span class="num">03</span>量化粒度：一个 scale 覆盖多少元素</h2>
+          <p>
+            粒度是<strong>共享同一个 scale 的元素范围</strong>。切得越细，误差越局部，但 scale 元数据与运行时归约越多。
+            粒度往往比位宽更能反映方案的激进程度。
+          </p>
+
+          <figure class="qv" data-viz="matrix" aria-labelledby="qvMxTitle">
+            <div class="qv-head">
+              <div>
+                <b id="qvMxTitle">张量粒度与量化误差热力图</b>
+                <small>行 = token · 列 = channel · 颜色越深表示 |误差| 越大；分区框 = 共享同一个 scale 的范围</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择目标精度">
+                <button type="button" data-qv-bits="8" aria-pressed="false">INT8</button>
+                <button type="button" data-qv-bits="4" class="on" aria-pressed="true">INT4</button>
+              </div>
+            </div>
+            <div class="qv-controls">
+              <span class="lab">粒度</span>
+              <div class="qseg" role="group" aria-label="选择量化粒度">
+                <button type="button" data-qv-mode="tensor" class="on" aria-pressed="true">per-tensor</button>
+                <button type="button" data-qv-mode="token" aria-pressed="false">per-token</button>
+                <button type="button" data-qv-mode="channel" aria-pressed="false">per-channel</button>
+                <button type="button" data-qv-mode="group" aria-pressed="false">per-group</button>
+              </div>
+            </div>
+            <div class="qv-meta" data-qv-meta></div>
+            <div class="qv-canvas" data-qv-canvas></div>
+            <p class="scroll-hint">窄屏可左右滑动图表</p>
+            <div class="qv-live" data-qv-live>
+              <div><span>scale 个数</span><b data-l="scale">—</b></div>
+              <div><span>最大误差</span><b data-l="max">—</b></div>
+              <div><span>均方根误差</span><b data-l="rmse">—</b></div>
+              <div><span>归零元素</span><b data-l="zero">—</b></div>
+            </div>
+            <figcaption>
+              图 3 · <b>粒度越细，scale 越多、误差越局部</b>；颜色标尺固定为 per-tensor 的最大误差，
+              切到更细粒度时整体变浅，说明误差被局部化。per-head 不在 8×8 矩阵中，见下表。
+            </figcaption>
+          </figure>
+
+          <h3 class="sub">粒度成本与典型落点</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>粒度</th><th>共享范围</th><th>8×8 的 scale 数</th><th>典型落点</th><th>主要代价</th></tr></thead>
+              <tbody>
+                <tr><td><code>per-tensor</code></td><td>整个张量</td><td class="num">1</td><td>激活 / 小模型</td><td>对离群值最敏感</td></tr>
+                <tr><td><code>per-channel</code></td><td>每个输出通道（权重矩阵一行；激活矩阵一列）</td><td class="num">8</td><td>权重默认</td><td>需要按通道归约</td></tr>
+                <tr><td><code>per-token</code></td><td>每个 token（激活矩阵一行）</td><td class="num">8</td><td>激活默认</td><td>decode 单 token 无收益</td></tr>
+                <tr><td><code>per-head</code></td><td>每个注意力头</td><td class="num">按 head 数</td><td>KV Cache / Attention</td><td>需要 head 对齐</td></tr>
+                <tr><td><code>per-group</code></td><td>按 group size 分组（示意 2×2 块）</td><td class="num">16（示意）</td><td>低比特权重</td><td>元数据与 kernel 更复杂</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="t-cap">权重矩阵的一行对应一个输出通道，因此权重上的 per-row 与 per-channel 同轴；激活矩阵的一行对应一个 token、一列对应一个 channel，per-token 按行统计。</p>
+
+          <div class="callout note">
+            <span class="ci" data-icon="info"></span>
+            <div class="cb">
+              <b>粒度收益不对称</b>
+              <p>
+                per-token 在 <strong>prefill</strong>（一次处理整个 prompt）时统计意义充分；
+                但 decode 阶段每次只有一个新 token，per-token 与 per-tensor 的实际效果接近，而归约开销仍然存在。
+              </p>
+            </div>
+          </div>
+
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-linear">Linear Quant</a> · <a href="algorithms.html#algo-m-w8a8d">W8A8 动态量化</a></p>
+        </section>
+
+        <!-- 04 -->
+        <section class="block" id="c4">
+          <h2><span class="num">04</span>统计时机：scale 在什么时候计算</h2>
+          <p>
+            <strong>静态</strong>用校准数据离线统计并固化参数，推理阶段没有额外统计；
+            <strong>动态</strong>按输入在线统计，更贴合当前分布，但每个 token 多一次归约。
+            核心差异在于<strong>统计成本发生的位置</strong>，而不只是精度高低。
+          </p>
+
+          <figure class="qv qv-timing" data-viz="timing" aria-labelledby="tmTitle">
+            <div class="qv-head">
+              <div>
+                <b id="tmTitle">静态与动态：同一段激活，两种 scale 策略</b>
+                <small>左侧所有 token 共用同一个 scale；右侧每个 token 使用独立 scale</small>
+              </div>
+            </div>
+            <div class="tm-compare" data-tm-compare></div>
+            <figcaption>
+              图 4 · <b>静态把统计成本前置，动态把成本摊到每个 token</b>；
+              token 2 的离群值在静态方案中会影响 token 1 / 3 的格距，在动态方案中只影响自身。
+            </figcaption>
+          </figure>
+
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-minmax">MinMax</a> · <a href="practices.html#p2">校准集</a></p>
+        </section>
+
+        <!-- 05 -->
+        <section class="block" id="c5">
+          <h2><span class="num">05</span>对称与非对称：zero-point 的位置</h2>
+          <p>
+            对称量化将零点固定在 0，实现最简单；非对称量化引入 zero-point 平移映射区间，更适合单边分布（如 ReLU 输出）。
+            权重通常采用对称方案，单边激活更适合非对称方案。
+          </p>
+
+          <figure class="qv" data-viz="axis" aria-labelledby="cvAxisTitle">
+            <div class="qv-head">
+              <div>
+                <b id="cvAxisTitle">单边分布：对称方案的码点分配</b>
+                <small>同一个 [0, 6] 的激活分布，两种零点策略</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择零点策略">
+                <button type="button" data-qv-sym="sym" class="on" aria-pressed="true">对称</button>
+                <button type="button" data-qv-sym="asym" aria-pressed="false">非对称</button>
+              </div>
+            </div>
+            <div class="qv-meta" data-qv-meta></div>
+            <div class="qv-canvas" data-qv-canvas></div>
+            <p class="scroll-hint">窄屏可左右滑动图表</p>
+            <div class="qv-live" data-qv-live>
+              <div><span>scale</span><b data-l="scale">—</b></div>
+              <div><span>使用码点</span><b data-l="codes">—</b></div>
+              <div><span>zero-point</span><b data-l="zp">—</b></div>
+              <div><span>最大误差</span><b data-l="err">—</b></div>
+            </div>
+            <figcaption>图 5 · <b>对称把一半码点留给不存在的负值</b>；非对称用 zero-point 平移，把 256 个码点全部覆盖到 [0, 6]。</figcaption>
+          </figure>
+
+          <div class="callout warn">
+            <span class="ci" data-icon="alert"></span>
+            <div class="cb">
+              <b>非对称的适配前提</b>
+              <p>
+                非对称方案通常需要目标推理引擎适配支持，量化前需确认引擎是否支持该组合；
+                某些离群值抑制算法（如 Iterative Smooth）的非对称模式还有子图结构限制。
+              </p>
+            </div>
+          </div>
+          <p class="small muted">相关：<a href="algorithms.html#algo-o-iterative-smooth">Iterative Smooth</a> · <a href="algorithms.html#algo-m-w8a8s">W8A8 静态量化</a></p>
+        </section>
+
+        <!-- 06 -->
+        <section class="block" id="c6">
+          <h2><span class="num">06</span>离群值：重新分配有效码点</h2>
+          <p>
+            离群值会撑大 scale，使主体分布落入过少的码点。抑制的目标不是删除大值，而是<strong>重新分配有效位</strong>；
+            裁剪阈值是最直观的一种权衡。
+          </p>
+
+          <figure class="qv qv-clip" data-viz="clip" aria-labelledby="clipTitle">
+            <div class="qv-head">
+              <div>
+                <b id="clipTitle">裁剪阈值：主体误差与尾部误差的权衡</b>
+                <small>调整阈值，观察两类误差的此消彼长</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择目标精度">
+                <button type="button" data-clip-bits="8" class="on" aria-pressed="true">INT8</button>
+                <button type="button" data-clip-bits="4" aria-pressed="false">INT4</button>
+              </div>
+            </div>
+            <div class="clip-canvas" data-clip-canvas></div>
+            <div class="clip-control">
+              <label for="clipT">裁剪阈值 T</label>
+              <input id="clipT" type="range" min="1.5" max="11" step="0.1" value="5" data-clip-slider>
+              <output data-clip-t>5.0</output>
+            </div>
+            <div class="clip-legend">
+              <span><i class="is-body"></i>主体（未裁剪）</span>
+              <span><i class="is-tail"></i>尾部（被裁剪）</span>
+              <span><i class="is-line"></i>阈值线</span>
+            </div>
+            <p class="scroll-hint">窄屏可左右滑动图表</p>
+            <div class="qv-live" data-clip-live>
+              <div><span>主体 RMSE</span><b data-l="body">—</b></div>
+              <div><span>尾部最大误差</span><b data-l="tail">—</b></div>
+              <div><span>当前 scale</span><b data-l="scale">—</b></div>
+              <div><span>被裁元素</span><b data-l="count">—</b></div>
+            </div>
+            <figcaption>
+              图 6 · <b>裁剪存在明确代价</b>：阈值降低，主体误差下降、尾部误差上升；阈值升高，scale 被离群值撑大，主体误差上升。
+              没有唯一最优，取决于业务对主体误差与尾部误差的偏好。
+            </figcaption>
+          </figure>
+
+          <h3 class="sub">常见抑制路径</h3>
+          <div class="grid cols-2">
+            <div class="card tight">
+              <strong>平滑（Smoothing）</strong>
+              <p class="small muted mb0">按通道把激活幅值迁到权重。如 SmoothQuant、Iterative Smooth、Flex Smooth Quant。</p>
+            </div>
+            <div class="card tight">
+              <strong>旋转（Rotation）</strong>
+              <p class="small muted mb0">正交变换把离群能量摊平到各维度。代表：QuaRot、Adapt Rotation。</p>
+            </div>
+            <div class="card tight">
+              <strong>更细粒度</strong>
+              <p class="small muted mb0">per-tensor → per-token / per-group，缩小共享范围。</p>
+            </div>
+            <div class="card tight">
+              <strong>回退与混精</strong>
+              <p class="small muted mb0">高敏感层排除，或提高位宽，以少量体积换取精度。</p>
+            </div>
+          </div>
+          <p class="small muted mt16">相关：<a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-iterative-smooth">Iterative Smooth</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-o-awq">AWQ</a></p>
+        </section>
+
+        <!-- 07 -->
+        <section class="block" id="c7">
+          <h2><span class="num">07</span>敏感度：先定位高风险层</h2>
+          <p>
+            误差分布并不均匀。先度量层 / 块 / head 的相对敏感度，才能将整网回退改为精准回退。
+            敏感度分数只用于同一次分析内排序，不能解读为精度损失的绝对值。
+          </p>
+
+          <figure class="vz wide tight">
+            <div class="vz-head">
+              <span class="vz-tag">图 7</span>
+              <b>敏感度分数只用于同一次分析内排序</b>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 720 250" role="img" aria-label="敏感层排序示意图">
+              <text x="24" y="18" font-size="11" fill="#98a2b3">相对敏感度（数值为排序示意，非固定分档）</text>
+              <g font-size="11.5" fill="#344054" text-anchor="end">
+                <text x="196" y="48">layers.3.mlp.down_proj</text>
+                <text x="196" y="72">layers.63.mlp.down_proj</text>
+                <text x="196" y="96">layers.2.mlp.down_proj</text>
+                <text x="196" y="120">layers.1.mlp.down_proj</text>
+                <text x="196" y="144">layers.4.mlp.down_proj</text>
+                <text x="196" y="168">layers.5.mlp.gate_proj</text>
+                <text x="196" y="192">layers.31.mlp.down_proj</text>
+                <text x="196" y="216">layers.8.mlp.up_proj</text>
+              </g>
+              <g>
+                <rect x="206" y="38" width="420" height="14" rx="4" fill="#0b4a7a"/>
+                <rect x="206" y="62" width="352" height="14" rx="4" fill="#1a6091"/>
+                <rect x="206" y="86" width="300" height="14" rx="4" fill="#2b74a5"/>
+                <rect x="206" y="110" width="268" height="14" rx="4" fill="#3d88b8"/>
+                <rect x="206" y="134" width="236" height="14" rx="4" fill="#569cc7"/>
+                <rect x="206" y="158" width="196" height="14" rx="4" fill="#74b0d3"/>
+                <rect x="206" y="182" width="164" height="14" rx="4" fill="#93c3de"/>
+                <rect x="206" y="206" width="132" height="14" rx="4" fill="#b3d5e8"/>
+              </g>
+              <text x="24" y="240" font-size="10.5" fill="#98a2b3">公开案例中，Qwen3-32B 的 mlp.down_proj 类层普遍排在前列，是优先考虑回退的层类型。</text>
+            </svg>
+            </div>
+            <figcaption>图 7 · <b>敏感度分数只用于同一次分析内排序</b>，不同配置之间不可直接比较</figcaption>
+          </figure>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>分析范围</th><th>回答的问题</th><th>输出</th><th>典型用途</th></tr></thead>
+              <tbody>
+                <tr><td><code>linear</code></td><td>哪些线性层最难量化</td><td>层敏感度排序（std / quantile / kurtosis）</td><td>回退清单、混精配置</td></tr>
+                <tr><td><code>layer</code></td><td>整个 Decoder 块的回退收益</td><td>块级 MSE 排序</td><td>整层 / 整块回退</td></tr>
+                <tr><td><code>attn</code></td><td>哪些注意力模块对量化敏感</td><td>Attention MSE</td><td>配合 FA3 量化的回退</td></tr>
+                <tr><td><code>attn_head</code></td><td>长序列下哪些 KV head 必须保留</td><td><code>head.pt</code>（prefix_matching / copying）</td><td>MindIE 长序列 KV Cache 压缩</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="t-cap">分析只做排序，不产出量化权重；分数是相对量，不能解读为精度损失的绝对值。</p>
+          <p class="small muted">相关：<a href="algorithms.html#algo-s-kurtosis">Kurtosis 敏感度</a> · <a href="algorithms.html#algo-s-layer-mse">层级 MSE 敏感度</a> · <a href="algorithms.html#algo-s-ra-compress">RA Compress</a></p>
+        </section>
+
+        <!-- 08 -->
+        <section class="block" id="c8">
+          <h2><span class="num">08</span>KV Cache 与注意力量化</h2>
+          <p>
+            权重是固定成本，KV Cache 是<strong>随序列增长的成本</strong>。长上下文下，KV 往往比权重更早达到显存上限；
+            量化 K/V 通常可将这部分显存减半或更多。
+          </p>
+
+          <figure class="qv qv-kv" data-viz="kv" aria-labelledby="kvTitle">
+            <div class="qv-head">
+              <div>
+                <b id="kvTitle">KV Cache：随序列长度线性增长的成本</b>
+                <small>调整序列长度与 batch，按公式实时估算</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择缓存精度">
+                <button type="button" data-kv-bytes="2" class="on" aria-pressed="true">FP16</button>
+                <button type="button" data-kv-bytes="1" aria-pressed="false">INT8</button>
+                <button type="button" data-kv-bytes="0.5" aria-pressed="false">INT4</button>
+              </div>
+            </div>
+
+            <div class="kv-body">
+              <div class="kv-chart" data-kv-chart></div>
+              <div class="kv-controls">
+                <div class="kv-field">
+                  <div class="row"><label>模型形状</label></div>
+                  <div class="kv-models" role="group" aria-label="选择模型形状">
+                    <button type="button" data-kv-model="qwen7b" aria-pressed="false">7B 级</button>
+                    <button type="button" data-kv-model="qwen32b" class="on" aria-pressed="true">32B 级</button>
+                    <button type="button" data-kv-model="llama70b" aria-pressed="false">70B 级</button>
+                  </div>
+                </div>
+                <div class="kv-field">
+                  <div class="row"><label for="kvS">序列长度 S</label><output data-kv-s-out>32K</output></div>
+                  <input id="kvS" type="range" min="2048" max="262144" step="2048" value="32768" data-kv-s>
+                </div>
+                <div class="kv-field">
+                  <div class="row"><label for="kvB">batch</label><output data-kv-batch-out>1</output></div>
+                  <input id="kvB" type="range" min="1" max="8" step="1" value="1" data-kv-batch>
+                </div>
+              </div>
+              <div class="kv-formula" data-kv-formula></div>
+            </div>
+
+            <div class="qv-live" data-kv-live>
+              <div><span>KV 显存</span><b data-l="kv">—</b></div>
+              <div><span>单 token KV</span><b data-l="token">—</b></div>
+              <div><span>权重参考</span><b data-l="weights">—</b></div>
+              <div><span>KV / 权重</span><b data-l="ratio">—</b></div>
+            </div>
+            <figcaption>
+              图 8 · <b>权重量化省的是固定成本</b>，KV 量化省的是随序列增长的成本；
+              长上下文下 KV 可能超过权重。估算不含框架额外开销。
+            </figcaption>
+          </figure>
+
+          <h3 class="sub">目标不同的两类量化</h3>
+          <div class="grid cols-2">
+            <div class="card tight">
+              <strong>KVCache Quant</strong>
+              <p class="small muted">作用于写入缓存的 K/V，目标是<strong>降显存</strong>；per-channel INT8（对称 / 非对称）。</p>
+            </div>
+            <div class="card tight">
+              <strong>FA3 Quant</strong>
+              <p class="small muted">对 Q/K/V 三分支的注意力激活做量化，以启用低精度注意力计算，目标是<strong>降低注意力算力</strong>；与单独的 KVCache 量化不同。</p>
+            </div>
+          </div>
+          <div class="callout warn mt16">
+            <span class="ci" data-icon="alert"></span>
+            <div class="cb">
+              <b>两类量化的收益可能重叠</b>
+              <p>KVCache Quant 与 FA3 Quant 的收益可能重叠，是否同时启用取决于引擎能力与具体组合方案。
+              <strong>显存瓶颈优先评估 KVCache Quant，注意力算力瓶颈优先评估 FA3 Quant</strong>；模式页列出的组合 FA 方案已按 Q/K/V 分支分别配置。</p>
+            </div>
+          </div>
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a> · <a href="algorithms.html#algo-m-fa8h">FA INT8 PerHead</a></p>
+        </section>
+
+        <!-- 09 -->
+        <section class="block" id="c9">
+          <h2><span class="num">09</span>误差传播：定位第一个放大点</h2>
+          <p>
+            误差<strong>层内引入、层间累积</strong>：单层偏差经数十层放大，softmax 与归一化又让误差不再零均值。
+            定位的关键是找到<strong>第一个显著放大点</strong>，而不是平均误差最大的层。
+          </p>
+
+          <figure class="vz wide tight">
+            <div class="vz-head">
+              <span class="vz-tag">图 9</span>
+              <b>定位策略：找到第一个显著放大点</b>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 720 226" role="img" aria-label="量化误差在 Transformer 层间累积示意图">
+              <g>
+                <rect x="30" y="30" width="120" height="54" rx="8" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="90" y="55" font-size="11.5" text-anchor="middle" fill="#344054">Block 1</text>
+                <text x="90" y="71" font-size="10" text-anchor="middle" fill="#98a2b3">Linear · Attn</text>
+                <rect x="190" y="30" width="120" height="54" rx="8" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="250" y="55" font-size="11.5" text-anchor="middle" fill="#344054">Block 2</text>
+                <text x="250" y="71" font-size="10" text-anchor="middle" fill="#98a2b3">…</text>
+                <rect x="350" y="30" width="120" height="54" rx="8" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="410" y="55" font-size="11.5" text-anchor="middle" fill="#344054">Block N</text>
+                <text x="410" y="71" font-size="10" text-anchor="middle" fill="#98a2b3">量化误差已累积</text>
+                <rect x="510" y="30" width="140" height="54" rx="8" fill="#fef3f2" stroke="#f6d5d2"/>
+                <text x="580" y="55" font-size="11.5" text-anchor="middle" fill="#b42318">输出偏移</text>
+                <text x="580" y="71" font-size="10" text-anchor="middle" fill="#b42318">乱码 / 重复 token</text>
+              </g>
+              <path d="M150,57 L186,57" stroke="#b6c8d8" marker-end="url(#ar2)"/>
+              <path d="M310,57 L346,57" stroke="#b6c8d8" marker-end="url(#ar2)"/>
+              <path d="M470,57 L506,57" stroke="#b6c8d8" marker-end="url(#ar2)"/>
+
+              <g fill="#b42318" font-size="9.5" text-anchor="middle">
+                <circle cx="90" cy="96" r="3"/><text x="90" y="112">量化点</text>
+                <circle cx="250" cy="96" r="3"/><text x="250" y="112">量化点</text>
+                <circle cx="410" cy="96" r="3"/><text x="410" y="112">量化点</text>
+              </g>
+
+              <line x1="30" y1="190" x2="690" y2="190" stroke="#d0d5dd"/>
+              <polyline points="30,186 150,182 190,176 310,166 350,152 470,128 510,106 660,86"
+                        fill="none" stroke="#b42318" stroke-width="1.6"/>
+              <circle cx="660" cy="86" r="3.5" fill="#b42318"/>
+              <text x="660" y="104" font-size="10.5" fill="#b42318" text-anchor="end">误差累积</text>
+              <text x="24" y="212" font-size="10.5" fill="#98a2b3">逐层 dump 比对可以找到第一个误差显著放大的层，这是精度定位的核心手段。</text>
+            </svg>
+            </div>
+            <figcaption>图 9 · <b>定位策略是找到第一个显著放大点</b>，而不是平均误差最大的层</figcaption>
+          </figure>
+
+          <div class="callout tip">
+            <span class="ci" data-icon="check"></span>
+            <div class="cb">
+              <b>由此推导出的工程结论</b>
+              <p>校准集要贴近业务分布（否则静态参数从一开始就偏），
+              敏感层要优先回退（截断累积起点），评测必须逐样本（平均值会掩盖灾难性个体）。</p>
+            </div>
+          </div>
+          <p class="small muted">相关：<a href="algorithms.html#algo-v-logprobs">logprobs / msprobe 精度定位</a> · <a href="pipeline.html#s7">环节 07 精度对齐校验</a></p>
+        </section>
+
+        <div class="panel mt24">
+          <h3 class="panel-h3-sm">下一步</h3>
+          <p class="small muted">模式说明压缩目标与组合约束，算法说明实现路径与代价。</p>
+          <div class="flexrow">
+            <a class="btn primary" href="modes.html">量化模式矩阵 →</a>
+            <a class="btn line" href="algorithms.html">打开算法库</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="modes.html">量化模式</a>
+        <a href="algorithms.html">算法库</a>
+        <a href="glossary.html">术语表</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/quantviz.js?v=1"></script>
+<script src="assets/concepts-viz.js?v=1"></script>
+<script src="assets/site.js?v=8"></script>
+</body>
+</html>

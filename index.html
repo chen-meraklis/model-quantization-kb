@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大模型量化知识库 · 首页</title>
+<meta name="description" content="用可交互动画讲清量化基础：scale、per-tensor / per-channel / per-row / per-group / per-token、误差与显存收益。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/wf/engine.css?v=1">
+<link rel="stylesheet" href="assets/wf/quant-hero.css?v=3">
+</head>
+<body data-page="home">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <section class="hero">
+    <div class="wrap inner">
+      <div>
+        <div class="eyebrow">Model Quantization · 量化基础</div>
+        <h1>降低位宽后，<br>模型损失了什么</h1>
+        <p class="lead">将连续浮点值映射到有限离散格点；量化误差是原始值与还原值之差。</p>
+
+        <div class="hero-paths" aria-label="两条量化路径">
+          <div class="hp">
+            <span class="hp-k">整型</span>
+            <div>
+              <b>bf16 → minmax → INT4</b>
+              <small>等距整数格，一个 scale 覆盖整个通道</small>
+            </div>
+          </div>
+          <div class="hp">
+            <span class="hp-k is-float">非整型</span>
+            <div>
+              <b>bf16 → 块共享 scale → MXFP4 / NVFP4</b>
+              <small>E2M1 浮点格间距不等，每 32 / 16 个元素一块</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta">
+          <a class="btn primary" href="concepts.html">从核心概念开始 →</a>
+          <a class="btn line" href="runtime.html">查看一次推理链路</a>
+        </div>
+      </div>
+
+      <figure class="qv qv-hero qh" data-viz="snap" data-stage="0" data-branch="int" aria-labelledby="qhTitle">
+        <div class="qv-head">
+          <div>
+            <b id="qhTitle">从 bf16 到低精度格点</b>
+            <small data-qh-strategy>整型 · 对称 minmax · 元素 16 → 4 bit</small>
+          </div>
+          <div class="qseg qh-fmts" role="group" aria-label="选择量化格式">
+            <button type="button" data-qh-fmt="int4" class="on" aria-pressed="true">INT4</button>
+            <button type="button" data-qh-fmt="int8" aria-pressed="false">INT8</button>
+            <button type="button" data-qh-fmt="mxfp4" aria-pressed="false">MXFP4</button>
+            <button type="button" data-qh-fmt="nvfp4" aria-pressed="false">NVFP4</button>
+          </div>
+        </div>
+
+        <div class="qh-caption" aria-live="polite">
+          <span class="qh-stepdots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></span>
+          <span class="qh-cap-text" data-qh-caption></span>
+        </div>
+
+        <div class="qv-canvas qh-canvas" data-qh-canvas></div>
+
+        <div class="qv-live">
+          <div><span data-qh-label="scale">scale（每格多宽）</span><b data-qh="scale">—</b></div>
+          <div><span data-qh-label="codes">可用整数码</span><b data-qh="codes">—</b></div>
+          <div><span data-qh-label="bits">单权重体积</span><b data-qh="bits">—</b></div>
+          <div><span data-qh-label="err">最大还原误差</span><b data-qh="err">—</b></div>
+        </div>
+
+        <div class="qv-controls qh-controls">
+          <button type="button" class="qv-btn" data-qh-prev>上一步</button>
+          <button type="button" class="qv-btn" data-qh-next>下一步</button>
+          <button type="button" class="qv-btn" data-qh-play aria-pressed="true">暂停</button>
+          <button type="button" class="qv-btn qh-err-btn" data-qh-err aria-pressed="true">误差图层</button>
+          <span class="lab">空心 = bf16 原值 · 实心 = 低精度值 · 红段 = 误差</span>
+        </div>
+
+        <p class="qh-scope">整型分支演示对称 minmax：把张量的 <b>[min, max]</b> 线性映射到新精度的可表示区间（本图 min = −max），所以只剩 ±(2<sup>b−1</sup>−1) 个整数格。它只是定标策略之一：分位裁剪、KL 校准、MSE 最优 scale、AWQ / GPTQ 搜索都不按原始 min/max 切。非整型分支不走 minmax，而是块共享 scale + E2M1 浮点档位。</p>
+      </figure>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="block" id="loss" style="margin-top:44px">
+      <h2><span class="num">01</span>离群值放大 scale，小权重被压缩至 0</h2>
+      <p class="section-lead">四条通道共享同一根横轴（±3.6）。per-tensor 时 3.42 决定全局 scale，其余权重只剩个位数码；切到 per-row 后，每个通道各自定 scale。</p>
+
+      <figure class="qv" data-viz="rows" aria-labelledby="qvRowsTitle">
+        <div class="qv-head">
+          <div>
+            <b id="qvRowsTitle">权重吸附到整数格</b>
+            <small>空心 = 原始值 · 实心 = 还原值 · 红段 = 误差；下方短竖线是整数格</small>
+          </div>
+          <div class="qseg" role="group" aria-label="选择目标精度">
+            <button type="button" data-qv-bits="8" class="on" aria-pressed="true">INT8</button>
+            <button type="button" data-qv-bits="4" aria-pressed="false">INT4</button>
+          </div>
+        </div>
+        <div class="qv-controls">
+          <span class="lab">scale 粒度</span>
+          <div class="qseg" role="group" aria-label="选择 scale 粒度">
+            <button type="button" data-qv-gran="tensor" class="on" aria-pressed="true">per-tensor</button>
+            <button type="button" data-qv-gran="row" aria-pressed="false">per-row</button>
+          </div>
+        </div>
+        <div class="qv-meta" data-qv-meta></div>
+        <div class="qv-canvas" data-qv-canvas></div>
+        <div class="qv-live" data-qv-live>
+          <div><span>scale 个数</span><b data-l="scale">—</b></div>
+          <div><span>最大误差</span><b data-l="max">—</b></div>
+          <div><span>均方根误差</span><b data-l="rmse">—</b></div>
+          <div><span>归零元素</span><b data-l="zero">—</b></div>
+        </div>
+        <figcaption>
+          权重矩阵的一行对应一个输出通道，因此权重按行切分也写作 <b>per-channel</b>；<b>per-row</b> 强调每行使用一个 scale。激活矩阵则按 token 行统计，二者不可混用。
+          INT4 且 per-tensor 时，红段几乎全部指向 0。该现象并非舍入随机造成，而是 scale 被离群值放大后，小权重落入同一格点。
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="memory">
+      <h2><span class="num">02</span>量化带来的显存收益</h2>
+      <p class="section-lead">一个 32B 模型、32K 上下文：权重是固定成本，KV Cache 随长度增长。省下的 32 GB 几乎全部来自权重。</p>
+
+      <figure class="vz wide mem-fig">
+        <div class="vz-head">
+          <b>同一模型的显存构成：量化前 / 量化后</b>
+          <span class="vz-sub">Qwen3-32B 量级 · 64 层 · 8 个 KV 头 · head_dim 128 · batch 1 · 32K 上下文</span>
+        </div>
+        <div class="vz-body">
+          <svg viewBox="0 0 1060 330" role="img" aria-label="量化前后权重与 KV Cache 显存构成对比">
+            <g font-size="10.5" fill="#98a2b3" text-anchor="middle">
+              <text x="210" y="42">0</text>
+              <text x="390" y="42">20</text>
+              <text x="570" y="42">40</text>
+              <text x="750" y="42">60</text>
+              <text x="930" y="42">80 GB</text>
+            </g>
+            <g stroke="#eef1f5">
+              <line x1="210" y1="52" x2="210" y2="212"/>
+              <line x1="390" y1="52" x2="390" y2="212"/>
+              <line x1="570" y1="52" x2="570" y2="212"/>
+              <line x1="750" y1="52" x2="750" y2="212"/>
+              <line x1="930" y1="52" x2="930" y2="212"/>
+            </g>
+
+            <g font-size="12" fill="#344054" text-anchor="end">
+              <text x="196" y="76">FP16 原始</text>
+              <text x="196" y="136">W8A8 量化</text>
+              <text x="196" y="196">W8A8 + KV INT8</text>
+            </g>
+
+            <rect class="mem-bar" x="210" y="60" width="576" height="26" rx="3" fill="#0b4a7a"/>
+            <rect class="mem-bar" x="786" y="60" width="72" height="26" rx="3" fill="#9fd2d6" style="transition-delay:.12s"/>
+            <text x="498" y="78" font-size="11.5" fill="#fff" text-anchor="middle">权重 64 GB</text>
+            <text x="822" y="78" font-size="10.5" fill="#073b3f" text-anchor="middle">KV 8</text>
+            <text class="mem-total" x="870" y="78" font-size="13" font-weight="650" fill="#101828">72 GB</text>
+
+            <rect class="mem-bar" x="210" y="120" width="288" height="26" rx="3" fill="#0b4a7a" style="transition-delay:.2s"/>
+            <rect class="mem-bar" x="498" y="120" width="72" height="26" rx="3" fill="#9fd2d6" style="transition-delay:.32s"/>
+            <text x="354" y="138" font-size="11.5" fill="#fff" text-anchor="middle">权重 32 GB</text>
+            <text x="534" y="138" font-size="10.5" fill="#073b3f" text-anchor="middle">KV 8</text>
+            <text class="mem-total" x="582" y="138" font-size="13" font-weight="650" fill="#101828">40 GB</text>
+            <text class="mem-total" x="582" y="112" font-size="11" fill="#1d7a4c">省 32 GB</text>
+
+            <rect class="mem-bar" x="210" y="180" width="288" height="26" rx="3" fill="#0b4a7a" style="transition-delay:.4s"/>
+            <rect class="mem-bar" x="498" y="180" width="36" height="26" rx="3" fill="#9fd2d6" style="transition-delay:.52s"/>
+            <text x="354" y="198" font-size="11.5" fill="#fff" text-anchor="middle">权重 32 GB</text>
+            <text class="mem-total" x="546" y="198" font-size="13" font-weight="650" fill="#101828">36 GB</text>
+            <text class="mem-total" x="546" y="172" font-size="11" fill="#1d7a4c">KV 再省 4 GB</text>
+
+            <line x1="642" y1="52" x2="642" y2="222" stroke="#b42318" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <text x="650" y="232" font-size="10.5" fill="#b42318">单卡 48 GB 容量线</text>
+
+            <g font-size="10.5" fill="#6b7889">
+              <rect x="210" y="256" width="10" height="10" rx="2" fill="#0b4a7a"/>
+              <text x="226" y="265">权重（固定）</text>
+              <rect x="330" y="256" width="10" height="10" rx="2" fill="#9fd2d6"/>
+              <text x="346" y="265">KV Cache（32K 上下文）</text>
+            </g>
+            <text x="210" y="296" font-size="10.5" fill="#98a2b3">上下文拉到 128K，KV 从 8 GB 涨到 32 GB，权重仍是 32 GB；序列翻倍，KV 也翻倍。</text>
+          </svg>
+        </div>
+        <figcaption>量化省掉的是<b>权重这份固定成本</b>；KV Cache 要靠单独的 KV 量化，才能随上下文一起降下来。</figcaption>
+      </figure>
+    </section>
+
+    <section class="block" id="catalog">
+      <h2><span class="num">03</span>知识库目录</h2>
+      <p class="section-lead">按主题查阅：从概念、机制到模式、硬件与实测数据。</p>
+      <div class="jump-grid">
+        <a class="jump" href="concepts.html"><span class="ic" data-icon="layers"></span><span class="jt"><b>核心概念</b><span>方案描述、粒度热力图与误差来源</span></span></a>
+        <a class="jump" href="runtime.html"><span class="ic teal" data-icon="route"></span><span class="jt"><b>运行链路</b><span>一次推理的算子与量化落点</span></span></a>
+        <a class="jump" href="methods.html"><span class="ic" data-icon="book"></span><span class="jt"><b>方法与机制</b><span>误差补偿与工程约束</span></span></a>
+        <a class="jump" href="algorithms.html"><span class="ic" data-icon="list"></span><span class="jt"><b>算法库</b><span>方案、代价与适用边界</span></span></a>
+        <a class="jump" href="modes.html"><span class="ic teal" data-icon="sliders"></span><span class="jt"><b>量化模式</b><span>模式组合与前置约束</span></span></a>
+        <a class="jump" href="practices.html"><span class="ic green" data-icon="tool"></span><span class="jt"><b>工程实践</b><span>校准、显存与故障</span></span></a>
+        <a class="jump" href="pipeline.html"><span class="ic green" data-icon="flow"></span><span class="jt"><b>端到端流程</b><span>从评估到部署的完整链路</span></span></a>
+        <a class="jump" href="hardware.html"><span class="ic green" data-icon="cpu"></span><span class="jt"><b>硬件与部署</b><span>格式 × 引擎的适配</span></span></a>
+        <a class="jump" href="benchmarks.html"><span class="ic amber" data-icon="chart"></span><span class="jt"><b>实测数据</b><span>同口径的精度与耗时</span></span></a>
+        <a class="jump" href="glossary.html"><span class="ic grey" data-icon="compass"></span><span class="jt"><b>术语表</b><span>术语定义与相近概念辨析</span></span></a>
+        <a class="jump" href="3d/"><span class="ic purple" data-icon="cube"></span><span class="jt"><b>三维架构</b><span>按量化落点着色</span></span></a>
+        <a class="jump" href="pipeline.html#s4"><span class="ic amber" data-icon="shield"></span><span class="jt"><b>量化前预判</b><span>敏感度与注意力头分析</span></span></a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>站内导航</b>
+      <div class="links">
+        <a href="concepts.html">核心概念</a>
+        <a href="algorithms.html">算法库</a>
+        <a href="modes.html">量化模式</a>
+        <a href="pipeline.html">端到端流程</a>
+        <a href="hardware.html">硬件与部署</a>
+        <a href="benchmarks.html">实测数据</a>
+        <a href="glossary.html">术语表</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/quantviz.js?v=1"></script>
+<script src="assets/wf/quant-hero.js?v=5"></script>
+<script src="assets/site.js?v=8"></script>
+<script>
+/* 显存堆叠条：进入视口后生长 */
+(function () {
+  var fig = document.querySelector('.mem-fig');
+  if (!fig) return;
+  fig.classList.add('mem-anim');
+  if (!('IntersectionObserver' in window)) { fig.classList.add('mem-in'); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { fig.classList.add('mem-in'); io.disconnect(); }
+    });
+  }, { threshold: 0.2 });
+  io.observe(fig);
+})();
+</script>
+</body>
+</html>

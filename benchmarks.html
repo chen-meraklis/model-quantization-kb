@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实测数据 · 大模型量化知识库</title>
+<meta name="description" content="公开的量化实测数据：Qwen3-32B AIME25 调优阶梯、GPQA 与 OCRBench 精度变化、Qwen3.6-27B 压缩率与耗时。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+</head>
+<body data-page="benchmarks" data-crumb="实测数据">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Evidence</div>
+      <h1>实测数据</h1>
+      <p class="lead">
+        量化结论由数据支撑。本页的实测结果均来自公开记录，并保留原始的<strong>数据集、评测工具与耗时口径</strong>；
+        图表用于横向对比，不用于外推。
+      </p></div>
+
+    <section class="block" id="b-tune">
+      <h2><span class="num">01</span>Qwen3-32B W8A8：一次完整的精度调优过程</h2>
+      <p>
+        该案例较完整地呈现了调优过程。初始配置（全静态 per-channel / per-tensor + Smooth Quant）量化后对话输出<strong>乱码</strong>，
+        AIME25 精度为 0。调优按“离群值抑制 → 激活性量化粒度 → 校准集 → 回退”的顺序推进，精度最终达到 70.00%。
+      </p>
+
+      <figure class="vz wide" style="margin:0 0 18px">
+        <div class="vz-head">
+          <span class="vz-tag">图 1</span>
+          <b>AIME25 精度随调优动作变化</b>
+          <span class="vz-sub">数值为 AIME25 数据集准确率（%）；括号内为量化耗时（秒）。横轴 0–70，纵轴从 0 开始，未截断。</span>
+        </div>
+        <div class="vz-body">
+        <svg viewBox="0 0 1060 344" role="img" aria-label="Qwen3-32B AIME25 精度调优阶梯柱状图">
+          <g stroke="#eef1f5">
+            <line x1="330" y1="26" x2="330" y2="300"/>
+            <line x1="490" y1="26" x2="490" y2="300"/>
+            <line x1="650" y1="26" x2="650" y2="300"/>
+            <line x1="810" y1="26" x2="810" y2="300"/>
+          </g>
+          <g font-size="10.5" fill="#98a2b3" text-anchor="middle">
+            <text x="330" y="316">0</text><text x="490" y="316">20</text>
+            <text x="650" y="316">40</text><text x="810" y="316">60</text>
+            <text x="900" y="316">70</text>
+          </g>
+
+          <g font-size="11.5" fill="#344054" text-anchor="end">
+            <text x="310" y="48">Smooth Quant（初始静态）</text>
+            <text x="310" y="90">Iterative Smooth 非对称 α0.5</text>
+            <text x="310" y="132">Iterative Smooth 对称 α0.5</text>
+            <text x="310" y="174">Iterative Smooth 对称 α0.9</text>
+            <text x="310" y="216">Flex Smooth Quant</text>
+            <text x="310" y="258">minmax + per-token（动态）</text>
+          </g>
+
+          <g>
+            <rect x="330" y="36" width="4" height="16" rx="2" fill="#e3a29c"/>
+            <rect x="330" y="78" width="4" height="16" rx="2" fill="#e3a29c"/>
+            <rect x="330" y="120" width="26.6" height="16" rx="3" fill="#93b6cf"/>
+            <rect x="330" y="162" width="506.4" height="16" rx="3" fill="#3d88b8"/>
+            <rect x="330" y="204" width="106.6" height="16" rx="3" fill="#93b6cf"/>
+            <rect x="330" y="246" width="560" height="16" rx="3" fill="#1d7a4c"/>
+          </g>
+
+          <g font-size="11" fill="#344054">
+            <text x="344" y="48">0.00  ·  326s</text>
+            <text x="344" y="90">0.00  ·  305s</text>
+            <text x="366" y="132">3.33  ·  324s</text>
+            <text x="846" y="174">63.33  ·  319s</text>
+            <text x="446" y="216">13.33  ·  1380s</text>
+            <text x="900" y="258">70.00  ·  289s</text>
+          </g>
+
+          <g font-size="10" fill="#b42318">
+            <text x="344" y="65">输出乱码</text>
+            <text x="344" y="107">仍乱码</text>
+            <text x="366" y="149">重复 token，未达标</text>
+          </g>
+          <text x="330" y="336" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例（评测工具 AISBench）。</text>
+        </svg>
+        <div class="legend">
+          <span><i style="background:#e3a29c"></i>不可用（乱码）</span>
+          <span><i style="background:#93b6cf"></i>可用但未达标</span>
+          <span><i style="background:#3d88b8"></i>达标过程中的最优中间结果</span>
+          <span><i style="background:#1d7a4c"></i>最终方案</span>
+        </div>
+        </div>
+        <figcaption>图 1 · <b>AIME25 精度随调优动作变化</b></figcaption>
+      </figure>
+
+      <ol class="pathway">
+        <li>
+          <b>先换离群值抑制算法</b>
+          <span>Smooth Quant → Iterative Smooth（对称 α0.9），精度 0 → 63.33，乱码消失。</span>
+        </li>
+        <li>
+          <b>再调激活粒度</b>
+          <span>per-tensor → per-token，63.33 → 70.00（+6.67 点），耗时反而从 319s 降到 289s。</span>
+        </li>
+        <li>
+          <b>最后才考虑网格搜索</b>
+          <span>Flex Smooth Quant 耗时 1380s，约为 Iterative Smooth 的 4 倍，本案例精度仅 13.33。</span>
+        </li>
+      </ol>
+
+      <div class="callout key">
+        <span class="ci" data-icon="route"></span>
+        <div class="cb">
+          <b>算法顺序优先于参数微调</b>
+          <p>应先处理分布问题（离群值），再调整粒度（per-token），最后考虑回退或网格搜索。顺序颠倒会使参数调优作用在错误的目标上。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">02</span>其他模型的精度变化</h2>
+      <figure class="vz wide" style="margin:0">
+        <div class="vz-head">
+          <span class="vz-tag">图 2</span>
+          <b>GPQA 与 OCRBench：浮点 vs 量化</b>
+          <span class="vz-sub">纵轴从 80 开始以显示差异（非零基线，请勿按柱高比例解读差距）。</span>
+        </div>
+        <div class="vz-body">
+        <svg viewBox="0 0 1060 250" role="img" aria-label="DeepSeek 与 Kimi 模型浮点与量化精度对比柱状图">
+          <line x1="150" y1="30" x2="150" y2="200" stroke="#e4e7ec"/>
+          <g stroke="#eef1f5">
+            <line x1="150" y1="30" x2="1010" y2="30"/>
+            <line x1="150" y1="72.5" x2="1010" y2="72.5"/>
+            <line x1="150" y1="115" x2="1010" y2="115"/>
+            <line x1="150" y1="157.5" x2="1010" y2="157.5"/>
+            <line x1="150" y1="200" x2="1010" y2="200"/>
+          </g>
+          <g font-size="10.5" fill="#98a2b3" text-anchor="end">
+            <text x="140" y="34">100</text><text x="140" y="76">95</text>
+            <text x="140" y="119">90</text><text x="140" y="161">85</text>
+            <text x="140" y="204">80</text>
+          </g>
+
+          <g>
+            <rect x="210" y="137.1" width="66" height="62.9" rx="4" fill="#9fb6c9"/>
+            <rect x="286" y="133" width="66" height="67" rx="4" fill="#0e7c86"/>
+            <text x="243" y="130" font-size="11" text-anchor="middle" fill="#344054">87.4</text>
+            <text x="319" y="126" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">87.88</text>
+            <text x="281" y="220" font-size="11.5" text-anchor="middle" fill="#344054">DeepSeek-V4-Flash · GPQA</text>
+            <text x="281" y="236" font-size="10.5" text-anchor="middle" fill="#98a2b3">W8A8</text>
+          </g>
+
+          <g>
+            <rect x="466" y="90.4" width="66" height="109.6" rx="4" fill="#9fb6c9"/>
+            <rect x="542" y="77.6" width="66" height="122.4" rx="4" fill="#0e7c86"/>
+            <text x="499" y="83" font-size="11" text-anchor="middle" fill="#344054">92.9</text>
+            <text x="575" y="70" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">94.4</text>
+            <text x="537" y="220" font-size="11.5" text-anchor="middle" fill="#344054">Kimi-K3 · GPQA</text>
+            <text x="537" y="236" font-size="10.5" text-anchor="middle" fill="#98a2b3">W4A8</text>
+          </g>
+
+          <g>
+            <rect x="722" y="122.7" width="66" height="77.3" rx="4" fill="#9fb6c9"/>
+            <rect x="798" y="100.6" width="66" height="99.4" rx="4" fill="#0e7c86"/>
+            <text x="755" y="115" font-size="11" text-anchor="middle" fill="#344054">89.1</text>
+            <text x="831" y="93" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">91.7</text>
+            <text x="793" y="220" font-size="11.5" text-anchor="middle" fill="#344054">Kimi-K3 · OCRBench</text>
+            <text x="793" y="236" font-size="10.5" text-anchor="middle" fill="#98a2b3">W4A8</text>
+          </g>
+
+          <text x="900" y="220" font-size="10.5" fill="#98a2b3">Kimi-K3 单卡 64GB</text>
+          <text x="900" y="236" font-size="10.5" fill="#98a2b3">仍 OOM，需 EP</text>
+        </svg>
+        <div class="legend">
+          <span><i style="background:#9fb6c9"></i>浮点基线</span>
+          <span><i style="background:#0e7c86"></i>量化模型</span>
+        </div>
+        </div>
+        <figcaption>图 2 · <b>GPQA 与 OCRBench：浮点 vs 量化</b></figcaption>
+      </figure>
+      <div class="callout note">
+        <span class="ci" data-icon="alert"></span>
+        <div class="cb">
+          <b>精度未下降不等于量化带来增益</b>
+              <p>上述结果均落在评测波动范围内，仅说明该配置在这些数据集上未造成可观测退化，不能作为量化增益的证据。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">03</span>压缩率与量化耗时</h2>
+      <div class="grid cols-2">
+        <figure class="vz fit" style="margin:0">
+          <div class="vz-head">
+            <span class="vz-tag">图 3</span>
+            <b>Qwen3.6-27B W8A8 权重体积</b>
+            <span class="vz-sub">原始 50+GB → 量化后 30+GB，约 40%</span>
+          </div>
+          <div class="vz-body">
+          <svg viewBox="0 0 520 150" role="img" aria-label="Qwen3.6-27B 量化前后权重体积对比">
+            <text x="10" y="42" font-size="11.5" fill="#344054">原始</text>
+            <rect x="60" y="28" width="400" height="22" rx="4" fill="#cfd8e3"/>
+            <text x="470" y="44" font-size="11" fill="#344054">50+ GB</text>
+            <text x="10" y="96" font-size="11.5" fill="#344054">量化后</text>
+            <rect x="60" y="82" width="250" height="22" rx="4" fill="#0e7c86"/>
+            <text x="320" y="98" font-size="11" fill="#0e7c86" font-weight="600">30+ GB（−40%）</text>
+            <text x="10" y="134" font-size="10.5" fill="#98a2b3">分片数由 part_file_size（示例 4GB）决定，示例产出 8 个分片</text>
+          </svg>
+          </div>
+          <figcaption>图 3 · <b>Qwen3.6-27B W8A8 权重体积</b>：原始 50+GB → 量化后 30+GB。</figcaption>
+        </figure>
+
+        <figure class="vz fit" style="margin:0">
+          <div class="vz-head">
+            <span class="vz-tag">图 4</span>
+            <b>量化耗时对比（同一案例内）</b>
+            <span class="vz-sub">单位：秒；仅比较同案例内的相对量级</span>
+          </div>
+          <div class="vz-body">
+          <svg viewBox="0 0 520 150" role="img" aria-label="量化耗时对比条形图">
+            <text x="10" y="38" font-size="11" fill="#344054">Iterative Smooth</text>
+            <rect x="130" y="26" width="86" height="16" rx="3" fill="#0e7c86"/>
+            <text x="226" y="39" font-size="10.5" fill="#344054">319s</text>
+            <text x="10" y="72" font-size="11" fill="#344054">minmax + per-token</text>
+            <rect x="130" y="60" width="78" height="16" rx="3" fill="#1d7a4c"/>
+            <text x="218" y="73" font-size="10.5" fill="#344054">289s</text>
+            <text x="10" y="106" font-size="11" fill="#344054">Flex Smooth Quant</text>
+            <rect x="130" y="94" width="330" height="16" rx="3" fill="#b26a00"/>
+            <text x="470" y="107" font-size="10.5" fill="#b26a00">1380s</text>
+            <text x="10" y="138" font-size="10.5" fill="#98a2b3">一键量化的端到端示例耗时为分钟级（示例约 4 分钟），与上表口径不同，不可直接混比。</text>
+          </svg>
+          </div>
+          <figcaption>图 4 · <b>量化耗时对比（同一案例内）</b>：仅比较相对量级，不与端到端示例混比。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">04</span>校准集与回退的边际收益</h2>
+      <p>
+        同一案例在 GPQA 上验证了两类备选手段：把 badcase 样本加入校准集，以及回退量化敏感层。
+        两者都能提升精度，但代价完全不同——一个是一次性的数据工作，一个是永久的体积与性能开销。
+      </p>
+      <figure class="vz wide">
+        <div class="vz-head">
+          <span class="vz-tag">图 5</span>
+          <b>校准集调整 vs 量化回退：GPQA 精度收益</b>
+          <span class="vz-sub">横轴 40–60；基准为 Iterative Smooth + 静态量化</span>
+        </div>
+        <div class="vz-body">
+        <svg viewBox="0 34 1060 178" role="img" aria-label="校准集调整与量化回退的精度收益对比">
+          <g stroke="#eef1f5">
+            <line x1="455" y1="34" x2="455" y2="166"/>
+            <line x1="640" y1="34" x2="640" y2="166"/>
+            <line x1="825" y1="34" x2="825" y2="166"/>
+            <line x1="1010" y1="34" x2="1010" y2="166"/>
+          </g>
+          <line x1="270" y1="34" x2="270" y2="166" stroke="#d0d5dd"/>
+          <g font-size="10.5" fill="#98a2b3" text-anchor="middle">
+            <text x="270" y="182">40</text><text x="455" y="182">45</text>
+            <text x="640" y="182">50</text><text x="825" y="182">55</text>
+            <text x="1010" y="182">60</text>
+          </g>
+
+          <g font-size="11.5" fill="#344054" text-anchor="end">
+            <text x="250" y="62">基准：Iterative Smooth + 静态</text>
+            <text x="250" y="104">加入 5 条 badcase（48→53 条）</text>
+            <text x="250" y="146">回退前 9 个 mlp.down_proj 层</text>
+          </g>
+          <g>
+            <rect x="270" y="50" width="332.3" height="16" rx="3" fill="#9fb6c9"/>
+            <text x="610" y="63" font-size="11" fill="#344054">48.98</text>
+            <rect x="270" y="92" width="631.6" height="16" rx="3" fill="#0e7c86"/>
+            <text x="910" y="105" font-size="11" fill="#0e7c86" font-weight="600">57.07（+8.09）</text>
+            <rect x="270" y="134" width="351.1" height="16" rx="3" fill="#1d7a4c"/>
+            <text x="629" y="147" font-size="11" fill="#1d7a4c">49.49（+0.51）</text>
+          </g>
+          <text x="270" y="206" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例 · GPQA（aime/gpqa 0-shot cot 配置）。</text>
+        </svg>
+        </div>
+        <figcaption>图 5 · <b>同样的 +精度，代价完全不同</b>：校准集是一次性成本，回退是永久开销。</figcaption>
+      </figure>
+      <div class="compare">
+        <div class="cmp green">
+          <h4>校准集调整 <span class="badge ghost">+8.09</span></h4>
+          <p>收益最大，代价是一次性的数据准备。badcase 必须来自同一测评集，收益才能稳定复现。</p>
+          <div class="cmp-foot">推荐先做；不增加推理期任何开销。</div>
+        </div>
+        <div class="cmp amber">
+          <h4>量化回退 <span class="badge ghost">+0.51</span></h4>
+          <p>收益有限，且永久带来性能开销与体积增加，应作为最后手段。</p>
+          <div class="cmp-foot">回退是把问题从精度搬到吞吐与显存上。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">05</span>评测口径与复现要求</h2>
+      <p>
+        实测数字只有在对齐口径后才可比较。<strong>跨案例直接比耗时、或用困惑度代替准确率，都会得到相反结论</strong>。
+      </p>
+
+      <ol class="pathway">
+        <li>
+          <b>固定评测配置</b>
+          <span>数据集版本、提示模板、采样参数三项写死，并在结果里记录。</span>
+        </li>
+        <li>
+          <b>复核浮点基线</b>
+          <span>先确认基线的原始精度可复现，否则后面的差值没有意义。</span>
+        </li>
+        <li>
+          <b>同工具对比</b>
+          <span>量化模型与基线用同一工具、同一批样本，逐样本记录差异。</span>
+        </li>
+        <li>
+          <b>性能另测</b>
+          <span>吞吐与显存在目标引擎上测；通用推理库只反量化，不能作为性能证据。</span>
+        </li>
+      </ol>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>项目</th><th>统计口径</th><th>复现注意</th></tr></thead>
+          <tbody>
+            <tr><td>评测工具</td><td>AISBench</td><td>数据集配置需与原文一致，如 aime2025_gen_0_shot_chat_prompt</td></tr>
+            <tr><td>精度指标</td><td>数据集准确率</td><td>本页精度结论以数据集准确率为准；PPL 仅作诊断指标，不作为验收口径</td></tr>
+            <tr><td>基线</td><td>浮点模型同集同参</td><td>先确认可复现原始精度，再比较量化模型</td></tr>
+            <tr><td>量化耗时</td><td>该案例配置下的实测值</td><td>受硬件、卡数、校准规模影响，不可跨案例直接比较</td></tr>
+            <tr><td>伪量化评测</td><td>内置伪量化推理</td><td>支持 AscendV1、LLM 与多模态理解、w8a8/c8；低比特覆盖范围以对应版本文档为准，性能不适用于大规模样本</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout warn">
+        <span class="ci" data-icon="alert"></span>
+        <div class="cb">
+          <b>不存在固定的精度下降幅度</b>
+          <p>公开资料未给出统一数值的场景，一律标注为「公开资料未给统一数值」。同一模式下，校准集、粒度与离群值抑制都会改变结果，
+          因此不能以固定下降幅度描述量化影响。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2><span class="num">06</span>落地案例</h2>
+      <div class="algo-list" id="caseCards"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      数据引自公开技术资料与公开最佳实践；复现时请沿用原文配置。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="pipeline.html#s7">环节 07 精度校验</a>
+        <a href="algorithms.html">算法库</a>
+        <a href="concepts.html#c6">离群值</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/site.js?v=8"></script>
+</body>
+</html>

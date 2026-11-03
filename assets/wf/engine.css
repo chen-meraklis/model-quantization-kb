@@ -1,0 +1,379 @@
+/* ==========================================================================
+   Webfront 站点引擎 · 样式层
+   只做三件事：收口字号/间距/时长，提供统一的图表外壳，提供可复用的动效基元。
+   命名一律 wf- 前缀，不改动 site.css 的既有选择器。
+   ========================================================================== */
+
+:root {
+  /* 字号阶梯：新增页面只允许用这 8 档，避免 10.5 / 11.5 / 13.5 这类碎片值 */
+  --wf-fs-2xs: 11px;
+  --wf-fs-xs: 12px;
+  --wf-fs-sm: 13px;
+  --wf-fs-base: 15.5px;
+  --wf-fs-md: 17px;
+  --wf-fs-lg: 20px;
+  --wf-fs-xl: 26px;
+  --wf-fs-2xl: 34px;
+
+  /* 间距：4 的倍数 */
+  --wf-s1: 4px;
+  --wf-s2: 8px;
+  --wf-s3: 12px;
+  --wf-s4: 16px;
+  --wf-s5: 24px;
+  --wf-s6: 32px;
+  --wf-s7: 48px;
+  --wf-s8: 64px;
+
+  /* 动效：统一时长与曲线，禁止页面临时写 .3s ease */
+  --wf-d1: 120ms;
+  --wf-d2: 220ms;
+  --wf-d3: 380ms;
+  --wf-d4: 700ms;
+  --wf-ease: cubic-bezier(.22, .61, .36, 1);
+  --wf-ease-out: cubic-bezier(.16, 1, .3, 1);
+
+  /* 图表色板：全部指向既有主题变量，换主题即换图 */
+  --wf-c1: var(--brand);
+  --wf-c2: var(--brand-2);
+  --wf-c3: var(--amber);
+  --wf-c4: var(--purple);
+  --wf-c5: var(--green);
+  --wf-c6: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --wf-d1: 0ms;
+    --wf-d2: 0ms;
+    --wf-d3: 0ms;
+    --wf-d4: 0ms;
+  }
+}
+
+/* ---------------- 排版工具类 ----------------
+   用法：<p class="wf-t-sm wf-muted">…</p>
+   目的：让「正文 15.5 / 说明 13 / 小字 12 / 标注 11」成为唯一写法。 */
+.wf-t-2xs { font-size: var(--wf-fs-2xs); line-height: 1.5; }
+.wf-t-xs { font-size: var(--wf-fs-xs); line-height: 1.55; }
+.wf-t-sm { font-size: var(--wf-fs-sm); line-height: 1.65; }
+.wf-t-base { font-size: var(--wf-fs-base); line-height: var(--lh-body); }
+.wf-t-md { font-size: var(--wf-fs-md); line-height: 1.6; }
+.wf-t-lg { font-size: var(--wf-fs-lg); line-height: 1.45; }
+.wf-t-xl { font-size: var(--wf-fs-xl); line-height: 1.3; letter-spacing: -.01em; }
+.wf-t-2xl { font-size: var(--wf-fs-2xl); line-height: 1.2; letter-spacing: -.015em; }
+
+.wf-muted { color: var(--ink-4); }
+.wf-soft { color: var(--ink-3); }
+.wf-mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+.wf-eyebrow {
+  font-size: var(--wf-fs-2xs);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  font-weight: 650;
+}
+
+/* ---------------- 布局基元 ---------------- */
+.wf-stack > * + * { margin-top: var(--wf-s4); }
+.wf-stack-sm > * + * { margin-top: var(--wf-s2); }
+.wf-stack-lg > * + * { margin-top: var(--wf-s5); }
+.wf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wf-s2) var(--wf-s4);
+}
+.wf-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wf-s3);
+}
+.wf-grid-2, .wf-grid-3, .wf-grid-4 {
+  display: grid;
+  gap: var(--wf-s4);
+}
+.wf-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wf-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wf-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+@media (max-width: 900px) {
+  .wf-grid-3, .wf-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .wf-grid-2, .wf-grid-3, .wf-grid-4 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------------- 图表外壳 ----------------
+   结构：
+   <figure class="wf-figure">
+     <div class="wf-figure-head"><b>标题</b><small>副标题</small></div>
+     <div class="wf-chart" data-wf-chart="bar"></div>
+     <div class="wf-legend"></div>
+     <figcaption class="wf-caption">…</figcaption>
+   </figure> */
+.wf-figure {
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.wf-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wf-s2) var(--wf-s4);
+  padding: var(--wf-s4) var(--wf-s5) 0;
+}
+.wf-figure-head b {
+  font-size: var(--wf-fs-sm);
+  font-weight: 650;
+  color: var(--ink);
+}
+.wf-figure-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--wf-fs-2xs);
+  color: var(--ink-4);
+  font-weight: 400;
+}
+.wf-chart {
+  position: relative;
+  padding: var(--wf-s3) var(--wf-s4) 0;
+}
+.wf-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.wf-caption {
+  padding: var(--wf-s3) var(--wf-s5) var(--wf-s4);
+  font-size: var(--wf-fs-xs);
+  line-height: 1.65;
+  color: var(--ink-3);
+}
+.wf-caption b { color: var(--ink-2); }
+
+/* 图内文字：统一由 CSS 控制，JS 只负责摆位置 */
+.wf-axis text,
+.wf-tick {
+  font-size: var(--wf-fs-2xs);
+  fill: var(--ink-4);
+  font-family: var(--sans);
+}
+.wf-axis .wf-grid-line {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.wf-axis .wf-base-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.wf-value-label {
+  font-size: var(--wf-fs-2xs);
+  fill: var(--ink-2);
+  font-weight: 600;
+  font-family: var(--sans);
+}
+.wf-point {
+  transition: r var(--wf-d2) var(--wf-ease);
+}
+
+/* 图例 */
+.wf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wf-s2) var(--wf-s4);
+  padding: var(--wf-s2) var(--wf-s5) 0;
+  font-size: var(--wf-fs-2xs);
+  color: var(--ink-3);
+}
+.wf-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.wf-legend span { display: inline-flex; align-items: center; }
+
+/* 悬浮提示 */
+.wf-tip {
+  position: absolute;
+  z-index: 5;
+  min-width: 96px;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+  background: rgba(16, 24, 40, .94);
+  color: #fff;
+  font-size: var(--wf-fs-2xs);
+  line-height: 1.5;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%) translateY(-8px);
+  transition: opacity var(--wf-d1) var(--wf-ease);
+  white-space: nowrap;
+}
+.wf-tip.is-on { opacity: 1; }
+.wf-tip b { font-weight: 650; }
+.wf-tip u {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  margin-right: 5px;
+  text-decoration: none;
+}
+.wf-tip .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------------- 数值卡 ----------------
+   <div class="wf-kpis"><div class="wf-stat"><b data-wf-count="2.4">…</b><span>说明</span></div></div> */
+.wf-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.wf-stat {
+  padding: var(--wf-s3) var(--wf-s4);
+  border-right: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.wf-stat span {
+  display: block;
+  font-size: var(--wf-fs-2xs);
+  color: var(--ink-4);
+  margin-bottom: 2px;
+}
+.wf-stat b {
+  display: block;
+  font-size: var(--wf-fs-md);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+.wf-stat em {
+  font-style: normal;
+  font-size: var(--wf-fs-2xs);
+  color: var(--ink-4);
+  font-weight: 500;
+  margin-left: 2px;
+}
+.wf-stat.is-good b { color: var(--green); }
+.wf-stat.is-warn b { color: var(--amber); }
+.wf-stat.is-bad b { color: var(--red); }
+
+/* ---------------- 动效基元 ----------------
+   默认可见：只有 JS 加上 .wf-js 后才进入初始隐藏态，脚本失败也不会白屏。 */
+.wf-js [data-wf-reveal] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity var(--wf-d3) var(--wf-ease),
+    transform var(--wf-d3) var(--wf-ease-out);
+  will-change: opacity, transform;
+}
+.wf-js [data-wf-reveal="fade"] { transform: none; }
+.wf-js [data-wf-reveal="scale"] { transform: scale(.97); }
+.wf-js [data-wf-reveal].is-in {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-js [data-wf-reveal] { opacity: 1; transform: none; }
+}
+
+/* 分步叙事：占位使其可 sticky，步骤进入视口后高亮 */
+.wf-steps { position: relative; }
+.wf-step {
+  padding: var(--wf-s4) var(--wf-s5);
+  border-left: 2px solid var(--line);
+  transition: border-color var(--wf-d2) var(--wf-ease), background var(--wf-d2) var(--wf-ease);
+}
+.wf-step.is-active {
+  border-left-color: var(--brand-2);
+  background: linear-gradient(90deg, rgba(14, 124, 134, .06), transparent 70%);
+}
+.wf-step h3 {
+  font-size: var(--wf-fs-md);
+  margin: 0 0 var(--wf-s2);
+  color: var(--ink-3);
+  transition: color var(--wf-d2) var(--wf-ease);
+}
+.wf-step.is-active h3 { color: var(--ink); }
+
+/* 标签页：<div class="wf-tabs" data-wf-tabs><button>…</button><div data-wf-panel>…</div></div> */
+.wf-tabs > .wf-tablist {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-3);
+  border-radius: var(--pill);
+}
+.wf-tabs button {
+  border: 0;
+  background: transparent;
+  border-radius: var(--pill);
+  padding: 5px 12px;
+  font-size: var(--wf-fs-2xs);
+  font-weight: 600;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: background var(--wf-d2) var(--wf-ease), color var(--wf-d2) var(--wf-ease);
+}
+.wf-tabs button[aria-selected="true"] {
+  background: var(--card);
+  color: var(--brand);
+  box-shadow: var(--shadow-xs);
+}
+.wf-tabs [data-wf-panel][hidden] { display: none; }
+
+/* 空态 / 提示条 */
+.wf-note {
+  display: flex;
+  gap: var(--wf-s2);
+  padding: var(--wf-s3) var(--wf-s4);
+  border-radius: var(--radius-sm);
+  background: var(--brand-4);
+  border: 1px solid var(--line);
+  font-size: var(--wf-fs-xs);
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+.wf-note.is-warn { background: var(--amber-soft); border-color: #f0dcbc; color: #7a4f00; }
+
+/* ---------------- 工具类：替代逐处写 style="" ---------------- */
+.wf-pad { padding: var(--wf-s4) var(--wf-s5) var(--wf-s5); }
+.wf-pad-sm { padding: var(--wf-s2) var(--wf-s5) var(--wf-s3); }
+.wf-pad-tight { padding: 12px var(--wf-s4) 14px; }
+.wf-hero-pad { padding-top: 34px; }
+.wf-mt { margin-top: var(--wf-s5); }
+.wf-mt-sm { margin-top: var(--wf-s4); }
+.wf-mt-xs { margin-top: var(--wf-s3); }
+.wf-mb-sm { margin-bottom: var(--wf-s4); }
+.wf-mb-0 { margin-bottom: 0; }
+.wf-pre { margin: 0; line-height: 1.9; }
+.wf-pre + .wf-pre { margin-top: var(--wf-s4); }
+.wf-table { width: 100%; border-collapse: collapse; font-size: var(--wf-fs-xs); }
+.wf-table td { padding: 8px 0; }
+
+.wf-swatch { height: 64px; }
+.wf-swatch-brand { background: var(--brand); }
+.wf-swatch-brand2 { background: var(--brand-2); }
+.wf-swatch-amber { background: var(--amber); }
+.wf-swatch-green { background: var(--green); }

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工程实践 · 大模型量化知识库</title>
+<meta name="description" content="大模型量化的工程实践：校准集配置、算法组合顺序、显存与耗时调优、失败模式排查、评测口径与收益边界。">
+<link rel="stylesheet" href="assets/site.css?v=16">
+</head>
+<body data-page="practices" data-crumb="工程实践">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Engineering Practices</div>
+      <h1>工程实践</h1>
+      <p class="lead">
+        量化能否顺利完成，既取决于算法，也取决于数据、执行顺序与评测口径等工程细节。<strong>这些环节出错时，结果无法反映算法优劣</strong>。本页归纳可复用的判断依据。
+      </p></div>
+
+    <div class="split">
+      <aside class="toc" id="toc">
+        <div class="t">本页目录</div>
+        <a href="#p1">01 校准集对精度下限的影响</a>
+        <a href="#p2">02 算法组合与执行顺序</a>
+        <a href="#p3">03 耗时与显存优化</a>
+        <a href="#p4">04 失败模式对照</a>
+        <a href="#p5">05 评测口径与收益边界</a>
+      </aside>
+
+      <div>
+        <!-- 01 -->
+        <section class="block" id="p1">
+          <h2><span class="num">01</span>校准集对精度下限的影响</h2>
+          <p>
+            缩放因子由校准数据统计得到，所以<strong>校准集是精度的一部分</strong>：<em>组成</em>比<em>数量</em>更能解释差异。
+          </p>
+
+          <figure class="vz">
+            <div class="vz-head">
+              <span class="vz-tag">图 1</span>
+              <b>校准集如何一路决定精度下限</b>
+              <span class="vz-sub">同一模型 · 同一位宽</span>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 24 1060 182" role="img" aria-label="校准集组成决定逐层缩放因子，进而决定精度下限；相同样本量下，组成变化带来的精度波动远大于样本数量增加">
+              <defs>
+                <marker id="p1arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#9db6c9"/>
+                </marker>
+              </defs>
+
+              <rect x="20" y="40" width="200" height="46" rx="8" fill="#f4f8fb" stroke="#d5e5f2"/>
+              <text x="120" y="60" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">校准集组成</text>
+              <text x="120" y="76" font-size="10.5" text-anchor="middle" fill="#7b8fa2">领域 · 模板 · 长度</text>
+              <path d="M224,63 L256,63" stroke="#9db6c9" marker-end="url(#p1arm)"/>
+
+              <rect x="260" y="40" width="200" height="46" rx="8" fill="#eef7f8" stroke="#c9e3e5"/>
+              <text x="360" y="60" font-size="12" text-anchor="middle" fill="#0e7c86" font-weight="600">逐层缩放因子</text>
+              <text x="360" y="76" font-size="10.5" text-anchor="middle" fill="#7b8fa2">权重与激活各一组</text>
+              <path d="M464,63 L496,63" stroke="#9db6c9" marker-end="url(#p1arm)"/>
+
+              <rect x="500" y="40" width="200" height="46" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
+              <text x="600" y="60" font-size="12" text-anchor="middle" fill="#1d7a4c" font-weight="600">精度下限</text>
+              <text x="600" y="76" font-size="10.5" text-anchor="middle" fill="#7b8fa2">同口径评测</text>
+
+              <rect x="740" y="40" width="300" height="46" rx="8" fill="#fdf4e6" stroke="#f2e0c2"/>
+              <text x="890" y="60" font-size="12" text-anchor="middle" fill="#b26a00" font-weight="600">校准集是精度的一部分</text>
+              <text x="890" y="76" font-size="10.5" text-anchor="middle" fill="#9a6a2a">不是可替换的配置项</text>
+
+              <text x="20" y="132" font-size="11.5" fill="#344054">样本 32 → 512 条</text>
+              <rect x="220" y="116" width="520" height="20" rx="5" fill="#e8edf3"/>
+              <rect x="220" y="116" width="96" height="20" rx="5" fill="#93b6cf"/>
+              <text x="324" y="131" font-size="11.5" fill="#5b7185">1.4 – 3.7 个百分点</text>
+
+              <text x="20" y="178" font-size="11.5" fill="#344054">同量样本换组成</text>
+              <rect x="220" y="162" width="520" height="20" rx="5" fill="#e8edf3"/>
+              <rect x="220" y="162" width="520" height="20" rx="5" fill="#0e7c86"/>
+              <text x="748" y="177" font-size="11.5" fill="#0e7c86" font-weight="600">14.6 – 17 个百分点</text>
+
+              <line x1="20" y1="200" x2="1040" y2="200" stroke="#eef1f5"/>
+            </svg>
+            </div>
+            <figcaption>柱长 = 仅改变该因素时观察到的精度波动区间。<b>样本扩容的收益，通常不及换成同领域数据</b>。</figcaption>
+          </figure>
+
+          <figure class="motion">
+            <div class="motion-bar">
+              <span class="lab"><i class="dot"></i><b>动图</b> 校准闭环的五步</span>
+              <button class="mbtn" type="button">暂停</button>
+            </div>
+            <svg viewBox="0 0 1060 230" role="img" aria-label="校准流程五步循环：取样本、前向收集激活统计、求缩放因子、量化权重、同口径评测；数据在环节之间流动，结束后回到第一步重跑">
+              <defs>
+                <marker id="p1Flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#7fa3bd"/>
+                </marker>
+              </defs>
+              <text x="1040" y="18" font-size="10.5" text-anchor="end" fill="#98a2b3">8 秒一轮 · 循环播放</text>
+
+              <g class="m-seq" style="animation-delay:0s;opacity:.18">
+                <rect x="24" y="56" width="168" height="66" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="108" y="82" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">① 取样本</text>
+                <text x="108" y="101" font-size="10.5" text-anchor="middle" fill="#7b8fa2">32 – 512 条</text>
+              </g>
+              <path class="m-dash" d="M196,89 L229,89" stroke="#7fa3bd" fill="none" marker-end="url(#p1Flow)"/>
+
+              <g class="m-seq" style="animation-delay:1.2s;opacity:.18">
+                <rect x="233" y="56" width="168" height="66" rx="10" fill="#eef7f8" stroke="#c9e3e5"/>
+                <text x="317" y="82" font-size="11.5" text-anchor="middle" fill="#0e7c86" font-weight="600">② 前向收集</text>
+                <text x="317" y="101" font-size="10.5" text-anchor="middle" fill="#7b8fa2">激活统计</text>
+              </g>
+              <path class="m-dash" d="M405,89 L438,89" stroke="#7fa3bd" fill="none" marker-end="url(#p1Flow)"/>
+
+              <g class="m-seq" style="animation-delay:2.4s;opacity:.18">
+                <rect x="442" y="56" width="168" height="66" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="526" y="82" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">③ 求缩放因子</text>
+                <text x="526" y="101" font-size="10.5" text-anchor="middle" fill="#7b8fa2">逐层 min / max</text>
+              </g>
+              <path class="m-dash" d="M614,89 L647,89" stroke="#7fa3bd" fill="none" marker-end="url(#p1Flow)"/>
+
+              <g class="m-seq" style="animation-delay:3.6s;opacity:.18">
+                <rect x="651" y="56" width="168" height="66" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
+                <text x="735" y="82" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">④ 量化权重</text>
+                <text x="735" y="101" font-size="10.5" text-anchor="middle" fill="#7b8fa2">写入低精度权重</text>
+              </g>
+              <path class="m-dash" d="M823,89 L856,89" stroke="#7fa3bd" fill="none" marker-end="url(#p1Flow)"/>
+
+              <g class="m-seq" style="animation-delay:4.8s;opacity:.18">
+                <rect x="860" y="56" width="168" height="66" rx="10" fill="#f2f7f4" stroke="#d2e6da"/>
+                <text x="944" y="82" font-size="11.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">⑤ 同口径评测</text>
+                <text x="944" y="101" font-size="10.5" text-anchor="middle" fill="#7b8fa2">与基线同配置</text>
+              </g>
+
+              <path d="M317,122 L317,128" stroke="#d9a441" stroke-width="1.2"/>
+              <rect x="221" y="128" width="192" height="24" rx="6" fill="#fdf4e6" stroke="#f2e0c2"/>
+              <text x="317" y="144" font-size="10.5" text-anchor="middle" fill="#b26a00">坑：填充位置也会进入统计</text>
+
+              <path class="m-dash" d="M944,122 V186 H108 V130" stroke="#7fa3bd" fill="none" marker-end="url(#p1Flow)"/>
+              <text x="530" y="204" font-size="10.5" text-anchor="middle" fill="#7b8fa2">下一轮：换数据重跑，缩放因子重新求解</text>
+            </svg>
+            <figcaption>图 2 · 第 2 步将填充位一并统计后，缩放因子会偏向零</figcaption>
+          </figure>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>校准集类型</th><th>典型效果</th><th>适用判断</th></tr></thead>
+              <tbody>
+                <tr><td>通用混合语料</td><td>稳定，但接近该位宽下的精度下限</td><td>不确定下游任务时的默认选择</td></tr>
+                <tr><td>业务领域语料</td><td>同领域任务上通常最高</td><td>下游任务分布明确时优先</td></tr>
+                <tr><td>自建少量样本</td><td>波动大，样本少于百条时不稳定</td><td>仅在无法获取领域数据时使用</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="compare">
+            <div class="cmp amber">
+              <h4>预处理：填充位会被计入统计</h4>
+              <p>固定长度截断或补齐会把填充位算进激活统计，使缩放因子偏向零，等价于主动缩小了有效范围。</p>
+              <div class="cmp-foot">校准尽量用真实长度，或在统计前屏蔽无效位置。</div>
+            </div>
+            <div class="cmp teal">
+              <h4>模板：校准输入要与线上同构</h4>
+              <p>模板、系统提示、最大长度都会改变激活分布；以裸文本校准、再以对话模板推理时，常见「离线正常、线上精度下降」。</p>
+              <div class="cmp-foot">用与线上一致的模板与截断策略重新采样一次。</div>
+            </div>
+          </div>
+
+          <div class="callout note">
+            <span class="ci" data-icon="alert"></span>
+            <div class="cb">
+              <b>同分布校准的边界</b>
+              <p>把评测集样本直接塞进校准集，指标会显著变好，但这不是泛化能力。校准集只应代表<strong>输入分布</strong>，不应包含待评测的问答对。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 02 -->
+        <section class="block" id="p2">
+          <h2><span class="num">02</span>算法组合与执行顺序</h2>
+          <p>
+            流水线包含以下动作：<strong>分布变换</strong>、<strong>参数求解</strong>、<strong>逐层补偿</strong>与<strong>导出校验</strong>。它们存在依赖顺序，顺序颠倒后，后续步骤会作用在错误的分布上。
+          </p>
+
+          <figure class="vz">
+            <div class="vz-head">
+              <span class="vz-tag">图 3</span>
+              <b>动作的依赖顺序</b>
+              <span class="vz-sub">顺序由依赖关系决定，不由算法强度决定</span>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 22 1060 128" role="img" aria-label="量化算法执行顺序示意图">
+              <defs>
+                <marker id="pmar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
+                </marker>
+              </defs>
+              <rect x="20" y="36" width="212" height="58" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
+              <text x="126" y="60" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">① 分布变换</text>
+              <text x="126" y="78" font-size="10.5" text-anchor="middle" fill="#7b8fa2">平滑 / 旋转 / 缩放</text>
+
+              <rect x="288" y="36" width="212" height="58" rx="10" fill="#eef7f8" stroke="#c9e3e5"/>
+              <text x="394" y="60" font-size="11.5" text-anchor="middle" fill="#0e7c86" font-weight="600">② 参数求解</text>
+              <text x="394" y="78" font-size="10.5" text-anchor="middle" fill="#7b8fa2">最小最大 / MSE / 二阶</text>
+
+              <rect x="556" y="36" width="212" height="58" rx="10" fill="#f2f7f4" stroke="#d2e6da"/>
+              <text x="662" y="60" font-size="11.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">③ 逐层补偿</text>
+              <text x="662" y="78" font-size="10.5" text-anchor="middle" fill="#7b8fa2">可学习舍入 / 残差修正</text>
+
+              <rect x="824" y="36" width="212" height="58" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
+              <text x="930" y="60" font-size="11.5" text-anchor="middle" fill="#b26a00" font-weight="600">④ 导出与校验</text>
+              <text x="930" y="78" font-size="10.5" text-anchor="middle" fill="#7b8fa2">描述文件 + 冒烟测试</text>
+
+              <path d="M232,65 L284,65" stroke="#b6c8d8" marker-end="url(#pmar)"/>
+              <path d="M500,65 L552,65" stroke="#b6c8d8" marker-end="url(#pmar)"/>
+              <path d="M768,65 L820,65" stroke="#b6c8d8" marker-end="url(#pmar)"/>
+
+              <text x="20" y="120" font-size="11.5" fill="#5b7185">变换类操作不改变模型输出，只重分配权重与激活的数值范围——因此必须先做，否则后续求出的缩放因子会被抵消。</text>
+              <text x="20" y="138" font-size="11.5" fill="#5b7185">补偿类操作依赖已量化的权重，只能放在最后；顺序颠倒，等价于在错误的目标上做优化。</text>
+            </svg>
+            </div>
+            <figcaption><b>先变换、再求解、后补偿</b>：每一步的输入都必须是上一步处理后的分布。</figcaption>
+          </figure>
+
+          <figure class="motion">
+            <div class="motion-bar">
+              <span class="lab"><i class="dot"></i><b>动图</b> 顺序错了，补偿会被抹掉</span>
+              <button class="mbtn" type="button">暂停</button>
+            </div>
+            <svg viewBox="0 0 1060 250" role="img" aria-label="两条路径对比：上方先量化后变换，变换写回时抵消已求出的缩放，末尾是红叉；下方先变换后量化，末尾是绿勾，精度保留">
+              <defs>
+                <marker id="p2ArmR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#d99d98"/>
+                </marker>
+                <marker id="p2ArmG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#8dbfa5"/>
+                </marker>
+              </defs>
+              <text x="1040" y="16" font-size="10.5" text-anchor="end" fill="#98a2b3">8 秒一轮 · 交替高亮</text>
+
+              <text x="20" y="70" font-size="12" fill="#b42318" font-weight="600">错误顺序</text>
+              <text x="20" y="88" font-size="10.5" fill="#9d6a66">先量化，后变换</text>
+              <text x="20" y="176" font-size="12" fill="#1d7a4c" font-weight="600">正确顺序</text>
+              <text x="20" y="194" font-size="10.5" fill="#5f8a72">先变换，后量化</text>
+
+              <g class="m-seq" style="animation-delay:0s;opacity:.18">
+                <path class="m-dash" d="M482,48 C420,20 310,20 248,48" stroke="#d99d98" stroke-width="1.4" fill="none" marker-end="url(#p2ArmR)"/>
+                <circle cx="365" cy="30" r="9" fill="#fff" stroke="#b42318"/>
+                <text x="365" y="34" font-size="11" text-anchor="middle" fill="#b42318" font-weight="700">×</text>
+
+                <rect x="150" y="48" width="196" height="58" rx="9" fill="#fdf3f2" stroke="#f6d5d2"/>
+                <text x="248" y="73" font-size="11.5" text-anchor="middle" fill="#b42318" font-weight="600">① 量化权重</text>
+                <text x="248" y="91" font-size="10.5" text-anchor="middle" fill="#9d6a66">求缩放并写入</text>
+                <path class="m-dash" d="M350,77 L381,77" stroke="#d99d98" fill="none" marker-end="url(#p2ArmR)"/>
+
+                <rect x="384" y="48" width="196" height="58" rx="9" fill="#fdf3f2" stroke="#f6d5d2"/>
+                <text x="482" y="73" font-size="11.5" text-anchor="middle" fill="#b42318" font-weight="600">② 分布变换</text>
+                <text x="482" y="91" font-size="10.5" text-anchor="middle" fill="#9d6a66">平滑 / 旋转</text>
+                <path class="m-dash" d="M584,77 L615,77" stroke="#d99d98" fill="none" marker-end="url(#p2ArmR)"/>
+
+                <rect x="618" y="48" width="196" height="58" rx="9" fill="#fdf3f2" stroke="#f6d5d2"/>
+                <text x="716" y="73" font-size="11.5" text-anchor="middle" fill="#b42318" font-weight="600">③ 逐层补偿</text>
+                <text x="716" y="91" font-size="10.5" text-anchor="middle" fill="#9d6a66">可学习舍入</text>
+                <path class="m-dash" d="M818,77 L849,77" stroke="#d99d98" fill="none" marker-end="url(#p2ArmR)"/>
+
+                <rect x="852" y="48" width="176" height="58" rx="9" fill="#fff" stroke="#f6d5d2"/>
+                <text x="940" y="74" font-size="16" text-anchor="middle" fill="#b42318" font-weight="700">✗</text>
+                <text x="940" y="93" font-size="11.5" text-anchor="middle" fill="#b42318">补偿被抵消</text>
+              </g>
+
+              <g class="m-seq" style="animation-delay:4s;opacity:.18">
+                <rect x="150" y="154" width="196" height="58" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
+                <text x="248" y="179" font-size="11.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">① 分布变换</text>
+                <text x="248" y="197" font-size="10.5" text-anchor="middle" fill="#5f8a72">平滑 / 旋转</text>
+                <path class="m-dash" d="M350,183 L381,183" stroke="#8dbfa5" fill="none" marker-end="url(#p2ArmG)"/>
+
+                <rect x="384" y="154" width="196" height="58" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
+                <text x="482" y="179" font-size="11.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">② 量化权重</text>
+                <text x="482" y="197" font-size="10.5" text-anchor="middle" fill="#5f8a72">求缩放并写入</text>
+                <path class="m-dash" d="M584,183 L615,183" stroke="#8dbfa5" fill="none" marker-end="url(#p2ArmG)"/>
+
+                <rect x="618" y="154" width="196" height="58" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
+                <text x="716" y="179" font-size="11.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">③ 逐层补偿</text>
+                <text x="716" y="197" font-size="10.5" text-anchor="middle" fill="#5f8a72">可学习舍入</text>
+                <path class="m-dash" d="M818,183 L849,183" stroke="#8dbfa5" fill="none" marker-end="url(#p2ArmG)"/>
+
+                <rect x="852" y="154" width="176" height="58" rx="9" fill="#fff" stroke="#d2e6da"/>
+                <text x="940" y="180" font-size="16" text-anchor="middle" fill="#1d7a4c" font-weight="700">✓</text>
+                <text x="940" y="199" font-size="11.5" text-anchor="middle" fill="#1d7a4c">精度保留</text>
+              </g>
+
+              <text x="20" y="236" font-size="10.5" fill="#5b7185">补偿依赖已量化的权重；顺序颠倒时，它优化的是一个已被变换破坏的目标。</text>
+            </svg>
+            <figcaption>图 4 · 红叉前的回退箭头即被抵消的步骤</figcaption>
+          </figure>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>组合</th><th>观察结果</th><th>原因</th></tr></thead>
+              <tbody>
+                <tr><td>平滑 + 二阶补偿</td><td>通常优于单独使用任一方法</td><td>前者改善分布、后者修正量化误差，作用点不同</td></tr>
+                <tr><td>两种激活补偿串联</td><td>公开实测中出现约 7.8 个百分点的额外损失</td><td>两种方法对同一目标重复优化，舍入结果互相冲突</td></tr>
+                <tr><td>平滑用于 MoE</td><td>平均精度下降约 0.92 个百分点</td><td>路由器与各专家的激活尺度差异大，单一平滑系数不适用</td></tr>
+                <tr><td>旋转 + 平滑</td><td>效果依模型而定，需逐案验证</td><td>两者都在改变分布，叠加后原假设不再成立</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout warn">
+            <span class="ci" data-icon="scale"></span>
+            <div class="cb">
+              <b>组合原则</b>
+              <p>先确认每种方法<strong>修正的是哪一类误差</strong>。两种方法针对同一误差源时，叠加不会带来叠加收益，反而容易过补偿。
+              评估组合时以单独使用的最佳结果作为对照，而不是与未量化的浮点模型对照。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 -->
+        <section class="block" id="p3">
+          <h2><span class="num">03</span>耗时与显存优化</h2>
+          <p>
+            量化成本分为两段：<strong>可并行的统计求解</strong>与<strong>不可并行的落盘</strong>。增加计算卡只压缩前一段，
+            因此加速比会在某一卡数之后提前饱和；判断应增加计算卡还是缩小搜索空间时，应先评估落盘开销的占比。
+          </p>
+
+          <figure class="vz wide">
+            <div class="vz-head">
+              <span class="vz-tag">图 5</span>
+              <b>多卡加速比与瓶颈转移</b>
+              <span class="vz-sub">归一化耗时，单卡 = 100%</span>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 1060 312" role="img" aria-label="两个模型在单卡、2 卡、4 卡下的归一化耗时柱状图：8B 稠密为 745 秒、372 秒、264 秒，加速比 1.00、2.00、2.82 倍；30B-A3B 为 14207 秒、7018 秒、3694 秒，加速比 1.00、2.02、3.85 倍">
+              <text x="96" y="40" font-size="11" fill="#98a2b3">归一化耗时 · 单卡 = 100%</text>
+              <rect x="590" y="31" width="10" height="10" rx="2" fill="#0b4a7a"/>
+              <text x="606" y="40" font-size="11" fill="#5b7185">单卡</text>
+              <rect x="646" y="31" width="10" height="10" rx="2" fill="#3a7ba3"/>
+              <text x="662" y="40" font-size="11" fill="#5b7185">2 卡</text>
+              <rect x="702" y="31" width="10" height="10" rx="2" fill="#8fb4cc"/>
+              <text x="718" y="40" font-size="11" fill="#5b7185">4 卡</text>
+
+              <line x1="96" y1="108" x2="660" y2="108" stroke="#eef1f5"/>
+              <line x1="96" y1="178" x2="660" y2="178" stroke="#eef1f5"/>
+              <line x1="96" y1="248" x2="660" y2="248" stroke="#d7dee8"/>
+              <text x="86" y="112" font-size="10.5" text-anchor="end" fill="#98a2b3">100%</text>
+              <text x="86" y="182" font-size="10.5" text-anchor="end" fill="#98a2b3">50%</text>
+              <text x="86" y="252" font-size="10.5" text-anchor="end" fill="#98a2b3">0</text>
+
+              <rect x="130" y="108" width="52" height="140" rx="4" fill="#0b4a7a"/>
+              <text x="156" y="102" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">745s</text>
+              <rect x="196" y="178" width="52" height="70" rx="4" fill="#3a7ba3"/>
+              <text x="222" y="172" font-size="10.5" text-anchor="middle" fill="#3a7ba3" font-weight="600">372s</text>
+              <rect x="262" y="198" width="52" height="50" rx="4" fill="#8fb4cc"/>
+              <text x="288" y="192" font-size="10.5" text-anchor="middle" fill="#5b7185" font-weight="600">264s</text>
+
+              <rect x="470" y="108" width="52" height="140" rx="4" fill="#0b4a7a"/>
+              <text x="496" y="102" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">14207s</text>
+              <rect x="536" y="179" width="52" height="69" rx="4" fill="#3a7ba3"/>
+              <text x="562" y="173" font-size="10.5" text-anchor="middle" fill="#3a7ba3" font-weight="600">7018s</text>
+              <rect x="602" y="212" width="52" height="36" rx="4" fill="#8fb4cc"/>
+              <text x="628" y="206" font-size="10.5" text-anchor="middle" fill="#5b7185" font-weight="600">3694s</text>
+
+              <text x="222" y="272" font-size="11.5" text-anchor="middle" fill="#344054" font-weight="600">8B 稠密</text>
+              <text x="222" y="288" font-size="10.5" text-anchor="middle" fill="#7b8fa2">1.00× / 2.00× / 2.82×</text>
+              <text x="562" y="272" font-size="11.5" text-anchor="middle" fill="#344054" font-weight="600">30B-A3B 稀疏专家</text>
+              <text x="562" y="288" font-size="10.5" text-anchor="middle" fill="#7b8fa2">1.00× / 2.02× / 3.85×</text>
+
+              <rect x="700" y="60" width="340" height="188" rx="12" fill="#f8fafc" stroke="#e3e7ee"/>
+              <text x="718" y="86" font-size="12" fill="#0b4a7a" font-weight="650">瓶颈如何转移</text>
+              <line x1="718" y1="96" x2="1022" y2="96" stroke="#e3e7ee"/>
+
+              <circle cx="724" cy="119" r="3.5" fill="#0e7c86"/>
+              <text x="736" y="123" font-size="11.5" fill="#344054" font-weight="600">统计与求解</text>
+              <text x="736" y="139" font-size="10.5" fill="#7b8fa2">随条数与层数增长，可多卡摊薄</text>
+
+              <circle cx="724" cy="171" r="3.5" fill="#0b4a7a"/>
+              <text x="736" y="175" font-size="11.5" fill="#344054" font-weight="600">落盘</text>
+              <text x="736" y="191" font-size="10.5" fill="#7b8fa2">随参数量增长，不随卡数下降</text>
+
+              <circle cx="724" cy="223" r="3.5" fill="#b26a00"/>
+              <text x="736" y="227" font-size="11.5" fill="#344054" font-weight="600">饱和点</text>
+              <text x="736" y="243" font-size="10.5" fill="#7b8fa2">8B 在 4 卡降到 2.82×，30B 仍有 3.85×</text>
+            </svg>
+            </div>
+            <figcaption><b>落盘是加速比的地板</b>：它由参数量与写出带宽决定，加卡不会让它变短。模型越大，统计段占比越高，加速比越接近线性。</figcaption>
+          </figure>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>方法</th><th>8B 模型单卡耗时量级</th><th>成本来源</th></tr></thead>
+              <tbody>
+                <tr><td>仅权重量化（最小最大）</td><td>约 1 分钟</td><td>只读权重，无校准前向</td></tr>
+                <tr><td>权重 + 激活静态量化</td><td>约 20 分钟</td><td>需要跑校准前向收集激活统计</td></tr>
+                <tr><td>二阶补偿（如 GPTQ 类）</td><td>约 30 分钟</td><td>逐层求解，需保存 Hessian 近似</td></tr>
+                <tr><td>激活感知（如 AWQ 类）</td><td>约 30 分钟</td><td>逐层搜索缩放系数</td></tr>
+                <tr><td>可学习舍入</td><td>显著高于上两者</td><td>需要逐层反向传播</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="compare">
+            <div class="cmp purple">
+              <h4>显存：峰值在校准，不在求解</h4>
+              <p>激活统计与二阶矩阵同时驻留，是 OOM 的主要来源。降低校准批大小与分组块大小最为直接。</p>
+              <div class="cmp-foot">二阶统计可 offload 到主机内存；多模态先量化文本层，再单独处理视觉塔。</div>
+            </div>
+            <div class="cmp amber">
+              <h4>时间：先降搜索空间，再考虑加卡</h4>
+              <p>网格搜索的耗时随维度快速增长。将搜索维度从三项降到一项，通常比增加计算卡更有效。</p>
+              <div class="cmp-foot">加卡解决统计段，解决不了落盘段。</div>
+            </div>
+          </div>
+
+          <div class="callout key">
+            <span class="ci" data-icon="gauge"></span>
+            <div class="cb">
+              <b>调优顺序</b>
+              <p>先降峰值显存（批大小 / 分块）→ 再降搜索维度（候选集 / 参数个数）→ 最后加卡。反过来的顺序会让前两步的收益被硬件成本掩盖。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 04 -->
+        <section class="block" id="p4">
+          <h2><span class="num">04</span>失败模式对照</h2>
+          <p>
+            多数问题源于某一环节的前提条件被破坏，而非算法能力不足。先按<strong>现象归类</strong>缩小范围，再通过对照表定位原因。
+          </p>
+
+          <figure class="vz wide">
+            <div class="vz-head">
+              <span class="vz-tag">图 6</span>
+              <b>症状分诊：按首个应检查的位置分组</b>
+              <span class="vz-sub">定位到组后，再进入具体症状</span>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 1060 268" role="img" aria-label="失败模式分诊：按精度异常、加载与执行、资源与规模、口径与复现分组，每组给出首个应检查的位置">
+              <rect x="20" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <rect x="34" y="26" width="216" height="3" rx="1.5" fill="#b42318"/>
+              <text x="36" y="52" font-size="12" fill="#b42318" font-weight="650">精度异常 · 离群与分布</text>
+              <text x="36" y="68" font-size="10.5" fill="#98a2b3">离群值与分布</text>
+              <line x1="34" y1="78" x2="250" y2="78" stroke="#eef1f5"/>
+              <circle cx="40" cy="94" r="2.5" fill="#b42318"/>
+              <text x="52" y="98" font-size="11.5" fill="#344054">输出乱码或重复 token</text>
+              <circle cx="40" cy="118" r="2.5" fill="#d9a0a0"/>
+              <text x="52" y="122" font-size="11.5" fill="#344054">只有长尾任务精度下降</text>
+              <circle cx="40" cy="142" r="2.5" fill="#d9a0a0"/>
+              <text x="52" y="146" font-size="11.5" fill="#344054">长上下文质量骤降</text>
+              <circle cx="40" cy="166" r="2.5" fill="#d9a0a0"/>
+              <text x="52" y="170" font-size="11.5" fill="#344054">稀疏专家模型精度下降明显</text>
+              <circle cx="40" cy="190" r="2.5" fill="#d9a0a0"/>
+              <text x="52" y="194" font-size="11.5" fill="#344054">多模态模型整体退化</text>
+              <line x1="34" y1="204" x2="250" y2="204" stroke="#eef1f5"/>
+              <text x="36" y="220" font-size="10.5" fill="#b42318">首查：校准集是否覆盖该分布</text>
+
+              <rect x="276" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <rect x="290" y="26" width="216" height="3" rx="1.5" fill="#b26a00"/>
+              <text x="292" y="52" font-size="12" fill="#b26a00" font-weight="650">加载与执行 · 引擎与格式</text>
+              <text x="292" y="68" font-size="10.5" fill="#98a2b3">引擎与格式</text>
+              <line x1="290" y1="78" x2="506" y2="78" stroke="#eef1f5"/>
+              <circle cx="296" cy="94" r="2.5" fill="#b26a00"/>
+              <text x="308" y="98" font-size="11.5" fill="#344054">能加载但吞吐无变化</text>
+              <circle cx="296" cy="118" r="2.5" fill="#d9b06a"/>
+              <text x="308" y="122" font-size="11.5" fill="#344054">加载报参数名不匹配</text>
+              <circle cx="296" cy="142" r="2.5" fill="#d9b06a"/>
+              <text x="308" y="146" font-size="11.5" fill="#344054">剪枝后吞吐未提升</text>
+              <circle cx="296" cy="166" r="2.5" fill="#d9b06a"/>
+              <text x="308" y="170" font-size="11.5" fill="#344054">产物体积没有变小</text>
+              <line x1="290" y1="204" x2="506" y2="204" stroke="#eef1f5"/>
+              <text x="292" y="220" font-size="10.5" fill="#b26a00">首查：引擎算子与忽略清单</text>
+
+              <rect x="532" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <rect x="546" y="26" width="216" height="3" rx="1.5" fill="#6b4c9a"/>
+              <text x="548" y="52" font-size="12" fill="#6b4c9a" font-weight="650">资源与规模 · 显存与并行</text>
+              <text x="548" y="68" font-size="10.5" fill="#98a2b3">显存与并行</text>
+              <line x1="546" y1="78" x2="762" y2="78" stroke="#eef1f5"/>
+              <circle cx="552" cy="94" r="2.5" fill="#6b4c9a"/>
+              <text x="564" y="98" font-size="11.5" fill="#344054">校准阶段 OOM</text>
+              <circle cx="552" cy="118" r="2.5" fill="#a894c8"/>
+              <text x="564" y="122" font-size="11.5" fill="#344054">多卡结果与单卡不同</text>
+              <line x1="546" y1="204" x2="762" y2="204" stroke="#eef1f5"/>
+              <text x="548" y="220" font-size="10.5" fill="#6b4c9a">首查：批大小与统计分片</text>
+
+              <rect x="788" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <rect x="802" y="26" width="216" height="3" rx="1.5" fill="#0e7c86"/>
+              <text x="804" y="52" font-size="12" fill="#0e7c86" font-weight="650">口径与复现 · 评测链路</text>
+              <text x="804" y="68" font-size="10.5" fill="#98a2b3">评测链路</text>
+              <line x1="802" y1="78" x2="1018" y2="78" stroke="#eef1f5"/>
+              <circle cx="808" cy="94" r="2.5" fill="#0e7c86"/>
+              <text x="820" y="98" font-size="11.5" fill="#344054">离线正常、线上变差</text>
+              <circle cx="808" cy="118" r="2.5" fill="#7fb3ba"/>
+              <text x="820" y="122" font-size="11.5" fill="#344054">复现结果差异很大</text>
+              <line x1="802" y1="204" x2="1018" y2="204" stroke="#eef1f5"/>
+              <text x="804" y="220" font-size="10.5" fill="#0e7c86">首查：基线能否复现</text>
+
+              <text x="20" y="256" font-size="10.5" fill="#98a2b3">每组首项为最常见起点；同一症状可能落在多组，按「首查」顺序逐项排除。</text>
+            </svg>
+            </div>
+            <figcaption>先定位分组，再定位具体症状。<b>若跳过「基线可复现」与「产物被正确执行」两个前提，精度差异可能来自评测链路本身。</b></figcaption>
+          </figure>
+
+          <div class="callout tip">
+            <span class="ci" data-icon="check"></span>
+            <div class="cb">
+              <b>固定排查顺序</b>
+              <p>先确认基线可复现 → 再确认量化产物能加载、并被正确的算子路径执行 → 最后才比较精度。</p>
+            </div>
+          </div>
+
+          <details class="fold">
+            <summary>展开完整对照表 · 症状 → 原因 → 处理</summary>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>现象</th><th>最可能原因</th><th>处理方向</th></tr></thead>
+                <tbody>
+                  <tr><td>输出乱码或重复 token</td><td>静态激活量化把离群值裁掉</td><td>改平滑 / 旋转，或激活改 per-token 动态</td></tr>
+                  <tr><td>只有长尾任务精度下降</td><td>校准集不覆盖该分布</td><td>用领域样本重新校准，而非调算法参数</td></tr>
+                  <tr><td>离线正常、线上变差</td><td>校准与推理的模板、长度不一致</td><td>对齐对话模板与最大长度</td></tr>
+                  <tr><td>能加载但吞吐无变化</td><td>推理端反量化后走浮点算子</td><td>换用支持该格式的引擎与算子路径</td></tr>
+                  <tr><td>加载报参数名不匹配</td><td>目标名与保存名不一致，或融合层未解包</td><td>核对忽略清单与融合配置</td></tr>
+                  <tr><td>校准阶段 OOM</td><td>二阶统计或激活缓存过大</td><td>降批、降块大小、offload、多卡分片</td></tr>
+                  <tr><td>多卡结果与单卡不同</td><td>统计量汇总顺序或随机种子不同</td><td>固定种子与汇总方式</td></tr>
+                  <tr><td>长上下文质量骤降</td><td>缓存量化的缩放因子被填充污染</td><td>用无填充的真实长度样本校准</td></tr>
+                  <tr><td>多模态模型整体退化</td><td>视觉塔被一并量化</td><td>把视觉模块加入忽略清单</td></tr>
+                  <tr><td>稀疏专家模型精度下降明显</td><td>路由器与专家激活分布差异大</td><td>不量化路由器，按专家分别统计</td></tr>
+                  <tr><td>剪枝后吞吐未提升</td><td>硬件不支持该结构化稀疏形态</td><td>确认引擎的稀疏算子与对齐要求</td></tr>
+                  <tr><td>产物体积没有变小</td><td>忽略层过多，或仍以浮点保存</td><td>检查忽略清单与实际存储类型</td></tr>
+                  <tr><td>复现结果差异很大</td><td>评测采样参数或依赖版本不同</td><td>固定评测配置与依赖版本后再比较</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <!-- 05 -->
+        <section class="block" id="p5">
+          <h2><span class="num">05</span>评测口径与收益边界</h2>
+          <p>
+            同一份量化产物，更换评测指标后，结论可能从「无损」变为「不可用」。<strong>口径决定结论</strong>，应先统一口径，再讨论精度。
+          </p>
+
+          <div class="compare three">
+            <div class="cmp red">
+              <h4>口径 A · 只看困惑度</h4>
+              <p>结论：<strong>「几乎无损」</strong></p>
+              <div class="cmp-foot">困惑度几乎不变，任务准确率可能已明显下降。</div>
+            </div>
+            <div class="cmp amber">
+              <h4>口径 B · 生成长度偏小</h4>
+              <p>结论：<strong>「推理变差」</strong></p>
+              <div class="cmp-foot">答案被截断扣分，与量化本身无关。</div>
+            </div>
+            <div class="cmp purple">
+              <h4>口径 C · 基线被隐式量化</h4>
+              <p>结论：<strong>「差距被夸大」</strong></p>
+              <div class="cmp-foot">基线检查点自带缓存量化，推理端自动启用。</div>
+            </div>
+          </div>
+
+          <div class="callout key">
+            <span class="ci" data-icon="scale"></span>
+            <div class="cb">
+              <b>可比性优先于数值大小</b>
+              <p>同一产物在不同口径下可能得到相反结论，差异主要来自评测口径。任何精度数字只有在<strong>同一提示模板、同一生成长度、同一基线精度</strong>下才可比较。</p>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>坑位</th><th>表现</th><th>处理</th></tr></thead>
+              <tbody>
+                <tr><td>以困惑度代替任务精度</td><td>困惑度几乎不变，任务准确率明显下降</td><td>至少补一组目标任务指标</td></tr>
+                <tr><td>生成长度上限过小</td><td>推理类任务被截断，扣分并非因为算错</td><td>按任务调整生成长度，与浮点基线一致</td></tr>
+                <tr><td>基线被隐式量化</td><td>检查点声明了缓存量化，推理端自动启用</td><td>比较前显式指定基线精度</td></tr>
+                <tr><td>只用单数据集</td><td>某数据集未出现精度下降，掩盖了整体退化</td><td>覆盖知识、推理、长文本等类别</td></tr>
+                <tr><td>通用推理库测性能</td><td>只做反量化，精度对但没有加速</td><td>性能结论必须在目标引擎上测</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="sub-bar">
+            <span class="ic" data-icon="trend"></span>
+            收益边界<em>显存与吞吐不是同一件事</em>
+          </div>
+
+          <figure class="vz wide">
+            <div class="vz-head">
+              <span class="vz-tag">图 7</span>
+              <b>显存收益 × 吞吐收益的四象限</b>
+              <span class="vz-sub">定性示意</span>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 1060 372" role="img" aria-label="收益四象限：横轴为吞吐收益、纵轴为显存收益。W4A16 落在省显存不提速区，W8A8 落在双收益区偏吞吐，NVFP4 位于右上双高区，MXFP4 免校准落在显存区偏右，25% 结构化稀疏落在提速为主的下方区域">
+              <defs>
+                <marker id="p5ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0,0 L10,5 L0,10 z" fill="#c3ccd8"/>
+                </marker>
+              </defs>
+
+              <rect x="120" y="50" width="880" height="270" rx="10" fill="#fcfdff" stroke="#eef1f5"/>
+              <line x1="560" y1="50" x2="560" y2="320" stroke="#e3e7ee" stroke-dasharray="5 5"/>
+              <line x1="120" y1="185" x2="1000" y2="185" stroke="#e3e7ee" stroke-dasharray="5 5"/>
+
+              <line x1="120" y1="320" x2="1010" y2="320" stroke="#c3ccd8" marker-end="url(#p5ax)"/>
+              <line x1="120" y1="320" x2="120" y2="42" stroke="#c3ccd8" marker-end="url(#p5ax)"/>
+
+              <text x="560" y="358" font-size="11.5" text-anchor="middle" fill="#5b7185">吞吐收益 →</text>
+              <text x="66" y="185" font-size="11.5" text-anchor="middle" fill="#5b7185" transform="rotate(-90 66 185)">显存收益 →</text>
+
+              <text x="150" y="74" font-size="11" fill="#b0bac6">省显存 · 不提速</text>
+              <text x="575" y="74" font-size="11" fill="#b0bac6">双收益</text>
+              <text x="150" y="308" font-size="11" fill="#b0bac6">收益有限</text>
+              <text x="990" y="308" font-size="11" text-anchor="end" fill="#b0bac6">提速为主 · 省显存有限</text>
+
+              <circle cx="320" cy="112" r="46" fill="#e8f1f8" stroke="#b8d0e2"/>
+              <text x="320" y="106" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="650">W4A16</text>
+              <text x="320" y="123" font-size="10.5" text-anchor="middle" fill="#5b7185">3.7× 压缩</text>
+              <text x="320" y="138" font-size="10.5" text-anchor="middle" fill="#7b8fa2">不提吞吐</text>
+
+              <circle cx="735" cy="212" r="44" fill="#e6f3f4" stroke="#b6d8db"/>
+              <text x="735" y="206" font-size="12" text-anchor="middle" fill="#0e7c86" font-weight="650">W8A8</text>
+              <text x="735" y="223" font-size="10.5" text-anchor="middle" fill="#5b7185">约 2× 吞吐</text>
+              <text x="735" y="238" font-size="10.5" text-anchor="middle" fill="#7b8fa2">约 2× 压缩</text>
+
+              <circle cx="872" cy="106" r="42" fill="#f0ecf8" stroke="#cfc2e8"/>
+              <text x="872" y="100" font-size="12" text-anchor="middle" fill="#6b4c9a" font-weight="650">NVFP4</text>
+              <text x="872" y="117" font-size="10.5" text-anchor="middle" fill="#5b7185">4× 压缩</text>
+              <text x="872" y="132" font-size="10.5" text-anchor="middle" fill="#7b8fa2">4× 吞吐</text>
+
+              <circle cx="642" cy="118" r="38" fill="#eef7f1" stroke="#c6e2d2"/>
+              <text x="642" y="112" font-size="12" text-anchor="middle" fill="#1d7a4c" font-weight="650">MXFP4</text>
+              <text x="642" y="129" font-size="10.5" text-anchor="middle" fill="#5b7185">免校准</text>
+              <text x="642" y="143" font-size="10.5" text-anchor="middle" fill="#7b8fa2">压缩接近 4×</text>
+
+              <ellipse cx="620" cy="282" rx="54" ry="40" fill="#fdf4e6" stroke="#f0dcbc"/>
+              <text x="620" y="276" font-size="11.5" text-anchor="middle" fill="#b26a00" font-weight="650">稀疏 25%</text>
+              <text x="620" y="293" font-size="10.5" text-anchor="middle" fill="#7b8fa2">20–22% / 23%</text>
+            </svg>
+            </div>
+            <figcaption><b>仅权重量化主要省显存，权重与激活同时降低才动算力</b>：4bit 权重提高了可加载的批与上下文，但吞吐收益要看引擎是否真用低精度矩阵运算。</figcaption>
+          </figure>
+
+          <div class="stat-row">
+            <div class="stat accent"><b>3.7×</b><span>W4A16 的权重压缩上限</span></div>
+            <div class="stat green"><b>2×</b><span>W8A8 的矩阵乘吞吐上限</span></div>
+            <div class="stat amber"><b>23%</b><span>25% 结构化稀疏的权重减少</span></div>
+            <div class="stat"><b>20–22%</b><span>同档稀疏的吞吐提升</span></div>
+          </div>
+
+          <div class="callout note">
+            <span class="ci" data-icon="info"></span>
+            <div class="cb">
+              <b>稀疏的额外约束</b>
+              <p>稀疏率必须落在硬件与内核支持的档位上。公开实践中，25% 结构化稀疏可恢复 98–100% 的原始精度，吞吐提升约 20–22%、权重减少约 23%；
+              但这是在该稀疏形态被支持的平台上测得的，<strong>超出档位的稀疏率通常只减少体积，不带来加速</strong>。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="block">
+          <h2><span class="num">06</span>延伸阅读</h2>
+          <div class="grid cols-3">
+            <a class="card" href="methods.html">
+              <div class="card-ico-row"><span class="ic sm teal" data-icon="sliders"></span><span class="kicker">Methods</span></div>
+              <h3>方法与机制</h3>
+              <p class="small muted mb0">选型依据与误差补偿原理。</p>
+              <span class="more">查看方法 →</span>
+            </a>
+            <a class="card" href="algorithms.html">
+              <div class="card-ico-row"><span class="ic sm" data-icon="list"></span><span class="kicker">Algorithms</span></div>
+              <h3>算法条目</h3>
+              <p class="small muted mb0">原理、代价与硬件约束。</p>
+              <span class="more">检索算法 →</span>
+            </a>
+            <a class="card" href="benchmarks.html">
+              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">Evidence</span></div>
+              <h3>实测数据</h3>
+              <p class="small muted mb0">精度、压缩率与耗时。</p>
+              <span class="more">查看数据 →</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="methods.html#md3">观察器与粒度</a>
+        <a href="pipeline.html#s7">环节 07 精度校验</a>
+        <a href="benchmarks.html#b-tune">W8A8 调优案例</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/site.js?v=8"></script>
+</body>
+</html>
+
