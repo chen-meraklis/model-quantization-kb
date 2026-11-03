@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>实测数据 · 大模型量化知识库</title>
 <meta name="description" content="公开的量化实测数据：Qwen3-32B AIME25 调优阶梯、GPQA 与 OCRBench 精度变化、Qwen3.6-27B 压缩率与耗时。">
-<link rel="stylesheet" href="assets/site.css?v=17">
+<link rel="stylesheet" href="assets/site.css?v=21">
 </head>
 <body data-page="benchmarks" data-crumb="实测数据">
 
@@ -119,7 +119,7 @@
 
     <section class="block" id="b-others">
       <h2><span class="num">02</span>其他模型的精度变化</h2>
-      <p class="small muted" id="algo-b-deepseek-v4">DeepSeek-V4-Flash 与 <a id="algo-b-kimi-k3" href="algorithms.html#algo-b-kimi-k3">Kimi-K3</a> 的任务分数在下图。条目字段在 <a href="algorithms.html#algo-b-deepseek-v4">条目索引</a>，这里不重复展开。</p>
+      <p class="small muted" id="algo-b-deepseek-v4">DeepSeek-V4-Flash 与 <a id="algo-b-kimi-k3" href="algorithms.html#algo-b-kimi-k3">Kimi-K3</a> 的任务分数在下图。</p>
       <figure class="vz wide" style="margin:0">
         <div class="vz-head">
           <span class="vz-tag">图 2</span>
@@ -367,11 +367,10 @@
 
     <section class="block" id="b-cases">
       <h2><span class="num">07</span>案例跳转</h2>
-      <p id="algo-b-step37">Step-3.7-Flash 的公开记录只确认完成了 W8A8 MXFP8 适配，没有单独的精度阶梯。上面各节是数字的主叙述，条目字段在 <a href="algorithms.html#algo-b-step37">条目索引</a>。</p>
+      <p id="algo-b-step37">Step-3.7-Flash 的公开记录只确认完成了 W8A8 MXFP8 适配，没有单独的精度阶梯。</p>
       <div class="algo-list" id="caseCards">
         <!-- 静态目录：site.js 在数据就绪后整段替换。锚点在上方叙述，这里只跳转。 -->
         <div class="card">
-          <p class="small muted">脚本未执行时，从这里跳到对应叙述，不另开一份案例列表。</p>
           <ul class="small mb0">
             <li><a href="#algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b></a><span class="muted"> · Qwen3.6-27B W8A8</span></li>
             <li><a href="#algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b></a><span class="muted"> · Qwen3-32B W8A8</span></li>

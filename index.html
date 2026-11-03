@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大模型量化知识库 · 首页</title>
 <meta name="description" content="首页讲两件事：把数值映射到更低精度，以及原始值与还原值的误差；并用一张横条分开权重、激活与 KV 的显存。">
-<link rel="stylesheet" href="assets/site.css?v=20">
+<link rel="stylesheet" href="assets/site.css?v=21">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<link rel="stylesheet" href="assets/wf/quant-hero.css?v=4">
+<link rel="stylesheet" href="assets/wf/quant-hero.css?v=5">
 </head>
 <body data-page="home">
 
@@ -81,7 +81,7 @@
           <span class="lab">空心 = bf16 原值 · 实心 = 低精度值 · 红段 = 误差</span>
         </div>
 
-        <p class="qh-scope">整型分支演示对称 minmax：把张量的 <b>[min, max]</b> 线性映射到新精度的可表示区间（本图 min = −max），所以只剩 ±(2<sup>b−1</sup>−1) 个整数格。它只是定标策略之一：分位裁剪、KL 校准、MSE 最优 scale、AWQ / GPTQ 搜索都不按原始 min/max 切。非整型分支不走 minmax，而是块共享 scale + E2M1 浮点档位。</p>
+        <p class="qh-scope">整型按对称 minmax 把区间映射到整数格。非整型用块共享 scale 和 E2M1 浮点档。</p>
       </figure>
     </div>
   </section>
@@ -89,21 +89,15 @@
   <div class="wrap">
     <section class="block" id="memory" style="margin-top:44px">
       <h2><span class="num">01</span>量化带来的显存收益</h2>
-      <p class="section-lead">权重、激活、KV 分成三段。权重是固定存储；激活是计算当下的一份隐状态，量化它不会缩小权重；KV 随序列和 batch 变长。</p>
+      <p class="section-lead">权重是固定存储，激活是计算时的存储，KV 随序列变长。滑块只改变对应的那一段。</p>
 
       <figure class="vz wide mem-fig" data-mem>
         <div class="vz-head">
           <b>同一组设置下的显存构成</b>
-          <span class="vz-sub" data-mem-sub>32B 级 · 64 层 · 8 KV 头 · 隐层 5120 · 权重 INT8 · 激活 INT8 · KV FP16 · batch 1 · 32K</span>
+          <span class="vz-sub" data-mem-sub>32B 级 · 64 层 · 8 KV 头 · 32K · batch 1</span>
         </div>
         <div class="vz-body">
           <div class="mem-chart" data-mem-chart></div>
-          <ul class="mem-legend">
-            <li><i class="is-w"></i>权重 · 固定存储</li>
-            <li><i class="is-a"></i>激活 · 计算时的一份隐状态</li>
-            <li><i class="is-k"></i>KV · 随序列增长</li>
-            <li><i class="is-cap"></i>单卡 48 GB（刻度盖住它时画出）</li>
-          </ul>
         </div>
         <div class="mem-live" data-mem-live>
           <div><span>权重</span><b data-l="w">32 GB</b></div>
@@ -145,16 +139,6 @@
             <input id="memB" type="range" min="1" max="8" step="1" value="1" data-mem-batch>
           </div>
         </div>
-        <div class="mem-formula" data-mem-formula>
-          权重 = FP16 体积 × (bytes ÷ 2) = <b>64</b> × (1 ÷ 2) = <b>32 GB</b>。激活位宽不进入这一式。<br>
-          激活 ≈ B × S × hidden × bytes = <b>1</b> × <b>32K</b> × <b>5120</b> × <b>1 B</b> = <b>0.168 GB</b>（一份隐状态，不乘层数）<br>
-          KV ≈ 2 × L × H<sub>kv</sub> × d<sub>head</sub> × S × B × bytes = 2 × <b>64</b> × <b>8</b> × <b>128</b> × <b>32K</b> × <b>1</b> × <b>2 B</b> = <b>8.59 GB</b>
-        </div>
-        <figcaption>
-          深色是权重，琥珀是激活，青色是 KV。改激活位宽只改变琥珀段，权重的 GB 不动。
-          激活按<b>一份当前序列的隐状态</b>估算（B × S × hidden × bytes），隐层宽度是该形状的代表值（7B 级 3584、32B 级 5120、70B 级 8192），不乘层数，也不是注意力分数矩阵；不含 scale 和框架开销。
-          KV 与注意力算力是两类量化，差别见 <a href="concepts.html#c8">核心概念</a>。
-        </figcaption>
       </figure>
     </section>
 
@@ -202,7 +186,7 @@
 
 <script src="assets/data.js?v=5"></script>
 <script src="assets/wf/quant-hero.js?v=5"></script>
-<script src="assets/memviz.js?v=2"></script>
+<script src="assets/memviz.js?v=3"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

@@ -8,7 +8,6 @@
   if (!root) return;
 
   var host = root.querySelector('[data-mem-chart]');
-  var formula = root.querySelector('[data-mem-formula]');
   var sub = root.querySelector('[data-mem-sub]');
   var sInput = root.querySelector('[data-mem-s]');
   var sOut = root.querySelector('[data-mem-s-out]');
@@ -17,9 +16,9 @@
   if (!host) return;
 
   var MODELS = {
-    qwen7b: { label: '7B 级', L: 28, H: 4, d: 128, hidden: 3584, weights: 14, note: '28 层 · 4 KV 头 · 隐层 3584' },
-    qwen32b: { label: '32B 级', L: 64, H: 8, d: 128, hidden: 5120, weights: 64, note: '64 层 · 8 KV 头 · 隐层 5120' },
-    llama70b: { label: '70B 级', L: 80, H: 8, d: 128, hidden: 8192, weights: 140, note: '80 层 · 8 KV 头 · 隐层 8192' }
+    qwen7b: { label: '7B 级', L: 28, H: 4, d: 128, hidden: 3584, weights: 14, note: '28 层 · 4 KV 头' },
+    qwen32b: { label: '32B 级', L: 64, H: 8, d: 128, hidden: 5120, weights: 64, note: '64 层 · 8 KV 头' },
+    llama70b: { label: '70B 级', L: 80, H: 8, d: 128, hidden: 8192, weights: 140, note: '80 层 · 8 KV 头' }
   };
   var BIT_BYTES = [2, 1, 0.5];
   var BIT_NAME = { 2: 'FP16', 1: 'INT8', 0.5: 'INT4' };
@@ -74,7 +73,7 @@
     var rowH = 70;
     var n = 2;
     var W = 1060;
-    var H = top + n * rowH + 6;
+    var H = top + n * rowH + 28;
 
     host.innerHTML = '';
     var svg = svgEl('svg', {
@@ -159,7 +158,7 @@
       }
       svg.appendChild(total);
 
-      var note = svgEl('text', { x: X0, y: barY + barH + 16, 'font-size': 10.5 });
+      var note = svgEl('text', { x: X0, y: barY + barH + 16, 'font-size': 12.5 });
       parts.forEach(function (p, idx) {
         var fill = p.key === 'w' ? '#0b4a7a' : p.key === 'a' ? '#8a5a10' : '#0e6c74';
         note.appendChild(svgEl('tspan', { fill: fill, dx: idx === 0 ? 0 : 12 }, p.name + ' ' + gbText(p.gb)));
@@ -181,24 +180,30 @@
         y: 30,
         'text-anchor': lineX > X1 - 110 ? 'end' : 'start',
         'font-size': 10.5, fill: '#b42318'
-      }, '单卡 48 GB'));
+      }, '48 GB'));
     }
 
+    var legY = top + n * rowH + 6;
+    [
+      { x: X0, fill: '#0b4a7a', label: '权重' },
+      { x: X0 + 88, fill: '#e0a24a', label: '激活' },
+      { x: X0 + 176, fill: '#9fd2d6', label: 'KV' }
+    ].forEach(function (it) {
+      svg.appendChild(svgEl('rect', { x: it.x, y: legY, width: 14, height: 14, rx: 3, fill: it.fill }));
+      svg.appendChild(svgEl('text', {
+        x: it.x + 20, y: legY + 12, 'font-size': 13, fill: '#344054'
+      }, it.label));
+    });
+    svg.appendChild(svgEl('line', {
+      x1: X0 + 248, x2: X0 + 268, y1: legY + 7, y2: legY + 7,
+      stroke: '#b42318', 'stroke-width': 1.4, 'stroke-dasharray': '4 3'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: X0 + 274, y: legY + 12, 'font-size': 13, fill: '#344054'
+    }, '48 GB'));
+
     if (sub) {
-      sub.textContent = m.label + ' · ' + m.note + ' · 权重 ' + bitName(state.w) +
-        ' · 激活 ' + bitName(state.a) + ' · KV ' + bitName(state.kv) +
-        ' · batch ' + state.batch + ' · ' + fmtS(state.S);
-    }
-    if (formula) {
-      formula.innerHTML =
-        '权重 = FP16 体积 × (bytes ÷ 2) = <b>' + m.weights + '</b> × (' + state.w + ' ÷ 2) = <b>' +
-        gbText(cur.w) + ' GB</b>。激活位宽不进入这一式。<br>' +
-        '激活 ≈ B × S × hidden × bytes = <b>' + state.batch + '</b> × <b>' + fmtS(state.S) +
-        '</b> × <b>' + m.hidden + '</b> × <b>' + state.a + ' B</b> = <b>' + gbText(cur.a) +
-        ' GB</b>（一份隐状态，不乘层数）<br>' +
-        'KV ≈ 2 × L × H<sub>kv</sub> × d<sub>head</sub> × S × B × bytes = 2 × <b>' + m.L +
-        '</b> × <b>' + m.H + '</b> × <b>' + m.d + '</b> × <b>' + fmtS(state.S) +
-        '</b> × <b>' + state.batch + '</b> × <b>' + state.kv + ' B</b> = <b>' + gbText(cur.k) + ' GB</b>';
+      sub.textContent = m.label + ' · ' + m.note + ' · ' + fmtS(state.S) + ' · batch ' + state.batch;
     }
     var live = root.querySelector('[data-mem-live]');
     if (live) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>运行链路 · 大模型量化知识库</title>
 <meta name="description" content="大模型一次完整推理的全链路拆解：从分词、Embedding、注意力、MLP 到 logits 与采样，逐节点标注量化发生位置、作用组件与速度/显存/精度影响。">
-<link rel="stylesheet" href="assets/site.css?v=17">
+<link rel="stylesheet" href="assets/site.css?v=21">
 </head>
 <body data-page="runtime" data-crumb="运行链路">
 
@@ -346,7 +346,7 @@
               <div class="rt-body">
                 <div class="rt-row dim-pos"><b>发生位置</b><p>RoPE 在打分之前作用于 Q/K；随后 K/V 追加写入缓存，供当前与后续所有 token 复用。</p></div>
                 <div class="rt-row dim-comp"><b>作用组件</b><p>位置编码通常保持高精度；量化落在 <strong>KV Cache 张量</strong>上，粒度多为 per-channel 或 per-head。</p></div>
-                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：解码阶段带宽受限，缓存变小直接提速；显存：缓存是长上下文的主要开销，口径见核心概念；精度：误差随序列长度累积，长上下文最明显。</p></div>
+                <div class="rt-row dim-eff"><b>实际效果</b><p>速度：解码阶段带宽受限，缓存变小直接提速；显存：缓存是长上下文的主要开销；精度：误差随序列长度累积。</p></div>
               </div>
             </article>
 
@@ -617,7 +617,7 @@
           </details>
           <details class="faq">
             <summary>KV Cache 量化在长上下文中的收益来源</summary>
-            <p>缓存随上下文和并发增长，是长上下文的主要显存，也是解码阶段的主要读取。位宽口径和公式见 <a href="index.html#memory">首页</a>。</p>
+            <p>缓存随上下文和并发增长，是长上下文的主要显存，也是解码阶段的主要读取。</p>
           </details>
           <details class="faq">
             <summary>lm_head 通常被排除量化的原因</summary>
@@ -792,7 +792,7 @@
       '<text x="678" y="352" font-size="10.5" fill="#5b7185">往往超过权重本身</text>' +
       '<rect x="678" y="372" width="264" height="28" rx="7" fill="#fff" stroke="#eddcc1"/>' +
       '<text x="690" y="391" font-size="10.5" fill="#b26a00">量化：INT8 / FP8 · per-channel 或 per-head</text>' +
-      '<text x="678" y="424" font-size="10.5" fill="#5b7185">显存口径见首页</text>' +
+      '<text x="678" y="424" font-size="10.5" fill="#5b7185">随序列变长</text>' +
       '<text x="678" y="442" font-size="10.5" fill="#5b7185">带宽：解码阶段主要读取对象</text>' +
       '<text x="678" y="460" font-size="10.5" fill="#5b7185">精度：误差随上下文累积</text>' +
       '<text x="678" y="492" font-size="10.5" fill="#98a2b3">注意：缓存只存 K/V，不存 Q</text>' +
@@ -937,7 +937,7 @@
         '<div><b>量化类型</b><p>KV Cache INT8 / FP8，per-channel 或 per-head</p></div>' +
         '<div><b>作用张量</b><p>K 缓存与 V 缓存（[层, 头, 位置, 维]）</p></div>' +
         '<div><b>速度</b><p>解码阶段读取量下降，长上下文吞吐上升</p></div>' +
-        '<div><b>显存</b><p>口径见概念页，是长上下文的主要收益来源</p></div>' +
+        '<div><b>显存</b><p>长上下文的主要占用</p></div>' +
         '<div><b>精度</b><p>误差沿上下文累积，序列越长越明显</p></div>' +
         '<div><b>边界</b><p>与注意力激活量化择一，避免两条误差路径叠加</p></div>' +
         '</div>';

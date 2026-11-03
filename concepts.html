@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
-<link rel="stylesheet" href="assets/site.css?v=19">
-<link rel="stylesheet" href="assets/concepts.css?v=4">
+<link rel="stylesheet" href="assets/site.css?v=21">
+<link rel="stylesheet" href="assets/concepts.css?v=5">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -198,8 +198,7 @@
             <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
 
             <figcaption>
-              图 2 · <b>同样的位宽，位分配决定可表示范围与精度</b>；INT8 是均匀格点，FP8 的格点按指数分布，
-              MXFP / NVFP4 再加一层共享块尺度。下方对比条固定同一个原始值，便于直接比较误差。
+              图 2 · <b>同样的位宽，位分配决定可表示范围</b>。INT8 是均匀格点，FP8 按指数分布，MXFP / NVFP4 再加一层共享块尺度。
             </figcaption>
           </figure>
 
@@ -271,8 +270,7 @@
               <div><span>归零元素</span><b data-l="zero">—</b></div>
             </div>
             <figcaption>
-              图 3 · 四张图共用同一批数，但各看各的。原始值不随粒度变化；量化值和还原值在 INT4、per-tensor 下大多变成 0，因为青框里的离群值撑大了整张张量的 scale。
-              误差图是原始值减还原值，标尺固定为 per-tensor 的最大误差，粒度变细时这张图变浅。per-head 不在这张 8×8 里，见下表。
+              图 3 · 四张图各看一个量。原始值不随粒度变化；per-tensor 时离群值撑大 scale，多数量化成 0。
             </figcaption>
           </figure>
 
