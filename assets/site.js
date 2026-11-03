@@ -305,30 +305,108 @@
     });
   }
 
-  /* ---------------- 统计 ---------------- */
+  /* ---------------- 统计 ----------------
+     页面上的条目 / 模式 / 术语 / 类别计数只从这里推导。
+     量化与分析方案 = 量化算法 + 离群值抑制 + 敏感层分析 + 注意力头分析（原先写死的 35）。
+     模式族按条目 id / 名称划分，与模式页 2.1–2.4 的表一致，不再另写一套 14+1+7。 */
+  var SCHEME_CATS = ['量化算法', '离群值抑制', '敏感层分析', '注意力头分析'];
+
+  function modeFamily(r) {
+    if (/^m-fa/.test(r.id)) return 'fa';
+    if (r.id === 'm-c8') return 'kv';
+    if (/稀疏|SVD/i.test((r.name || '') + ' ' + (r.en || ''))) return 'sparse';
+    return 'linear';
+  }
+
+  function termCensus() {
+    var byGroup = {};
+    (window.TERMS || []).forEach(function (t) {
+      if (!t || !t.g) return;
+      byGroup[t.g] = (byGroup[t.g] || 0) + 1;
+    });
+    return byGroup;
+  }
+
   function counts() {
     var RAW = window.RAW || [];
-    var algoCats = ['量化算法', '离群值抑制', '敏感层分析', '注意力头分析'];
+    var byCat = {};
+    var families = { linear: 0, sparse: 0, kv: 0, fa: 0 };
+    RAW.forEach(function (r) {
+      if (r.cat) byCat[r.cat] = (byCat[r.cat] || 0) + 1;
+      if (r.cat === '量化模式') families[modeFamily(r)]++;
+    });
+    var byGroup = termCensus();
+    var termN = 0;
+    Object.keys(byGroup).forEach(function (g) { termN += byGroup[g]; });
+    var schemes = RAW.filter(function (r) { return SCHEME_CATS.indexOf(r.cat) >= 0; }).length;
     return {
-      algos: RAW.filter(function (r) { return algoCats.indexOf(r.cat) >= 0; }).length,
-      steps: (window.STEPS || []).length,
       entries: RAW.length,
-      modes: RAW.filter(function (r) { return r.cat === '量化模式'; }).length
+      categories: Object.keys(byCat).length,
+      schemes: schemes,
+      algos: schemes,
+      modes: families.linear + families.sparse + families.kv + families.fa,
+      modeLinear: families.linear,
+      modeSparse: families.sparse,
+      modeKv: families.kv,
+      modeFa: families.fa,
+      steps: (window.STEPS || []).length,
+      terms: termN,
+      termGroups: Object.keys(byGroup).length,
+      byCat: byCat,
+      byGroup: byGroup
     };
   }
+
+  function countValue(c, key) {
+    if (key.indexOf('cat:') === 0) return c.byCat[key.slice(4)];
+    if (key.indexOf('term:') === 0) return c.byGroup[key.slice(5)];
+    return c[key];
+  }
+
+  function fillCatSelect() {
+    var sel = el('fCat');
+    if (!sel || !window.RAW) return;
+    var present = {};
+    window.RAW.forEach(function (r) { if (r.cat) present[r.cat] = true; });
+    var cats = CAT_ORDER.filter(function (cat) { return present[cat]; });
+    Object.keys(present).forEach(function (cat) {
+      if (cats.indexOf(cat) < 0) cats.push(cat);
+    });
+    var cur = sel.value || 'all';
+    var html = '<option value="all">全部类别 · ' + window.RAW.length + '</option>';
+    cats.forEach(function (cat) {
+      var n = window.RAW.filter(function (r) { return r.cat === cat; }).length;
+      html += '<option value="' + esc(cat) + '">' + esc(cat) + ' · ' + n + '</option>';
+    });
+    sel.innerHTML = html;
+    if (sel.querySelector('option[value="' + cur.replace(/"/g, '') + '"]')) sel.value = cur;
+  }
+
   function fillStats() {
     var c = counts();
     $$('[data-count]').forEach(function (n) {
-      var k = n.getAttribute('data-count');
-      if (c[k] != null) n.textContent = c[k];
+      var v = countValue(c, n.getAttribute('data-count') || '');
+      if (v != null) n.textContent = String(v);
     });
     var catHost = el('catCounts');
     if (catHost) {
-      catHost.innerHTML = CAT_ORDER.map(function (cat) {
-        var n = (window.RAW || []).filter(function (r) { return r.cat === cat; }).length;
-        return '<span class="badge ghost">' + esc(cat) + ' · ' + n + '</span>';
+      var cats = CAT_ORDER.filter(function (cat) { return c.byCat[cat]; });
+      Object.keys(c.byCat).forEach(function (cat) {
+        if (cats.indexOf(cat) < 0) cats.push(cat);
+      });
+      catHost.innerHTML = cats.map(function (cat) {
+        return '<span class="badge ghost">' + esc(cat) + ' · ' + c.byCat[cat] + '</span>';
       }).join('');
     }
+    fillCatSelect();
+  }
+
+  function pageBlurb(p) {
+    var c = counts();
+    if (p.k === 'algorithms') return c.entries + ' 条结构化条目，' + c.categories + ' 个类别';
+    if (p.k === 'modes') return c.modes + ' 条量化模式的配置、收益与约束';
+    if (p.k === 'glossary') return c.terms + ' 条术语，' + c.termGroups + ' 组';
+    return p.d;
   }
 
   /* ---------------- 代码块 ---------------- */
@@ -559,7 +637,8 @@
     applyHighlight();
   }
 
-  /* ---------------- 模式卡片 ---------------- */
+  /* ---------------- 模式卡片 ----------------
+     只渲染 RAW 里 cat 为「量化模式」的条目。不再在这里追加内联模式。 */
   function renderModes() {
     var host = el('modeCards');
     if (!host || !window.RAW) return;
@@ -602,7 +681,12 @@
         it.classList.toggle('hidden', !hit);
         if (hit) shown++;
       });
-      if (cnt) cnt.textContent = shown;
+      if (cnt) {
+        var total = counts().terms || items.length;
+        cnt.innerHTML = q
+          ? ('匹配 <b>' + shown + '</b> / ' + total + ' 条')
+          : ('<b>' + total + '</b> 条');
+      }
     }
 
     input.addEventListener('input', apply);
@@ -728,9 +812,10 @@
     if (SEARCH.index) return SEARCH.index;
     var idx = [];
     PAGES.forEach(function (p) {
+      var blurb = pageBlurb(p);
       idx.push({
-        g: '页面', t: p.label, s: p.d, href: p.href,
-        k: (p.label + ' ' + p.d).toLowerCase()
+        g: '页面', t: p.label, s: blurb, href: p.href,
+        k: (p.label + ' ' + p.d + ' ' + blurb).toLowerCase()
       });
     });
     idx.push({

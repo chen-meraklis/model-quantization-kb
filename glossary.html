@@ -19,7 +19,11 @@
       <h1>术语表</h1>
       <p class="lead">
         量化争议多来自同名不同义：<strong>“动态”</strong>指参数获取方式，<strong>“per-token”</strong>指统计粒度。
-      </p></div>
+      </p>
+      <div class="page-facts" aria-label="术语规模">
+        <div class="pf"><b data-count="terms">48</b><span>术语，与检索区词条一致</span></div>
+        <div class="pf"><b data-count="termGroups">5</b><span>分组：数值、粒度、模式、算法、工程</span></div>
+      </div></div>
 
     <section class="block">
       <h2><span class="num">01</span>术语在知识体系中的位置</h2>
@@ -99,12 +103,12 @@
         <div class="field search">
           <input id="termQ" type="search" placeholder="检索术语，如 per-token、SmoothQuant、MXFP8、W8A8、校准集" aria-label="检索术语">
         </div>
-        <div class="count">匹配结果</div>
+        <div class="count" id="termCount"><b data-count="terms">48</b> 条</div>
       </div>
 
       <div id="termList">
 
-        <div class="group-head"><span class="dot" style="background:#0b4a7a"></span><b>数值表示</b></div>
+        <div class="group-head"><span class="dot" style="background:#0b4a7a"></span><b>数值表示</b><span class="muted small"><span data-count="term:数值表示">11</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>INT8</b><span class="en">8-bit Integer</span>
@@ -269,7 +273,7 @@
           <figcaption>图 2 · <b>格式的差别不是「先进与否」</b>，而是把位宽分给指数还是尾数、要不要额外分组 scale。</figcaption>
         </figure>
 
-        <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b></div>
+        <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b><span class="muted small"><span data-count="term:粒度与参数获取">8</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>per-tensor</b><span class="en">Per-Tensor Quantization</span>
@@ -512,7 +516,7 @@
           <figcaption>图 4 · 同一激活张量，静态一组 scale 管全程，动态逐 token 现算</figcaption>
         </figure>
 
-        <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b></div>
+        <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b><span class="muted small"><span data-count="term:模式与结构">11</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>量化模式</b><span class="en">Quantization Mode</span>
@@ -571,7 +575,7 @@
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b></div>
+        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b><span class="muted small"><span data-count="term:算法与机制">10</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>RTN</b><span class="en">Round-to-Nearest</span>
@@ -625,7 +629,7 @@
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#b26a00"></span><b>工程与评测</b></div>
+        <div class="group-head"><span class="dot" style="background:#b26a00"></span><b>工程与评测</b><span class="muted small"><span data-count="term:工程与评测">8</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>校准集</b><span class="en">Calibration Dataset</span>
@@ -762,8 +766,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=9"></script>
+<script src="assets/data.js?v=2"></script>
+<script src="assets/site.js?v=10"></script>
 </body>
 </html>
 

@@ -20,7 +20,14 @@
       <p class="lead">
         一个模式名通常涉及作用结构、量化张量、参数获取方式与目标位宽。
         本页按<strong>量化对象</strong>拆分模式，并说明组合约束与取舍依据。
-      </p></div>
+      </p>
+      <div class="page-facts" aria-label="量化模式规模">
+        <div class="pf"><b data-count="modes">22</b><span>量化模式条目</span></div>
+        <div class="pf"><b data-count="modeLinear">11</b><span>线性层位宽</span></div>
+        <div class="pf"><b data-count="modeSparse">3</b><span>稀疏与低秩</span></div>
+        <div class="pf"><b data-count="modeKv">1</b><span>KVCache</span></div>
+        <div class="pf"><b data-count="modeFa">7</b><span>FA 组合</span></div>
+      </div></div>
 
     <section class="block">
       <h2><span class="num">01</span>模式的构成要素</h2>
@@ -93,6 +100,7 @@
       <h2><span class="num">02</span>量化模式全量清单</h2>
       <p>
         按<strong>作用对象</strong>分为线性层、KVCache 与 FA 三组。
+        数据层共 <b data-count="modes">22</b> 条：线性层位宽 <b data-count="modeLinear">11</b>、稀疏与低秩 <b data-count="modeSparse">3</b>、KVCache <b data-count="modeKv">1</b>、FA <b data-count="modeFa">7</b>。
         同一名称在不同组中的含义并不通用，横向比较时应先确认其所属组别。
       </p>
 
@@ -602,7 +610,7 @@
       <div class="algo-list" id="modeCards">
         <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
         <div class="card">
-          <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>量化模式</h3>
+          <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>量化模式<span class="muted small">22 条</span></h3>
           <p class="small muted">脚本未执行时，保留量化模式的条目名称。</p>
           <ul class="small mb0">
             <li id="algo-m-w8a8s"><b>W8A8 静态量化</b><span class="muted"> · W8A8 Static</span></li>
@@ -660,7 +668,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=9"></script>
+<script src="assets/data.js?v=2"></script>
+<script src="assets/site.js?v=10"></script>
 </body>
 </html>
