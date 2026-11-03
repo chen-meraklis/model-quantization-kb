@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>算法库 · 大模型量化知识库</title>
-<meta name="description" content="大模型量化与量化前分析方案库：按类别、环节、风险检索，逐条给出技术原理、代价、适配模型、算力开销与硬件平台。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<title>条目索引 · 大模型量化知识库</title>
+<meta name="description" content="全部结构化条目的索引。按对象、目的、产物、资源、证据五条轴分类；同一轴内的类别才互相比较。">
+<link rel="stylesheet" href="assets/site.css?v=17">
 </head>
-<body data-page="algorithms" data-crumb="算法库">
+<body data-page="algorithms" data-crumb="条目索引">
 
 <header id="siteHeader"></header>
 <div id="crumbs"></div>
@@ -15,18 +15,28 @@
 <main>
   <div class="wrap">
     <div class="page-head">
-      <div class="eyebrow">Algorithms</div>
-      <h1>算法库</h1>
+      <div class="eyebrow">Index</div>
+      <h1>条目索引</h1>
       <p class="lead">
-        本页是全部结构化条目的可检索索引，量化与量化前分析方案按“它解决什么问题”组织。
-        每个条目均标注来源路径，并统一给出横向可比属性：原理、代价、适配模型、精度表现、算力开销、硬件约束。
+        本页索引全部结构化条目。先看分类轴，再看该轴上的类别：对象（模式 / 算法）、目的（抑制 / 分析 / 调优）、产物（格式 / 引擎）、资源（数据 / 适配 / 调度）、证据（评测 / 案例）。
+        同一轴里的类别可以比较。模式、格式、评测和案例不再挤在同一个类别里。
       </p>
-      <div class="page-facts" aria-label="算法库规模">
-        <div class="pf"><b data-count="entries">88</b><span>结构化条目</span></div>
-        <div class="pf"><b data-count="categories">13</b><span>类别，与筛选器同源</span></div>
-        <div class="pf"><b data-count="schemes">35</b><span>量化与分析方案，不是全量索引</span></div>
-        <div class="pf"><b data-count="modes">22</b><span>其中量化模式</span></div>
-      </div></div>
+      <div class="page-facts" aria-label="条目索引规模">
+        <div class="pf"><b data-count="entries">–</b><span>结构化条目，与数据层条数一致</span></div>
+        <div class="pf"><b data-count="axes">–</b><span>分类轴</span></div>
+        <div class="pf"><b data-count="kinds">–</b><span>轴内类别，与筛选器同源</span></div>
+        <div class="pf"><b data-count="pairs">–</b><span>组技术同时有模式登记和算法登记</span></div>
+      </div>
+      <div class="callout note">
+        <span class="ci" data-icon="info"></span>
+        <div class="cb">
+          <b>旧类别并进五条轴，页面改称条目索引</b>
+          <p>量化模式 → 对象 · 模式；量化算法 → 对象 · 算法；离群值抑制 → 目的 · 抑制；敏感层分析、注意力头分析 → 目的 · 分析；自动调优 → 目的 · 调优；导出格式 → 产物 · 格式；部署引擎 → 产物 · 引擎；校准数据 → 资源 · 数据；模型适配 → 资源 · 适配；执行调度 → 资源 · 调度；精度评测 → 证据 · 评测；落地案例 → 证据 · 案例。执行调度不单列第六条轴，它和校准数据、模型适配一样，是量化时要准备或选择的资源。</p>
+          <p>文件名仍是 <code>algorithms.html</code>，条目锚点 <code>#algo-*</code> 不变。不把五种轴拆成五个新页面，避免和量化模式、硬件与部署、实测数据再叠一套入口。</p>
+          <p class="mb0">对象轴上，SVDQuant、Float Sparse、DualScale、KV Cache、PD-Mix、FA 各有模式登记和算法登记。模式写位宽和动静态配置，算法写方法。展开条目可跳到另一类登记。全量条数按登记条数计，不把它们合成一条。</p>
+        </div>
+      </div>
+      </div>
 
     <section class="block">
       <h2><span class="num">01</span>按症状找算法</h2>
@@ -160,8 +170,7 @@
     <section class="block">
       <h2><span class="num">03</span>检索与筛选</h2>
       <p>
-        各筛选项彼此独立、可叠加。<strong>先按类别缩小范围，再按关联环节对齐流程，最后按风险排序</strong>，
-        通常比直接搜索关键词更快定位到目标条目。
+        先选分类轴，再选该轴上的类别。类别只在同一轴内比较。环节和风险可以继续收窄。
       </p>
 
       <div class="filterbar">
@@ -170,22 +179,42 @@
           <input id="fQ" type="search" placeholder="搜索名称、原理、硬件、配置，例如 smooth / per-token / MXFP" autocomplete="off">
         </div>
         <div class="field">
+          <label for="fAxis">分类轴</label>
+          <select id="fAxis">
+            <option value="all">全部轴</option>
+            <option value="对象">对象</option>
+            <option value="目的">目的</option>
+            <option value="产物">产物</option>
+            <option value="资源">资源</option>
+            <option value="证据">证据</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="fCat">类别</label>
           <select id="fCat">
             <option value="all">全部类别</option>
-            <option value="量化模式">量化模式</option>
-            <option value="量化算法">量化算法</option>
-            <option value="离群值抑制">离群值抑制</option>
-            <option value="敏感层分析">敏感层分析</option>
-            <option value="注意力头分析">注意力头分析</option>
-            <option value="自动调优">自动调优</option>
-            <option value="校准数据">校准数据</option>
-            <option value="执行调度">执行调度</option>
-            <option value="导出格式">导出格式</option>
-            <option value="部署引擎">部署引擎</option>
-            <option value="模型适配">模型适配</option>
-            <option value="精度评测">精度评测</option>
-            <option value="落地案例">落地案例</option>
+            <optgroup label="对象">
+              <option value="模式">对象 · 模式</option>
+              <option value="算法">对象 · 算法</option>
+            </optgroup>
+            <optgroup label="目的">
+              <option value="抑制">目的 · 抑制</option>
+              <option value="分析">目的 · 分析</option>
+              <option value="调优">目的 · 调优</option>
+            </optgroup>
+            <optgroup label="产物">
+              <option value="格式">产物 · 格式</option>
+              <option value="引擎">产物 · 引擎</option>
+            </optgroup>
+            <optgroup label="资源">
+              <option value="数据">资源 · 数据</option>
+              <option value="适配">资源 · 适配</option>
+              <option value="调度">资源 · 调度</option>
+            </optgroup>
+            <optgroup label="证据">
+              <option value="评测">证据 · 评测</option>
+              <option value="案例">证据 · 案例</option>
+            </optgroup>
           </select>
         </div>
         <div class="field">
@@ -216,7 +245,7 @@
         <div class="field">
           <label for="fSort">排序</label>
           <select id="fSort">
-            <option value="cat">按类别分组</option>
+            <option value="cat">按分类轴分组</option>
             <option value="risk-desc">风险从高到低</option>
             <option value="risk-asc">风险从低到高</option>
             <option value="name">按名称</option>
@@ -229,7 +258,7 @@
             <button class="ghost-btn" id="resetFilters" type="button">重置</button>
           </div>
         </div>
-        <div class="count" id="algoCount">显示 <b data-count="entries">88</b> 条</div>
+        <div class="count" id="algoCount">显示 <b data-count="entries">–</b> 条</div>
       </div>
 
       <p class="small muted" style="margin-top:-4px">
@@ -239,177 +268,179 @@
 
       <div class="algo-list" id="algoList">
         <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
-        <nav class="card" aria-label="类别目录">
-          <h3 class="group-head"><span class="dot" style="background:#0b4a7a"></span>类别目录</h3>
-          <p class="small muted">脚本未执行时，按类别保留条目名称。</p>
+        <nav class="card" aria-label="分类轴目录">
+          <h3 class="group-head"><span class="dot" style="background:#0b4a7a"></span>分类轴</h3>
+          <p class="small muted">脚本未执行时，按分类轴保留条目名称。类别只在同一轴内比较。</p>
           <div class="flexrow">
-            <a class="badge ghost" href="#cat-mode">量化模式</a>
-            <a class="badge ghost" href="#cat-algo">量化算法</a>
-            <a class="badge ghost" href="#cat-outlier">离群值抑制</a>
-            <a class="badge ghost" href="#cat-sensitive">敏感层分析</a>
-            <a class="badge ghost" href="#cat-attn">注意力头分析</a>
-            <a class="badge ghost" href="#cat-tune">自动调优</a>
-            <a class="badge ghost" href="#cat-calib">校准数据</a>
-            <a class="badge ghost" href="#cat-sched">执行调度</a>
-            <a class="badge ghost" href="#cat-format">导出格式</a>
-            <a class="badge ghost" href="#cat-engine">部署引擎</a>
-            <a class="badge ghost" href="#cat-adapt">模型适配</a>
-            <a class="badge ghost" href="#cat-eval">精度评测</a>
-            <a class="badge ghost" href="#cat-case">落地案例</a>
+            <a class="badge ghost" href="#axis-object">对象</a>
+            <a class="badge ghost" href="#axis-purpose">目的</a>
+            <a class="badge ghost" href="#axis-product">产物</a>
+            <a class="badge ghost" href="#axis-resource">资源</a>
+            <a class="badge ghost" href="#axis-evidence">证据</a>
           </div>
         </nav>
-        <div class="card" id="cat-mode">
-          <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>量化模式<span class="muted small">22 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-m-floatsparse"><b>浮点稀疏量化</b><span class="muted"> · W16A16S / W16A16SC</span></li>
-            <li id="algo-m-fafp8"><b>FA FP8 动态量化</b><span class="muted"> · FA FP8 Dynamic</span></li>
-            <li id="algo-m-fa8d"><b>FA INT8 动态量化</b><span class="muted"> · FA INT8 Dynamic</span></li>
-            <li id="algo-m-fa8h"><b>FA INT8 PerHead 量化</b><span class="muted"> · FA INT8 PerHead</span></li>
-            <li id="algo-m-famx4"><b>FA MXFP4 动态量化</b><span class="muted"> · FA MXFP4 Dynamic</span></li>
-            <li id="algo-m-fafp8kv8"><b>FA Q-FP8 动态 / K/V-FP8 静态量化</b><span class="muted"> · FA Q FP8 Dynamic · K/V FP8 Static</span></li>
-            <li id="algo-m-faq8kv8"><b>FA Q-INT8 动态 / K/V-INT8 静态</b><span class="muted"> · FA Q INT8 Dyn K/V INT8 Static</span></li>
-            <li id="algo-m-faqkmx8"><b>FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态</b><span class="muted"> · FA QK MXFP8 V MXFP8 PerChannel</span></li>
-            <li id="algo-m-c8"><b>KVCache per-channel 量化</b><span class="muted"> · C8 / KV Cache INT8</span></li>
-            <li id="algo-m-svdquant"><b>SVDQuant 量化</b><span class="muted"> · W4A4 MXFP4 SVD</span></li>
-            <li id="algo-m-w4a4"><b>W4A4 动态量化</b><span class="muted"> · W4A4 Dynamic</span></li>
-            <li id="algo-m-w4a4mx"><b>W4A4 MXFP4 动态量化</b><span class="muted"> · W4A4 MXFP4</span></li>
-            <li id="algo-m-w4a4ds"><b>W4A4 MXFP4 双 Scale 量化</b><span class="muted"> · W4A4 MXFP4 DualScale</span></li>
-            <li id="algo-m-w4a8"><b>W4A8 动态量化</b><span class="muted"> · W4A8 Dynamic</span></li>
-            <li id="algo-m-w4a8mx"><b>W4A8 MXFP 动态量化</b><span class="muted"> · W4A8 MXFP</span></li>
-            <li id="algo-m-w8a16"><b>W8A16 静态量化</b><span class="muted"> · W8A16 Static</span></li>
-            <li id="algo-m-w8a8d"><b>W8A8 动态量化</b><span class="muted"> · W8A8 Dynamic</span></li>
-            <li id="algo-m-w8a8s"><b>W8A8 静态量化</b><span class="muted"> · W8A8 Static</span></li>
-            <li id="algo-m-w8a8spr"><b>W8A8 稀疏量化</b><span class="muted"> · W8A8S / W8A8SC</span></li>
-            <li id="algo-m-w8a8fp8"><b>W8A8 FP8 动态量化</b><span class="muted"> · WFP8AFP8 Dynamic</span></li>
-            <li id="algo-m-w8a8mx"><b>W8A8 MXFP8 动态量化</b><span class="muted"> · W8A8 MXFP8</span></li>
-            <li id="algo-m-w8a8mix"><b>W8A8 PD-Mix 量化</b><span class="muted"> · W8A8 PD-Mix</span></li>
-          </ul>
+        <div class="card" id="axis-object">
+          <h3 class="group-head axis"><span class="dot" style="background:#0b4a7a"></span>对象</h3>
+          <div id="cat-mode">
+            <h4 class="group-head kind"><span class="dot" style="background:#0e7c86"></span>模式<span class="muted small">原「量化模式」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-m-floatsparse"><b>浮点稀疏量化</b><span class="muted"> · W16A16S / W16A16SC</span></li>
+              <li id="algo-m-fafp8"><b>FA FP8 动态量化</b><span class="muted"> · FA FP8 Dynamic</span></li>
+              <li id="algo-m-fa8d"><b>FA INT8 动态量化</b><span class="muted"> · FA INT8 Dynamic</span></li>
+              <li id="algo-m-fa8h"><b>FA INT8 PerHead 量化</b><span class="muted"> · FA INT8 PerHead</span></li>
+              <li id="algo-m-famx4"><b>FA MXFP4 动态量化</b><span class="muted"> · FA MXFP4 Dynamic</span></li>
+              <li id="algo-m-fafp8kv8"><b>FA Q-FP8 动态 / K/V-FP8 静态量化</b><span class="muted"> · FA Q FP8 Dynamic · K/V FP8 Static</span></li>
+              <li id="algo-m-faq8kv8"><b>FA Q-INT8 动态 / K/V-INT8 静态</b><span class="muted"> · FA Q INT8 Dyn K/V INT8 Static</span></li>
+              <li id="algo-m-faqkmx8"><b>FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态</b><span class="muted"> · FA QK MXFP8 V MXFP8 PerChannel</span></li>
+              <li id="algo-m-c8"><b>KVCache per-channel 量化</b><span class="muted"> · C8 / KV Cache INT8</span></li>
+              <li id="algo-m-svdquant"><b>SVDQuant 量化</b><span class="muted"> · W4A4 MXFP4 SVD</span></li>
+              <li id="algo-m-w4a4"><b>W4A4 动态量化</b><span class="muted"> · W4A4 Dynamic</span></li>
+              <li id="algo-m-w4a4mx"><b>W4A4 MXFP4 动态量化</b><span class="muted"> · W4A4 MXFP4</span></li>
+              <li id="algo-m-w4a4ds"><b>W4A4 MXFP4 双 Scale 量化</b><span class="muted"> · W4A4 MXFP4 DualScale</span></li>
+              <li id="algo-m-w4a8"><b>W4A8 动态量化</b><span class="muted"> · W4A8 Dynamic</span></li>
+              <li id="algo-m-w4a8mx"><b>W4A8 MXFP 动态量化</b><span class="muted"> · W4A8 MXFP</span></li>
+              <li id="algo-m-w8a16"><b>W8A16 静态量化</b><span class="muted"> · W8A16 Static</span></li>
+              <li id="algo-m-w8a8d"><b>W8A8 动态量化</b><span class="muted"> · W8A8 Dynamic</span></li>
+              <li id="algo-m-w8a8s"><b>W8A8 静态量化</b><span class="muted"> · W8A8 Static</span></li>
+              <li id="algo-m-w8a8spr"><b>W8A8 稀疏量化</b><span class="muted"> · W8A8S / W8A8SC</span></li>
+              <li id="algo-m-w8a8fp8"><b>W8A8 FP8 动态量化</b><span class="muted"> · WFP8AFP8 Dynamic</span></li>
+              <li id="algo-m-w8a8mx"><b>W8A8 MXFP8 动态量化</b><span class="muted"> · W8A8 MXFP8</span></li>
+              <li id="algo-m-w8a8mix"><b>W8A8 PD-Mix 量化</b><span class="muted"> · W8A8 PD-Mix</span></li>
+            </ul>
+          </div>
+          <div id="cat-algo">
+            <h4 class="group-head kind"><span class="dot" style="background:#0b4a7a"></span>算法<span class="muted small">原「量化算法」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-a-autoround"><b>AutoRound 可训练舍入</b><span class="muted"> · AutoRound</span></li>
+              <li id="algo-a-ceilx"><b>Ceil_X 指数收紧</b><span class="muted"> · Ceil_X</span></li>
+              <li id="algo-a-daos"><b>DAOS 多模态生成低比特联合方案</b><span class="muted"> · DAOS</span></li>
+              <li id="algo-a-dualscale"><b>DualScale 两级递进缩放</b><span class="muted"> · DualScale</span></li>
+              <li id="algo-a-fa3"><b>FA3 Quant 注意力激活量化</b><span class="muted"> · FA3 Quant</span></li>
+              <li id="algo-a-floatsparse"><b>Float Sparse 浮点稀疏化</b><span class="muted"> · Float Sparse</span></li>
+              <li id="algo-a-fouroversix"><b>FouroverSix 自适应块缩放</b><span class="muted"> · FouroverSix</span></li>
+              <li id="algo-a-gptq"><b>GPTQ 二阶权重量化</b><span class="muted"> · GPTQ</span></li>
+              <li id="algo-a-hist"><b>Histogram 直方图激活量化</b><span class="muted"> · Histogram</span></li>
+              <li id="algo-a-hqq"><b>HQQ 半二次分裂量化</b><span class="muted"> · HQQ</span></li>
+              <li id="algo-a-kvcache"><b>KVCache Quant KV 缓存量化</b><span class="muted"> · KVCache Quant</span></li>
+              <li id="algo-a-laos"><b>LAOS 大模型极低比特联合方案</b><span class="muted"> · LAOS</span></li>
+              <li id="algo-a-linear"><b>Linear Quant 线性量化</b><span class="muted"> · Linear Quant</span></li>
+              <li id="algo-a-minmax"><b>MinMax 最小最大值量化</b><span class="muted"> · MinMax</span></li>
+              <li id="algo-a-mseround"><b>MSE_Round 指数择优舍入</b><span class="muted"> · MSE_Round</span></li>
+              <li id="algo-a-pdmix"><b>PDMIX 分阶段混合量化</b><span class="muted"> · PDMIX</span></li>
+              <li id="algo-a-ssz"><b>SSZ 平滑尺度零点量化</b><span class="muted"> · SSZ</span></li>
+              <li id="algo-a-svdquant"><b>SVDQuant 低秩残差量化</b><span class="muted"> · SVDQuant</span></li>
+              <li id="algo-a-tlq"><b>TLQ 可训练线性量化</b><span class="muted"> · Trainable Linear Quant</span></li>
+            </ul>
+          </div>
         </div>
-        <div class="card" id="cat-algo">
-          <h3 class="group-head"><span class="dot" style="background:#0b4a7a"></span>量化算法<span class="muted small">19 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-a-autoround"><b>AutoRound 可训练舍入</b><span class="muted"> · AutoRound</span></li>
-            <li id="algo-a-ceilx"><b>Ceil_X 指数收紧</b><span class="muted"> · Ceil_X</span></li>
-            <li id="algo-a-daos"><b>DAOS 多模态生成低比特联合方案</b><span class="muted"> · DAOS</span></li>
-            <li id="algo-a-dualscale"><b>DualScale 两级递进缩放</b><span class="muted"> · DualScale</span></li>
-            <li id="algo-a-fa3"><b>FA3 Quant 注意力激活量化</b><span class="muted"> · FA3 Quant</span></li>
-            <li id="algo-a-floatsparse"><b>Float Sparse 浮点稀疏化</b><span class="muted"> · Float Sparse</span></li>
-            <li id="algo-a-fouroversix"><b>FouroverSix 自适应块缩放</b><span class="muted"> · FouroverSix</span></li>
-            <li id="algo-a-gptq"><b>GPTQ 二阶权重量化</b><span class="muted"> · GPTQ</span></li>
-            <li id="algo-a-hist"><b>Histogram 直方图激活量化</b><span class="muted"> · Histogram</span></li>
-            <li id="algo-a-hqq"><b>HQQ 半二次分裂量化</b><span class="muted"> · HQQ</span></li>
-            <li id="algo-a-kvcache"><b>KVCache Quant KV 缓存量化</b><span class="muted"> · KVCache Quant</span></li>
-            <li id="algo-a-laos"><b>LAOS 大模型极低比特联合方案</b><span class="muted"> · LAOS</span></li>
-            <li id="algo-a-linear"><b>Linear Quant 线性量化</b><span class="muted"> · Linear Quant</span></li>
-            <li id="algo-a-minmax"><b>MinMax 最小最大值量化</b><span class="muted"> · MinMax</span></li>
-            <li id="algo-a-mseround"><b>MSE_Round 指数择优舍入</b><span class="muted"> · MSE_Round</span></li>
-            <li id="algo-a-pdmix"><b>PDMIX 分阶段混合量化</b><span class="muted"> · PDMIX</span></li>
-            <li id="algo-a-ssz"><b>SSZ 平滑尺度零点量化</b><span class="muted"> · SSZ</span></li>
-            <li id="algo-a-svdquant"><b>SVDQuant 低秩残差量化</b><span class="muted"> · SVDQuant</span></li>
-            <li id="algo-a-tlq"><b>TLQ 可训练线性量化</b><span class="muted"> · Trainable Linear Quant</span></li>
-          </ul>
+        <div class="card" id="axis-purpose">
+          <h3 class="group-head axis"><span class="dot" style="background:#7a4fa0"></span>目的</h3>
+          <div id="cat-outlier">
+            <h4 class="group-head kind"><span class="dot" style="background:#7a4fa0"></span>抑制<span class="muted small">原「离群值抑制」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-o-adapt-rotation"><b>Adapt Rotation 自适应旋转</b><span class="muted"> · Adapt Rotation</span></li>
+              <li id="algo-o-awq"><b>AWQ 激活感知权重量化</b><span class="muted"> · AWQ</span></li>
+              <li id="algo-o-flex-awq-ssz"><b>Flex AWQ SSZ 联合搜索</b><span class="muted"> · Flex AWQ SSZ</span></li>
+              <li id="algo-o-flex-smooth"><b>Flex Smooth Quant 网格搜索平滑</b><span class="muted"> · Flex Smooth Quant</span></li>
+              <li id="algo-o-iterative-smooth"><b>Iterative Smooth 迭代平滑</b><span class="muted"> · Iterative Smooth</span></li>
+              <li id="algo-o-kv-smooth"><b>KV Smooth KV 平滑抑制</b><span class="muted"> · KV Smooth</span></li>
+              <li id="algo-o-oasq"><b>OASQ 离群感知平滑量化</b><span class="muted"> · OASQ</span></li>
+              <li id="algo-o-quarot"><b>QuaRot 正交旋转平滑</b><span class="muted"> · QuaRot</span></li>
+              <li id="algo-o-smoothquant"><b>SmoothQuant 协同缩放</b><span class="muted"> · SmoothQuant</span></li>
+            </ul>
+          </div>
+          <div id="cat-analyze">
+            <h4 class="group-head kind"><span class="dot" style="background:#b26a00"></span>分析<span class="muted small">原「敏感层分析、注意力头分析」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-s-layer-mse"><b>层级 MSE 敏感度</b><span class="muted"> · mse_layer_wise</span></li>
+              <li id="algo-s-model-mse"><b>模型级 MSE 敏感度</b><span class="muted"> · mse_model_wise</span></li>
+              <li id="algo-s-attn-mse"><b>Attention MSE 注意力敏感度</b><span class="muted"> · Attention MSE</span></li>
+              <li id="algo-s-kurtosis"><b>Kurtosis 峰度敏感度</b><span class="muted"> · Kurtosis</span></li>
+              <li id="algo-s-quantile"><b>Quantile 分位数敏感度</b><span class="muted"> · Quantile</span></li>
+              <li id="algo-s-ra-compress"><b>RA Compress 注意力头筛选</b><span class="muted"> · RA Compress</span></li>
+              <li id="algo-s-std"><b>Std 动态范围比值敏感度</b><span class="muted"> · Std</span></li>
+            </ul>
+          </div>
+          <div id="cat-tune">
+            <h4 class="group-head kind"><span class="dot" style="background:#1d7a4c"></span>调优<span class="muted small">原「自动调优」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-t-binary-fallback"><b>binary_fallback 二分回退策略</b><span class="muted"> · binary_fallback</span></li>
+              <li id="algo-t-standing-high"><b>standing_high 阈值搜索策略</b><span class="muted"> · standing_high</span></li>
+              <li id="algo-t-standing-high-exp"><b>standing_high_with_experience 经验增强策略</b><span class="muted"> · standing_high_with_experience</span></li>
+            </ul>
+          </div>
         </div>
-        <div class="card" id="cat-outlier">
-          <h3 class="group-head"><span class="dot" style="background:#7a4fa0"></span>离群值抑制<span class="muted small">9 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-o-adapt-rotation"><b>Adapt Rotation 自适应旋转</b><span class="muted"> · Adapt Rotation</span></li>
-            <li id="algo-o-awq"><b>AWQ 激活感知权重量化</b><span class="muted"> · AWQ</span></li>
-            <li id="algo-o-flex-awq-ssz"><b>Flex AWQ SSZ 联合搜索</b><span class="muted"> · Flex AWQ SSZ</span></li>
-            <li id="algo-o-flex-smooth"><b>Flex Smooth Quant 网格搜索平滑</b><span class="muted"> · Flex Smooth Quant</span></li>
-            <li id="algo-o-iterative-smooth"><b>Iterative Smooth 迭代平滑</b><span class="muted"> · Iterative Smooth</span></li>
-            <li id="algo-o-kv-smooth"><b>KV Smooth KV 平滑抑制</b><span class="muted"> · KV Smooth</span></li>
-            <li id="algo-o-oasq"><b>OASQ 离群感知平滑量化</b><span class="muted"> · OASQ</span></li>
-            <li id="algo-o-quarot"><b>QuaRot 正交旋转平滑</b><span class="muted"> · QuaRot</span></li>
-            <li id="algo-o-smoothquant"><b>SmoothQuant 协同缩放</b><span class="muted"> · SmoothQuant</span></li>
-          </ul>
+        <div class="card" id="axis-product">
+          <h3 class="group-head axis"><span class="dot" style="background:#0f7b6c"></span>产物</h3>
+          <div id="cat-format">
+            <h4 class="group-head kind"><span class="dot" style="background:#4c6578"></span>格式<span class="muted small">原「导出格式」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-f-ascendv1"><b>ascendv1_saver 昇腾量化格式</b><span class="muted"> · ascendv1_saver</span></li>
+              <li id="algo-f-compressed-tensors"><b>compressed_tensors 通用格式</b><span class="muted"> · compressed_tensors</span></li>
+              <li id="algo-f-mindie"><b>mindie_format_saver MindIE 格式</b><span class="muted"> · mindie_format_saver</span></li>
+              <li id="algo-f-modelslim-convert"><b>modelslim_convert 格式转换</b><span class="muted"> · modelslim_convert</span></li>
+            </ul>
+          </div>
+          <div id="cat-engine">
+            <h4 class="group-head kind"><span class="dot" style="background:#0f7b6c"></span>引擎<span class="muted small">原「部署引擎」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-e-mindie"><b>MindIE 推理引擎</b><span class="muted"> · MindIE</span></li>
+              <li id="algo-e-mindie-sd"><b>MindIE SD 多模态生成引擎</b><span class="muted"> · MindIE SD</span></li>
+              <li id="algo-e-sglang"><b>SGLang 推理框架</b><span class="muted"> · SGLang</span></li>
+              <li id="algo-e-vllm-ascend"><b>vLLM-Ascend 推理部署</b><span class="muted"> · vLLM-Ascend</span></li>
+            </ul>
+          </div>
         </div>
-        <div class="card" id="cat-sensitive">
-          <h3 class="group-head"><span class="dot" style="background:#b26a00"></span>敏感层分析<span class="muted small">6 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-s-layer-mse"><b>层级 MSE 敏感度</b><span class="muted"> · mse_layer_wise</span></li>
-            <li id="algo-s-model-mse"><b>模型级 MSE 敏感度</b><span class="muted"> · mse_model_wise</span></li>
-            <li id="algo-s-attn-mse"><b>Attention MSE 注意力敏感度</b><span class="muted"> · Attention MSE</span></li>
-            <li id="algo-s-kurtosis"><b>Kurtosis 峰度敏感度</b><span class="muted"> · Kurtosis</span></li>
-            <li id="algo-s-quantile"><b>Quantile 分位数敏感度</b><span class="muted"> · Quantile</span></li>
-            <li id="algo-s-std"><b>Std 动态范围比值敏感度</b><span class="muted"> · Std</span></li>
-          </ul>
+        <div class="card" id="axis-resource">
+          <h3 class="group-head axis"><span class="dot" style="background:#8a6a1f"></span>资源</h3>
+          <div id="cat-data">
+            <h4 class="group-head kind"><span class="dot" style="background:#8a6a1f"></span>数据<span class="muted small">原「校准数据」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-c-calib-risk"><b>校准数据分布偏差风险</b><span class="muted"> · Calibration Distribution Risk</span></li>
+              <li id="algo-c-calib-scale"><b>校准条数与序列长度配置</b><span class="muted"> · Calibration Scale</span></li>
+              <li id="algo-c-custom-calib"><b>自定义业务校准集</b><span class="muted"> · Custom Calibration Set</span></li>
+              <li id="algo-c-mix-calib"><b>mix_calib.jsonl 默认校准集</b><span class="muted"> · mix_calib.jsonl</span></li>
+            </ul>
+          </div>
+          <div id="cat-adapt">
+            <h4 class="group-head kind"><span class="dot" style="background:#6b5b95"></span>适配<span class="muted small">原「模型适配」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-d-adapter"><b>模型适配器结构解析</b><span class="muted"> · Model Adapter</span></li>
+              <li id="algo-d-trust-remote-code"><b>自定义模型接入（trust_remote_code）</b><span class="muted"> · trust_remote_code</span></li>
+              <li id="algo-d-moe-multimodal"><b>MoE 与多模态结构解析</b><span class="muted"> · MoE / Multimodal Parsing</span></li>
+            </ul>
+          </div>
+          <div id="cat-sched">
+            <h4 class="group-head kind"><span class="dot" style="background:#2b648d"></span>调度<span class="muted small">原「执行调度」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-r-auto"><b>auto 调度自动选择</b><span class="muted"> · auto</span></li>
+              <li id="algo-r-dplayerwise"><b>DPLayerWiseRunner 分布式逐层量化</b><span class="muted"> · DPLayerWiseRunner</span></li>
+              <li id="algo-r-layerwise"><b>LayerWiseRunner 逐层量化</b><span class="muted"> · LayerWiseRunner</span></li>
+              <li id="algo-r-modelwise"><b>ModelWiseRunner 整模型量化</b><span class="muted"> · ModelWiseRunner</span></li>
+            </ul>
+          </div>
         </div>
-        <div class="card" id="cat-attn">
-          <h3 class="group-head"><span class="dot" style="background:#a05a2c"></span>注意力头分析<span class="muted small">1 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-s-ra-compress"><b>RA Compress 注意力头筛选</b><span class="muted"> · RA Compress</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-tune">
-          <h3 class="group-head"><span class="dot" style="background:#1d7a4c"></span>自动调优<span class="muted small">3 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-t-binary-fallback"><b>binary_fallback 二分回退策略</b><span class="muted"> · binary_fallback</span></li>
-            <li id="algo-t-standing-high"><b>standing_high 阈值搜索策略</b><span class="muted"> · standing_high</span></li>
-            <li id="algo-t-standing-high-exp"><b>standing_high_with_experience 经验增强策略</b><span class="muted"> · standing_high_with_experience</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-calib">
-          <h3 class="group-head"><span class="dot" style="background:#8a6a1f"></span>校准数据<span class="muted small">4 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-c-calib-risk"><b>校准数据分布偏差风险</b><span class="muted"> · Calibration Distribution Risk</span></li>
-            <li id="algo-c-calib-scale"><b>校准条数与序列长度配置</b><span class="muted"> · Calibration Scale</span></li>
-            <li id="algo-c-custom-calib"><b>自定义业务校准集</b><span class="muted"> · Custom Calibration Set</span></li>
-            <li id="algo-c-mix-calib"><b>mix_calib.jsonl 默认校准集</b><span class="muted"> · mix_calib.jsonl</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-sched">
-          <h3 class="group-head"><span class="dot" style="background:#2b648d"></span>执行调度<span class="muted small">4 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-r-auto"><b>auto 调度自动选择</b><span class="muted"> · auto</span></li>
-            <li id="algo-r-dplayerwise"><b>DPLayerWiseRunner 分布式逐层量化</b><span class="muted"> · DPLayerWiseRunner</span></li>
-            <li id="algo-r-layerwise"><b>LayerWiseRunner 逐层量化</b><span class="muted"> · LayerWiseRunner</span></li>
-            <li id="algo-r-modelwise"><b>ModelWiseRunner 整模型量化</b><span class="muted"> · ModelWiseRunner</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-format">
-          <h3 class="group-head"><span class="dot" style="background:#4c6578"></span>导出格式<span class="muted small">4 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-f-ascendv1"><b>ascendv1_saver 昇腾量化格式</b><span class="muted"> · ascendv1_saver</span></li>
-            <li id="algo-f-compressed-tensors"><b>compressed_tensors 通用格式</b><span class="muted"> · compressed_tensors</span></li>
-            <li id="algo-f-mindie"><b>mindie_format_saver MindIE 格式</b><span class="muted"> · mindie_format_saver</span></li>
-            <li id="algo-f-modelslim-convert"><b>modelslim_convert 格式转换</b><span class="muted"> · modelslim_convert</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-engine">
-          <h3 class="group-head"><span class="dot" style="background:#0f7b6c"></span>部署引擎<span class="muted small">4 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-e-mindie"><b>MindIE 推理引擎</b><span class="muted"> · MindIE</span></li>
-            <li id="algo-e-mindie-sd"><b>MindIE SD 多模态生成引擎</b><span class="muted"> · MindIE SD</span></li>
-            <li id="algo-e-sglang"><b>SGLang 推理框架</b><span class="muted"> · SGLang</span></li>
-            <li id="algo-e-vllm-ascend"><b>vLLM-Ascend 推理部署</b><span class="muted"> · vLLM-Ascend</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-adapt">
-          <h3 class="group-head"><span class="dot" style="background:#6b5b95"></span>模型适配<span class="muted small">3 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-d-adapter"><b>模型适配器结构解析</b><span class="muted"> · Model Adapter</span></li>
-            <li id="algo-d-trust-remote-code"><b>自定义模型接入（trust_remote_code）</b><span class="muted"> · trust_remote_code</span></li>
-            <li id="algo-d-moe-multimodal"><b>MoE 与多模态结构解析</b><span class="muted"> · MoE / Multimodal Parsing</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-eval">
-          <h3 class="group-head"><span class="dot" style="background:#b43a2f"></span>精度评测<span class="muted small">4 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-v-msmodelslim-eval"><b>内置伪量化评测</b><span class="muted"> · built-in fake-quant eval</span></li>
-            <li id="algo-v-perf"><b>性能与显存对比验证</b><span class="muted"> · Performance Benchmark</span></li>
-            <li id="algo-v-aisbench"><b>AISBench 第三方评测</b><span class="muted"> · AISBench</span></li>
-            <li id="algo-v-logprobs"><b>logprobs / msprobe 精度定位</b><span class="muted"> · logprobs / msprobe</span></li>
-          </ul>
-        </div>
-        <div class="card" id="cat-case">
-          <h3 class="group-head"><span class="dot" style="background:#1d7a4c"></span>落地案例<span class="muted small">5 条</span></h3>
-          <ul class="small mb0">
-            <li id="algo-b-deepseek-v4"><b>案例：DeepSeek-V4-Flash W8A8</b><span class="muted"> · DeepSeek-V4-Flash W8A8</span></li>
-            <li id="algo-b-kimi-k3"><b>案例：Kimi-K3 W4A8 适配</b><span class="muted"> · Kimi-K3 W4A8</span></li>
-            <li id="algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b><span class="muted"> · Qwen3-32B W8A8</span></li>
-            <li id="algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b><span class="muted"> · Qwen3.6-27B W8A8</span></li>
-            <li id="algo-b-step37"><b>案例：Step-3.7-Flash W8A8 MXFP8</b><span class="muted"> · Step-3.7-Flash W8A8 MXFP8</span></li>
-          </ul>
+        <div class="card" id="axis-evidence">
+          <h3 class="group-head axis"><span class="dot" style="background:#b43a2f"></span>证据</h3>
+          <div id="cat-eval">
+            <h4 class="group-head kind"><span class="dot" style="background:#b43a2f"></span>评测<span class="muted small">原「精度评测」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-v-msmodelslim-eval"><b>内置伪量化评测</b><span class="muted"> · built-in fake-quant eval</span></li>
+              <li id="algo-v-perf"><b>性能与显存对比验证</b><span class="muted"> · Performance Benchmark</span></li>
+              <li id="algo-v-aisbench"><b>AISBench 第三方评测</b><span class="muted"> · AISBench</span></li>
+              <li id="algo-v-logprobs"><b>logprobs / msprobe 精度定位</b><span class="muted"> · logprobs / msprobe</span></li>
+            </ul>
+          </div>
+          <div id="cat-case">
+            <h4 class="group-head kind"><span class="dot" style="background:#1d7a4c"></span>案例<span class="muted small">原「落地案例」</span></h4>
+            <ul class="small mb0">
+              <li id="algo-b-deepseek-v4"><b>案例：DeepSeek-V4-Flash W8A8</b><span class="muted"> · DeepSeek-V4-Flash W8A8</span></li>
+              <li id="algo-b-kimi-k3"><b>案例：Kimi-K3 W4A8 适配</b><span class="muted"> · Kimi-K3 W4A8</span></li>
+              <li id="algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b><span class="muted"> · Qwen3-32B W8A8</span></li>
+              <li id="algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b><span class="muted"> · Qwen3.6-27B W8A8</span></li>
+              <li id="algo-b-step37"><b>案例：Step-3.7-Flash W8A8 MXFP8</b><span class="muted"> · Step-3.7-Flash W8A8 MXFP8</span></li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
@@ -417,8 +448,8 @@
     <section class="block">
       <h2><span class="num">04</span>字段说明</h2>
       <p>
-        所有条目采用同一结构：<strong>横向可比属性</strong>保证不同算法可以并列比较，
-        <strong>扩展字段</strong>用于承载案例、问题与技巧，新增内容无需修改渲染逻辑。
+        所有条目用同一套字段。横向比较只在同一条分类轴内成立：对象轴比较模式和算法，目的轴比较抑制、分析和调优。
+        不要拿格式或案例的代价去跟算法比。扩展字段用来记案例、问题和技巧。
       </p>
 
       <figure class="vz wide">
@@ -432,7 +463,7 @@
             <rect x="20" y="18" width="640" height="212" rx="12" fill="#fff" stroke="#e3e7ee"/>
             <text x="40" y="48" font-size="13" font-weight="600" fill="#101828">Iterative Smooth</text>
             <rect x="486" y="32" width="74" height="20" rx="10" fill="#e8f1f8"/>
-            <text x="523" y="46" font-size="10" fill="#0b4a7a" text-anchor="middle">量化算法</text>
+            <text x="523" y="46" font-size="10" fill="#0b4a7a" text-anchor="middle">抑制</text>
             <rect x="568" y="32" width="62" height="20" rx="10" fill="#fdf4e6"/>
             <text x="599" y="46" font-size="10" fill="#b26a00" text-anchor="middle">风险 中</text>
             <line x1="40" y1="62" x2="640" y2="62" stroke="#eef1f5"/>
@@ -530,7 +561,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=2"></script>
-<script src="assets/site.js?v=10"></script>
+<script src="assets/data.js?v=3"></script>
+<script src="assets/site.js?v=11"></script>
 </body>
 </html>

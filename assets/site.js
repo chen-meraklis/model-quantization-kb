@@ -11,7 +11,7 @@
     { k: 'concepts', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
     { k: 'runtime', href: 'runtime.html', label: '运行链路', d: '一次推理的执行步骤与量化落点' },
     { k: 'methods', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
-    { k: 'algorithms', href: 'algorithms.html', label: '算法库', d: '结构化条目，按类别、环节、风险检索' },
+    { k: 'algorithms', href: 'algorithms.html', label: '条目索引', d: '全部结构化条目，按对象、目的、产物、资源、证据检索' },
     { k: 'modes', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
     { k: 'practices', href: 'practices.html', label: '工程实践', d: '校准、显存、精度回归与常见故障处理' },
     { k: 'pipeline', href: 'pipeline.html', label: '端到端流程', d: '从模型分析到部署交付的流程与产物' },
@@ -19,16 +19,6 @@
     { k: 'benchmarks', href: 'benchmarks.html', label: '实测数据', d: '公开实测数据与吞吐 / 精度权衡' },
     { k: 'glossary', href: 'glossary.html', label: '术语表', d: '术语速查与相近概念辨析' }
   ];
-
-  var CAT_ORDER = ['量化模式', '量化算法', '离群值抑制', '敏感层分析', '注意力头分析', '自动调优',
-    '校准数据', '执行调度', '导出格式', '部署引擎', '模型适配', '精度评测', '落地案例'];
-
-  var CAT_COLOR = {
-    '量化模式': '#0e7c86', '量化算法': '#0b4a7a', '离群值抑制': '#7a4fa0', '敏感层分析': '#b26a00',
-    '注意力头分析': '#a05a2c', '自动调优': '#1d7a4c', '校准数据': '#8a6a1f', '执行调度': '#2b648d',
-    '导出格式': '#4c6578', '部署引擎': '#0f7b6c', '模型适配': '#6b5b95', '精度评测': '#b43a2f',
-    '落地案例': '#1d7a4c'
-  };
 
   var REPO = 'https://gitcode.com/Ascend/msmodelslim/blob/master/';
 
@@ -102,10 +92,11 @@
   function riskBadge(r, text) {
     return '<span class="badge ' + riskClass(r) + '">' + (text || riskLabel(r)) + '</span>';
   }
-  function catBadge(c) {
-    return '<span class="badge cat" style="color:' + (CAT_COLOR[c] || '#4c6578') +
-      ';border-color:' + (CAT_COLOR[c] || '#4c6578') + '33;background:' + (CAT_COLOR[c] || '#4c6578') + '12">' +
-      esc(c) + '</span>';
+  function catBadge(r) {
+    var c = kindColor(r.axis, r.cat);
+    return '<span class="badge cat" style="color:' + c +
+      ';border-color:' + c + '33;background:' + c + '12">' +
+      esc(kindLabel(r)) + '</span>';
   }
   function stepChip(id, link) {
     var s = (window.STEPS || []).filter(function (x) { return x.id === id; })[0];
@@ -305,11 +296,51 @@
     });
   }
 
-  /* ---------------- 统计 ----------------
-     页面上的条目 / 模式 / 术语 / 类别计数只从这里推导。
-     量化与分析方案 = 量化算法 + 离群值抑制 + 敏感层分析 + 注意力头分析（原先写死的 35）。
-     模式族按条目 id / 名称划分，与模式页 2.1–2.4 的表一致，不再另写一套 14+1+7。 */
-  var SCHEME_CATS = ['量化算法', '离群值抑制', '敏感层分析', '注意力头分析'];
+  /* ---------------- 分类轴与统计 ----------------
+     轴和类别定义在 data.js 的 AXES。页面上的条数只从 RAW 推导。
+     模式族按条目 id / 名称划分，与模式页 2.1–2.4 的表一致。
+     pair 只用来把同一技术的模式登记和算法登记互相指出来，不从总数里扣掉。 */
+  function axisList() { return window.AXES || []; }
+
+  function kindMeta(axis, cat) {
+    var list = axisList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].name !== axis) continue;
+      var kinds = list[i].kinds || [];
+      for (var j = 0; j < kinds.length; j++) {
+        if (kinds[j].name === cat) return { axis: list[i], kind: kinds[j], index: i * 100 + j };
+      }
+    }
+    return null;
+  }
+
+  function kindLabel(r) {
+    if (r && r.axis && r.cat) return r.axis + ' · ' + r.cat;
+    return (r && r.cat) || '';
+  }
+
+  function kindColor(axis, cat) {
+    var m = kindMeta(axis, cat);
+    if (m && m.kind.color) return m.kind.color;
+    if (m && m.axis.color) return m.axis.color;
+    return '#4c6578';
+  }
+
+  function axisColor(name) {
+    var list = axisList();
+    for (var i = 0; i < list.length; i++) if (list[i].name === name) return list[i].color || '#4c6578';
+    return '#4c6578';
+  }
+
+  function oldKindName(r) {
+    var m = kindMeta(r.axis, r.cat);
+    return (m && m.kind.old) || '';
+  }
+
+  function kindIndex(r) {
+    var m = kindMeta(r.axis, r.cat);
+    return m ? m.index : 9999;
+  }
 
   function modeFamily(r) {
     if (/^m-fa/.test(r.id)) return 'fa';
@@ -329,21 +360,33 @@
 
   function counts() {
     var RAW = window.RAW || [];
-    var byCat = {};
+    var byKind = {};
+    var byAxis = {};
     var families = { linear: 0, sparse: 0, kv: 0, fa: 0 };
+    var pairIds = {};
+    var paired = 0;
     RAW.forEach(function (r) {
-      if (r.cat) byCat[r.cat] = (byCat[r.cat] || 0) + 1;
-      if (r.cat === '量化模式') families[modeFamily(r)]++;
+      var label = kindLabel(r);
+      if (label) byKind[label] = (byKind[label] || 0) + 1;
+      if (r.axis) byAxis[r.axis] = (byAxis[r.axis] || 0) + 1;
+      if (r.cat === '模式') families[modeFamily(r)]++;
+      if (r.pair) {
+        pairIds[r.pair] = true;
+        paired++;
+      }
     });
     var byGroup = termCensus();
     var termN = 0;
     Object.keys(byGroup).forEach(function (g) { termN += byGroup[g]; });
-    var schemes = RAW.filter(function (r) { return SCHEME_CATS.indexOf(r.cat) >= 0; }).length;
+    var kindN = Object.keys(byKind).length;
     return {
       entries: RAW.length,
-      categories: Object.keys(byCat).length,
-      schemes: schemes,
-      algos: schemes,
+      axes: axisList().length || Object.keys(byAxis).length,
+      kinds: kindN,
+      categories: kindN,
+      pairs: Object.keys(pairIds).length,
+      paired: paired,
+      algos: RAW.filter(function (r) { return r.axis === '对象' && r.cat === '算法'; }).length,
       modes: families.linear + families.sparse + families.kv + families.fa,
       modeLinear: families.linear,
       modeSparse: families.sparse,
@@ -352,34 +395,59 @@
       steps: (window.STEPS || []).length,
       terms: termN,
       termGroups: Object.keys(byGroup).length,
-      byCat: byCat,
+      byKind: byKind,
+      byAxis: byAxis,
       byGroup: byGroup
     };
   }
 
   function countValue(c, key) {
-    if (key.indexOf('cat:') === 0) return c.byCat[key.slice(4)];
+    if (key.indexOf('axis:') === 0) return c.byAxis[key.slice(5)];
+    if (key.indexOf('kind:') === 0) return c.byKind[key.slice(5)];
     if (key.indexOf('term:') === 0) return c.byGroup[key.slice(5)];
     return c[key];
+  }
+
+  function fillAxisSelect() {
+    var sel = el('fAxis');
+    if (!sel || !window.RAW) return;
+    var cur = algoState.axis || sel.value || 'all';
+    var c = counts();
+    var html = '<option value="all">全部轴 · ' + window.RAW.length + '</option>';
+    axisList().forEach(function (a) {
+      var n = c.byAxis[a.name] || 0;
+      if (!n) return;
+      html += '<option value="' + esc(a.name) + '">' + esc(a.name) + ' · ' + n + '</option>';
+    });
+    sel.innerHTML = html;
+    sel.value = html.indexOf('value="' + cur + '"') >= 0 ? cur : 'all';
+    algoState.axis = sel.value;
   }
 
   function fillCatSelect() {
     var sel = el('fCat');
     if (!sel || !window.RAW) return;
-    var present = {};
-    window.RAW.forEach(function (r) { if (r.cat) present[r.cat] = true; });
-    var cats = CAT_ORDER.filter(function (cat) { return present[cat]; });
-    Object.keys(present).forEach(function (cat) {
-      if (cats.indexOf(cat) < 0) cats.push(cat);
-    });
-    var cur = sel.value || 'all';
-    var html = '<option value="all">全部类别 · ' + window.RAW.length + '</option>';
-    cats.forEach(function (cat) {
-      var n = window.RAW.filter(function (r) { return r.cat === cat; }).length;
-      html += '<option value="' + esc(cat) + '">' + esc(cat) + ' · ' + n + '</option>';
+    var axis = algoState.axis || 'all';
+    var cur = algoState.cat || 'all';
+    var html = '<option value="all">' + (axis === 'all' ? '全部类别' : '该轴全部类别') + '</option>';
+    var curOk = cur === 'all';
+    axisList().forEach(function (a) {
+      if (axis !== 'all' && a.name !== axis) return;
+      var opts = '';
+      (a.kinds || []).forEach(function (k) {
+        var n = window.RAW.filter(function (r) { return r.axis === a.name && r.cat === k.name; }).length;
+        if (!n) return;
+        if (k.name === cur) curOk = true;
+        opts += '<option value="' + esc(k.name) + '">' + esc(a.name) + ' · ' + esc(k.name) + ' · ' + n + '</option>';
+      });
+      if (opts) html += '<optgroup label="' + esc(a.name) + '">' + opts + '</optgroup>';
     });
     sel.innerHTML = html;
-    if (sel.querySelector('option[value="' + cur.replace(/"/g, '') + '"]')) sel.value = cur;
+    if (!curOk) {
+      algoState.cat = 'all';
+      cur = 'all';
+    }
+    sel.value = cur;
   }
 
   function fillStats() {
@@ -388,22 +456,13 @@
       var v = countValue(c, n.getAttribute('data-count') || '');
       if (v != null) n.textContent = String(v);
     });
-    var catHost = el('catCounts');
-    if (catHost) {
-      var cats = CAT_ORDER.filter(function (cat) { return c.byCat[cat]; });
-      Object.keys(c.byCat).forEach(function (cat) {
-        if (cats.indexOf(cat) < 0) cats.push(cat);
-      });
-      catHost.innerHTML = cats.map(function (cat) {
-        return '<span class="badge ghost">' + esc(cat) + ' · ' + c.byCat[cat] + '</span>';
-      }).join('');
-    }
+    fillAxisSelect();
     fillCatSelect();
   }
 
   function pageBlurb(p) {
     var c = counts();
-    if (p.k === 'algorithms') return c.entries + ' 条结构化条目，' + c.categories + ' 个类别';
+    if (p.k === 'algorithms') return c.entries + ' 条结构化条目，' + c.axes + ' 条分类轴';
     if (p.k === 'modes') return c.modes + ' 条量化模式的配置、收益与约束';
     if (p.k === 'glossary') return c.terms + ' 条术语，' + c.termGroups + ' 组';
     return p.d;
@@ -461,8 +520,8 @@
     });
   }
 
-  /* ---------------- 算法库 ---------------- */
-  var algoState = { q: '', cat: 'all', step: 'all', risk: 'all', sort: 'cat' };
+  /* ---------------- 条目索引 ---------------- */
+  var algoState = { q: '', axis: 'all', cat: 'all', step: 'all', risk: 'all', sort: 'cat' };
 
   function algoDetail(r) {
     function row(label, val) {
@@ -486,11 +545,29 @@
       '<a class="badge ghost" href="pipeline.html">查看完整流程</a>' +
       '</div>' +
       (r.src ? '<div class="src">来源：' + esc(r.src) + '</div>' : '') +
+      pairNote(r) +
       '</div>';
+  }
+
+  function pairMates(r) {
+    if (!r.pair) return [];
+    return (window.RAW || []).filter(function (o) { return o.id !== r.id && o.pair === r.pair; });
+  }
+
+  function pairNote(r) {
+    var mates = pairMates(r);
+    if (!mates.length) return '';
+    var links = mates.map(function (o) {
+      return '<a class="badge ghost" href="algorithms.html#algo-' + esc(o.id) + '">' +
+        esc(kindLabel(o)) + ' · ' + esc(o.name) + '</a>';
+    }).join('');
+    return '<div class="flexrow" style="margin-top:10px"><span class="badge cat">同一技术的另一类登记</span>' + links + '</div>' +
+      '<p class="small muted" style="margin:6px 0 0">模式写位宽和动静态配置，算法写方法。这些登记都保留；条目总数按登记条数计，不合并。</p>';
   }
 
   function algoMatches(r) {
     var st = algoState;
+    if (st.axis !== 'all' && r.axis !== st.axis) return false;
     if (st.cat !== 'all' && r.cat !== st.cat) return false;
     if (st.step !== 'all' && (r.steps || []).indexOf(st.step) < 0) return false;
     if (st.risk !== 'all') {
@@ -499,7 +576,7 @@
       if (st.risk === 'low' && r.risk >= 3) return false;
     }
     if (st.q) {
-      var hay = [r.name, r.en, r.cat, r.p, r.pros, r.cons, r.scope, r.prec, r.comp, r.hw, r.lim, r.cfg]
+      var hay = [r.name, r.en, r.axis, r.cat, kindLabel(r), oldKindName(r), r.p, r.pros, r.cons, r.scope, r.prec, r.comp, r.hw, r.lim, r.cfg]
         .join(' ').toLowerCase();
       if (hay.indexOf(st.q) < 0) return false;
     }
@@ -516,23 +593,30 @@
     else if (algoState.sort === 'risk-asc') list.sort(function (a, b) { return a.risk - b.risk || a.name.localeCompare(b.name, 'zh'); });
     else if (algoState.sort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name, 'zh'); });
     else list.sort(function (a, b) {
-      var d = CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat);
+      var d = kindIndex(a) - kindIndex(b);
       return d !== 0 ? d : a.name.localeCompare(b.name, 'zh');
     });
 
-    var html = '', lastCat = '';
+    var html = '', lastAxis = '', lastCat = '';
     list.forEach(function (r) {
+      if (algoState.sort === 'cat' && r.axis !== lastAxis) {
+        lastAxis = r.axis;
+        lastCat = '';
+        var nAxis = list.filter(function (x) { return x.axis === r.axis; }).length;
+        html += '<div class="group-head axis"><span class="dot" style="background:' + axisColor(r.axis) + '"></span>' +
+          '<b>' + esc(r.axis) + '</b><span class="muted small">' + nAxis + ' 条</span></div>';
+      }
       if (algoState.sort === 'cat' && r.cat !== lastCat) {
         lastCat = r.cat;
-        var n = list.filter(function (x) { return x.cat === r.cat; }).length;
-        html += '<div class="group-head"><span class="dot" style="background:' + (CAT_COLOR[r.cat] || '#4c6578') + '"></span>' +
+        var n = list.filter(function (x) { return x.axis === r.axis && x.cat === r.cat; }).length;
+        html += '<div class="group-head kind"><span class="dot" style="background:' + kindColor(r.axis, r.cat) + '"></span>' +
           '<b>' + esc(r.cat) + '</b><span class="muted small">' + n + ' 条</span></div>';
       }
       html += '<details class="algo" id="algo-' + esc(r.id) + '">' +
         '<summary>' +
         '<span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
         '<em>' + esc(truncate(r.p, 74)) + '</em></span>' +
-        '<span>' + catBadge(r.cat) + '</span>' +
+        '<span>' + catBadge(r) + '</span>' +
         '<span class="riskcell">风险' + riskBadge(r.risk) + '</span>' +
         '<span class="arrow">▶</span>' +
         '</summary>' + algoDetail(r) + '</details>';
@@ -547,8 +631,14 @@
 
   function bindAlgoFilters() {
     if (!el('algoList')) return;
-    var q = el('fQ'), cat = el('fCat'), step = el('fStep'), risk = el('fRisk'), sort = el('fSort');
+    var q = el('fQ'), axis = el('fAxis'), cat = el('fCat'), step = el('fStep'), risk = el('fRisk'), sort = el('fSort');
     if (q) q.addEventListener('input', function () { algoState.q = q.value.trim().toLowerCase(); renderAlgos(); });
+    if (axis) axis.addEventListener('change', function () {
+      algoState.axis = axis.value;
+      algoState.cat = 'all';
+      fillCatSelect();
+      renderAlgos();
+    });
     if (cat) cat.addEventListener('change', function () { algoState.cat = cat.value; renderAlgos(); });
     if (step) step.addEventListener('change', function () { algoState.step = step.value; renderAlgos(); });
     if (risk) risk.addEventListener('change', function () { algoState.risk = risk.value; renderAlgos(); });
@@ -564,9 +654,10 @@
 
     var reset = el('resetFilters');
     if (reset) reset.addEventListener('click', function () {
-      algoState = { q: '', cat: 'all', step: 'all', risk: 'all', sort: 'cat' };
-      if (q) q.value = ''; if (cat) cat.value = 'all'; if (step) step.value = 'all';
+      algoState = { q: '', axis: 'all', cat: 'all', step: 'all', risk: 'all', sort: 'cat' };
+      if (q) q.value = ''; if (axis) axis.value = 'all'; if (step) step.value = 'all';
       if (risk) risk.value = 'all'; if (sort) sort.value = 'cat';
+      fillCatSelect();
       renderAlgos();
     });
 
@@ -638,11 +729,11 @@
   }
 
   /* ---------------- 模式卡片 ----------------
-     只渲染 RAW 里 cat 为「量化模式」的条目。不再在这里追加内联模式。 */
+     只渲染对象轴上的「模式」。不再在这里追加内联模式。 */
   function renderModes() {
     var host = el('modeCards');
     if (!host || !window.RAW) return;
-    var list = window.RAW.filter(function (r) { return r.cat === '量化模式'; });
+    var list = window.RAW.filter(function (r) { return r.axis === '对象' && r.cat === '模式'; });
     host.innerHTML = list.map(function (r) {
       return '<details class="algo" id="algo-' + esc(r.id) + '">' +
         '<summary><span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
@@ -825,14 +916,14 @@
 
     (window.RAW || []).forEach(function (r) {
       var href;
-      if (r.cat === '量化模式') href = 'modes.html#algo-' + r.id;
-      else if (r.cat === '部署引擎' || r.cat === '导出格式') href = 'hardware.html#algo-' + r.id;
-      else if (r.cat === '落地案例') href = 'benchmarks.html#algo-' + r.id;
+      if (r.cat === '模式') href = 'modes.html#algo-' + r.id;
+      else if (r.cat === '引擎' || r.cat === '格式') href = 'hardware.html#algo-' + r.id;
+      else if (r.cat === '案例') href = 'benchmarks.html#algo-' + r.id;
       else href = 'algorithms.html#algo-' + r.id;
       idx.push({
-        g: r.cat === '量化模式' ? '量化模式' : '条目',
-        t: r.name, s: r.en || r.cat, href: href,
-        k: [r.name, r.en, r.cat, r.p, r.pros, r.cons, r.scope, r.cfg].join(' ').toLowerCase()
+        g: kindLabel(r),
+        t: r.name, s: (r.en ? r.en + ' · ' : '') + kindLabel(r), href: href,
+        k: [r.name, r.en, r.axis, r.cat, kindLabel(r), oldKindName(r), r.p, r.pros, r.cons, r.scope, r.cfg].join(' ').toLowerCase()
       });
     });
 
@@ -1007,9 +1098,9 @@
     renderSteps();
     applyHighlight();
     renderModes();
-    renderCardList('engineCards', '部署引擎');
-    renderCardList('formatCards', '导出格式');
-    renderCardList('caseCards', '落地案例');
+    renderCardList('engineCards', '引擎');
+    renderCardList('formatCards', '格式');
+    renderCardList('caseCards', '案例');
     applyHighlight();
     bindTermFilter();
     bindMotion();

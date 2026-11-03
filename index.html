@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大模型量化知识库 · 首页</title>
 <meta name="description" content="用可交互动画讲清量化基础：scale、per-tensor / per-channel / per-row / per-group / per-token、误差与显存收益。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/site.css?v=17">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
 <link rel="stylesheet" href="assets/wf/quant-hero.css?v=3">
 </head>
@@ -195,10 +195,10 @@
       <h2><span class="num">03</span>知识库目录</h2>
       <p class="section-lead">按主题查阅：从概念、机制到模式、硬件与实测数据。</p>
       <div class="page-facts" aria-label="知识库规模">
-        <div class="pf"><b data-count="entries">88</b><span>结构化条目，算法库全量索引</span></div>
-        <div class="pf"><b data-count="schemes">35</b><span>量化与分析方案：算法、离群抑制、敏感层、注意力头</span></div>
-        <div class="pf"><b data-count="categories">13</b><span>条目类别</span></div>
-        <div class="pf"><b data-count="modes">22</b><span>量化模式</span></div>
+        <div class="pf"><b data-count="entries">–</b><span>结构化条目，条目索引全量</span></div>
+        <div class="pf"><b data-count="axes">–</b><span>分类轴：对象、目的、产物、资源、证据</span></div>
+        <div class="pf"><b data-count="kinds">–</b><span>轴内类别</span></div>
+        <div class="pf"><b data-count="modes">–</b><span>对象 · 模式</span></div>
         <div class="pf"><b data-count="terms">48</b><span>术语</span></div>
         <div class="pf"><b data-count="termGroups">5</b><span>术语分组</span></div>
       </div>
@@ -206,7 +206,7 @@
         <a class="jump" href="concepts.html"><span class="ic" data-icon="layers"></span><span class="jt"><b>核心概念</b><span>方案描述、粒度热力图与误差来源</span></span></a>
         <a class="jump" href="runtime.html"><span class="ic teal" data-icon="route"></span><span class="jt"><b>运行链路</b><span>一次推理的算子与量化落点</span></span></a>
         <a class="jump" href="methods.html"><span class="ic" data-icon="book"></span><span class="jt"><b>方法与机制</b><span>误差补偿与工程约束</span></span></a>
-        <a class="jump" href="algorithms.html"><span class="ic" data-icon="list"></span><span class="jt"><b>算法库</b><span>方案、代价与适用边界</span></span></a>
+        <a class="jump" href="algorithms.html"><span class="ic" data-icon="list"></span><span class="jt"><b>条目索引</b><span>五条轴上的条目、代价与边界</span></span></a>
         <a class="jump" href="modes.html"><span class="ic teal" data-icon="sliders"></span><span class="jt"><b>量化模式</b><span>模式组合与前置约束</span></span></a>
         <a class="jump" href="practices.html"><span class="ic green" data-icon="tool"></span><span class="jt"><b>工程实践</b><span>校准、显存与故障</span></span></a>
         <a class="jump" href="pipeline.html"><span class="ic green" data-icon="flow"></span><span class="jt"><b>端到端流程</b><span>从评估到部署的完整链路</span></span></a>
@@ -230,7 +230,7 @@
       <b>站内导航</b>
       <div class="links">
         <a href="concepts.html">核心概念</a>
-        <a href="algorithms.html">算法库</a>
+        <a href="algorithms.html">条目索引</a>
         <a href="modes.html">量化模式</a>
         <a href="pipeline.html">端到端流程</a>
         <a href="hardware.html">硬件与部署</a>
@@ -241,11 +241,11 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=2"></script>
+<script src="assets/data.js?v=3"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=1"></script>
 <script src="assets/wf/quant-hero.js?v=5"></script>
-<script src="assets/site.js?v=10"></script>
+<script src="assets/site.js?v=11"></script>
 <script>
 /* 显存堆叠条：进入视口后生长 */
 (function () {

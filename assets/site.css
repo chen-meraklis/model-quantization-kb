@@ -522,6 +522,9 @@ pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
 .group-head:first-child { margin-top: 0; }
 .group-head b { font-weight: 650; }
 .group-head .dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+.group-head.axis { margin-top: 26px; }
+.group-head.axis:first-child { margin-top: 0; }
+.group-head.kind { margin: 8px 0 2px 16px; }
 
 /* ---------- 17. 图表 ---------- */
 .chart-card {
