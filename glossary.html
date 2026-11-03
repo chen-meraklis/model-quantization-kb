@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>术语表 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化知识库术语表：数值格式、量化粒度、参数获取方式、量化模式、算法机制与工程术语的准确定义与对照。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/site.css?v=17">
 </head>
 <body data-page="glossary" data-crumb="术语表">
 
@@ -19,23 +19,27 @@
       <h1>术语表</h1>
       <p class="lead">
         量化争议多来自同名不同义：<strong>“动态”</strong>指参数获取方式，<strong>“per-token”</strong>指统计粒度。
-      </p></div>
+      </p>
+      <div class="page-facts" aria-label="术语规模">
+        <div class="pf"><b data-count="terms">50</b><span>术语，与检索区词条一致</span></div>
+        <div class="pf"><b data-count="termGroups">5</b><span>分组：数值、粒度、模式、算法、工程</span></div>
+      </div></div>
 
     <section class="block">
       <h2><span class="num">01</span>术语在知识体系中的位置</h2>
       <p>
-        术语表面上分散，按其回答的问题可归为数值表示、量化单位、模式组合与工程评测等分区，并呈<strong>层层收敛</strong>关系：
-        先确定数值的存储方式，再确定共享参数的元素范围，然后组合为模式，最后由工程与评测决定可用性。
-        算法机制作为交叉组，单列于检索区。
+        术语按检索区的五组排列：数值表示、粒度与参数获取、模式与结构、算法与机制、工程与评测。
+        前四步仍是层层收敛：先确定数值怎么存，再确定多少元素共享参数，然后组成模式，最后由工程与评测决定能不能用。
+        算法与机制是并列的第五组，不是地图外面的附注。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
           <span class="vz-tag">图 1</span>
-          <b>术语地图：主分区与交叉组</b>
-          <span class="vz-sub">数值 → 单位 → 模式 → 工程；算法机制为交叉组</span>
+          <b>术语地图：与检索区相同的五组</b>
+          <span class="vz-sub">数值、粒度、模式、算法、工程</span>
         </div>
         <div class="vz-body">
-        <svg viewBox="0 8 1060 274" role="img" aria-label="量化术语主分区与相互支撑关系示意图；算法机制作为交叉组">
+        <svg viewBox="0 8 1060 274" role="img" aria-label="量化术语五组：数值表示、粒度与参数获取、模式与结构、算法与机制、工程与评测">
           <defs>
             <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
@@ -53,7 +57,7 @@
           <text x="36" y="176" font-size="11.5" fill="#5b7185">伪量化 FakeQuant</text>
 
           <rect x="280" y="48" width="240" height="150" rx="11" fill="#eef7f8" stroke="#c9e3e5"/>
-          <text x="296" y="74" font-size="12.5" fill="#0e7c86" font-weight="600">量化单位</text>
+          <text x="296" y="74" font-size="12.5" fill="#0e7c86" font-weight="600">粒度与参数获取</text>
           <text x="296" y="92" font-size="11" fill="#98a2b3">多少元素共享一组参数</text>
           <text x="296" y="116" font-size="11.5" fill="#5b7185">per-tensor · per-channel</text>
           <text x="296" y="136" font-size="11.5" fill="#5b7185">per-token · per-group</text>
@@ -61,7 +65,7 @@
           <text x="296" y="176" font-size="11.5" fill="#5b7185">静态 / 动态</text>
 
           <rect x="540" y="48" width="240" height="150" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
-          <text x="556" y="74" font-size="12.5" fill="#1d7a4c" font-weight="600">模式组合</text>
+          <text x="556" y="74" font-size="12.5" fill="#1d7a4c" font-weight="600">模式与结构</text>
           <text x="556" y="92" font-size="11" fill="#98a2b3">哪些张量被怎样量化</text>
           <text x="556" y="116" font-size="11.5" fill="#5b7185">W8A8 · W4A4 · W4A8</text>
           <text x="556" y="136" font-size="11.5" fill="#5b7185">KVCache 量化 · FA 量化</text>
@@ -72,7 +76,7 @@
           <text x="816" y="74" font-size="12.5" fill="#b26a00" font-weight="600">工程与评测</text>
           <text x="816" y="92" font-size="11" fill="#98a2b3">结果能否落地与复现</text>
           <text x="816" y="116" font-size="11.5" fill="#5b7185">校准集 · 自动调优</text>
-          <text x="816" y="136" font-size="11.5" fill="#5b7185">量化回退 · 敏感层分析</text>
+          <text x="816" y="136" font-size="11.5" fill="#5b7185">量化回退 · IR / FakeQuant</text>
           <text x="816" y="156" font-size="11.5" fill="#5b7185">AscendV1 · compressed-tensors</text>
           <text x="816" y="176" font-size="11.5" fill="#5b7185">AISBench · badcase</text>
 
@@ -80,12 +84,12 @@
           <path d="M523,123 L537,123" stroke="#b6c8d8" marker-end="url(#arg)"/>
           <path d="M783,123 L797,123" stroke="#b6c8d8" marker-end="url(#arg)"/>
 
-          <rect x="20" y="218" width="1020" height="54" rx="10" fill="#f8fafc" stroke="#e4e7ec"/>
-          <text x="38" y="240" font-size="11.5" fill="#0b4a7a" font-weight="600">读法示例</text>
-          <text x="38" y="259" font-size="11.5" fill="#5b7185">“W8A8 静态” = 权重 INT8 + 激活 INT8，scale 由离线校准得到；它没有说明粒度，粒度要看具体配置（权重多为 per-channel，激活多为 per-tensor）。</text>
+          <rect x="20" y="218" width="1020" height="54" rx="10" fill="#f6f3fb" stroke="#e2d8f3"/>
+          <text x="38" y="240" font-size="11.5" fill="#6b4c9a" font-weight="600">算法与机制</text>
+          <text x="38" y="259" font-size="11.5" fill="#5b7185">RTN · MinMax · SmoothQuant · Iterative / Flex Smooth · AWQ · GPTQ · 旋转 · 敏感层 · 注意力头。本组只写定义。</text>
         </svg>
         </div>
-        <figcaption>图 1 · 主分区依次回答：<b>如何存储 → 按什么单位统计 → 组合为什么模式 → 能否落地</b>；算法机制为交叉组。</figcaption>
+        <figcaption>图 1 · 五组与检索区同名：<b>如何存储 → 按什么单位统计 → 组成什么模式 → 用什么机制</b>，工程与评测决定能否落地。读法示例：“W8A8 静态”只说明权重和激活都是 INT8、scale 来自离线校准，粒度要另看配置。</figcaption>
       </figure>
     </section>
 
@@ -99,12 +103,12 @@
         <div class="field search">
           <input id="termQ" type="search" placeholder="检索术语，如 per-token、SmoothQuant、MXFP8、W8A8、校准集" aria-label="检索术语">
         </div>
-        <div class="count">匹配结果</div>
+        <div class="count" id="termCount"><b data-count="terms">50</b> 条</div>
       </div>
 
       <div id="termList">
 
-        <div class="group-head"><span class="dot" style="background:#0b4a7a"></span><b>数值表示</b></div>
+        <div class="group-head"><span class="dot" style="background:#0b4a7a"></span><b>数值表示</b><span class="muted small"><span data-count="term:数值表示">11</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>INT8</b><span class="en">8-bit Integer</span>
@@ -134,7 +138,7 @@
           <div class="term">
             <b>NVFP4</b><span class="en">NVIDIA FP4</span>
             <p>E2M1 元素，每 16 个元素共享一个 FP8 块 scale；另设 FP32 全局 scale。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="concepts.html#c3">量化粒度</a></div>
+            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="modes.html#algo-m-nvfp4">NVFP4 模式</a></div>
           </div>
           <div class="term">
             <b>E8M0</b><span class="en">8-bit Exponent-only Scale</span>
@@ -269,7 +273,7 @@
           <figcaption>图 2 · <b>格式的差别不是「先进与否」</b>，而是把位宽分给指数还是尾数、要不要额外分组 scale。</figcaption>
         </figure>
 
-        <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b></div>
+        <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b><span class="muted small"><span data-count="term:粒度与参数获取">8</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>per-tensor</b><span class="en">Per-Tensor Quantization</span>
@@ -512,7 +516,7 @@
           <figcaption>图 4 · 同一激活张量，静态一组 scale 管全程，动态逐 token 现算</figcaption>
         </figure>
 
-        <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b></div>
+        <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b><span class="muted small"><span data-count="term:模式与结构">11</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>量化模式</b><span class="en">Quantization Mode</span>
@@ -537,12 +541,12 @@
           <div class="term">
             <b>W4A16</b><span class="en">Weight 4-bit, Activation FP16</span>
             <p>仅权重量化到 4bit，激活保留 FP16；主要降低权重访存，不引入整数 GEMM。</p>
-            <div class="rel">→ <a href="runtime.html#r4">运行链路</a> · <a href="hardware.html">硬件与部署</a></div>
+            <div class="rel">→ <a href="modes.html#algo-m-w4a16">W4A16 模式</a> · <a href="runtime.html#r4">运行链路</a></div>
           </div>
           <div class="term">
             <b>W8A16</b><span class="en">Weight 8-bit, Activation FP16</span>
-            <p>只压权重、激活保留 FP16；MindIE 路径已验证，通用适配器亦提供支持。</p>
-            <div class="rel">→ <a href="modes.html#algo-m-w8a16">W8A16 静态</a> · <a href="hardware.html">硬件与部署</a></div>
+            <p>只压权重，激活保留 FP16。</p>
+            <div class="rel">→ <a href="modes.html#algo-m-w8a16">W8A16 静态</a> · <a href="hardware.html#h-gate">引擎范围</a></div>
           </div>
           <div class="term">
             <b>KVCache 量化</b><span class="en">KV Cache Quantization</span>
@@ -556,8 +560,8 @@
           </div>
           <div class="term">
             <b>PD-Mix</b><span class="en">Prefill / Decode Mixed Quantization</span>
-            <p>prefill per-token、decode per-tensor；PDMIX 方案仅 MindIE 支持。</p>
-            <div class="rel">→ <a href="modes.html#algo-m-w8a8mix">W8A8 PD-Mix</a></div>
+            <p>prefill 与 decode 使用不同的激活粒度。</p>
+            <div class="rel">→ <a href="modes.html#algo-m-w8a8mix">W8A8 PD-Mix</a> · <a href="hardware.html#h-gate">引擎范围</a></div>
           </div>
           <div class="term">
             <b>C8</b><span class="en">Attention Low-Precision Capability</span>
@@ -567,16 +571,26 @@
           <div class="term">
             <b>稀疏量化（S）</b><span class="en">Sparse Quantization</span>
             <p>以稀疏压缩为目标的一族方案：W8A8S 通过码本子集收窄，W16A16S 通过浮点置零；不等同于结构化剪枝或 MoE 专家剪枝。</p>
-            <div class="rel">→ <a href="modes.html#algo-m-w8a8spr">W8A8 稀疏</a></div>
+            <div class="rel">→ <a href="modes.html#algo-m-w8a8spr">W8A8 稀疏</a> · <a href="algorithms.html#algo-a-sparse-24">2:4</a></div>
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b></div>
+        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b><span class="muted small"><span data-count="term:算法与机制">12</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>RTN</b><span class="en">Round-to-Nearest</span>
             <p>逐值舍入到最近格点，不依赖校准，也不做误差补偿；常作为低比特量化的基线。</p>
-            <div class="rel">→ <a href="methods.html#md2">方法与机制</a> · <a href="algorithms.html#algo-a-minmax">MinMax 条目</a></div>
+            <div class="rel">→ <a href="algorithms.html#algo-a-rtn">RTN 条目</a> · <a href="methods.html#md2">方法与机制</a></div>
+          </div>
+          <div class="term">
+            <b>QAT</b><span class="en">Quantization-Aware Training</span>
+            <p>训练或微调时插入伪量化，让权重适应量化误差。与训练后量化不是同一条路径。</p>
+            <div class="rel">→ <a href="algorithms.html#algo-a-qat">QAT 条目</a></div>
+          </div>
+          <div class="term">
+            <b>2:4 结构化稀疏</b><span class="en">2:4 Structured Sparsity</span>
+            <p>每 4 个权重保留 2 个非零。不等于码本稀疏、浮点置零或专家剪枝。</p>
+            <div class="rel">→ <a href="algorithms.html#algo-a-sparse-24">2:4 条目</a></div>
           </div>
           <div class="term">
             <b>MinMax</b><span class="en">Min-Max Quantization</span>
@@ -590,13 +604,13 @@
           </div>
           <div class="term">
             <b>Iterative Smooth</b><span class="en">Iterative Smoothing</span>
-            <p>迭代搜 α 并区分对称性；α0.5 得 3.33，α0.9 得 63.33。</p>
-            <div class="rel">→ <a href="algorithms.html#algo-o-iterative-smooth">Iterative Smooth</a> · <a href="benchmarks.html">实测数据</a></div>
+            <p>在 SmoothQuant 上迭代搜索平滑系数，并区分对称与非对称。</p>
+            <div class="rel">→ <a href="algorithms.html#algo-o-iterative-smooth">Iterative Smooth</a> · <a href="benchmarks.html#algo-b-qwen3-32b">实测阶梯</a></div>
           </div>
           <div class="term">
             <b>Flex Smooth Quant</b><span class="en">Flexible Smooth Quant</span>
-            <p>放宽 α 做网格搜索，精度更好；公开案例约 1380s。</p>
-            <div class="rel">→ <a href="algorithms.html#algo-o-flex-smooth">Flex Smooth 条目</a></div>
+            <p>放宽平滑系数的搜索范围，用网格比较多组取值。</p>
+            <div class="rel">→ <a href="algorithms.html#algo-o-flex-smooth">Flex Smooth 条目</a> · <a href="benchmarks.html#algo-b-qwen3-32b">实测阶梯</a></div>
           </div>
           <div class="term">
             <b>AWQ</b><span class="en">Activation-aware Weight Quantization</span>
@@ -625,12 +639,12 @@
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#b26a00"></span><b>工程与评测</b></div>
+        <div class="group-head"><span class="dot" style="background:#b26a00"></span><b>工程与评测</b><span class="muted small"><span data-count="term:工程与评测">8</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>校准集</b><span class="en">Calibration Dataset</span>
             <p>统计激活分布、求解静态参数的样本集。</p>
-            <div class="rel">→ <a href="algorithms.html#algo-c-custom-calib">自定义校准集</a> · <a href="pipeline.html#s3">环节 03</a></div>
+            <div class="rel">→ <a href="practices.html#p1">规模与配比</a> · <a href="pipeline.html#s3">环节 03</a></div>
           </div>
           <div class="term">
             <b>IR / FakeQuant 层</b><span class="en">Intermediate Representation</span>
@@ -664,8 +678,8 @@
           </div>
           <div class="term">
             <b>badcase</b><span class="en">Bad Case</span>
-            <p>浮点答对、量化答错的样本；入校准集同集 +8.09。</p>
-            <div class="rel">→ <a href="benchmarks.html#b-tune">GPQA 边际收益</a></div>
+            <p>浮点答对、量化答错的样本，可放进校准集做对照。</p>
+            <div class="rel">→ <a href="benchmarks.html#b-margin">边际收益</a></div>
           </div>
         </div>
 
@@ -720,25 +734,25 @@
     </section>
 
     <section class="block">
-      <h2><span class="num">04</span>延伸阅读</h2>
+      <h2><span class="num">04</span>继续阅读</h2>
       <div class="grid cols-3">
-        <a class="card" href="concepts.html">
-          <div class="card-ico-row"><span class="ic sm teal" data-icon="book"></span><span class="kicker">Concepts</span></div>
-          <h3>核心概念</h3>
-          <p class="small muted mb0">术语背后的原理与公式，配原理示意图。</p>
-          <span class="more">进入概念页 →</span>
+        <a class="card" href="benchmarks.html#b-tune">
+          <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">数字不在术语里</span></div>
+          <h3>实测阶梯</h3>
+          <p class="small muted mb0">Iterative Smooth、Flex Smooth 和 badcase 的分数与耗时只写在实测页。</p>
+          <span class="more">打开阶梯 →</span>
         </a>
-        <a class="card" href="algorithms.html">
-          <div class="card-ico-row"><span class="ic sm purple" data-icon="list"></span><span class="kicker">Algorithms</span></div>
-          <h3>算法库</h3>
-          <p class="small muted mb0">各方案的代价与配置要点。</p>
-          <span class="more">检索算法 →</span>
+        <a class="card" href="hardware.html#h-gate">
+          <div class="card-ico-row"><span class="ic sm amber" data-icon="cpu"></span><span class="kicker">引擎范围</span></div>
+          <h3>C8、稀疏、W8A16</h3>
+          <p class="small muted mb0">术语只保留定义。谁支持这些模式，看硬件页。</p>
+          <span class="more">看约束表 →</span>
         </a>
-        <a class="card" href="modes.html">
-          <div class="card-ico-row"><span class="ic sm amber" data-icon="sliders"></span><span class="kicker">Modes</span></div>
-          <h3>量化模式</h3>
-          <p class="small muted mb0">模式的命名规则与组合决策。</p>
-          <span class="more">对比模式 →</span>
+        <a class="card" href="concepts.html#c8">
+          <div class="card-ico-row"><span class="ic sm teal" data-icon="book"></span><span class="kicker">公式</span></div>
+          <h3>KV 与 FA</h3>
+          <p class="small muted mb0">减半口径和 Q/K/V 的区别在概念页，不在词条里再写一遍。</p>
+          <span class="more">打开概念 →</span>
         </a>
       </div>
     </section>
@@ -762,8 +776,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>
 

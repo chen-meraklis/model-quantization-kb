@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>实测数据 · 大模型量化知识库</title>
 <meta name="description" content="公开的量化实测数据：Qwen3-32B AIME25 调优阶梯、GPQA 与 OCRBench 精度变化、Qwen3.6-27B 压缩率与耗时。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/site.css?v=17">
 </head>
 <body data-page="benchmarks" data-crumb="实测数据">
 
@@ -23,7 +23,7 @@
       </p></div>
 
     <section class="block" id="b-tune">
-      <h2><span class="num">01</span>Qwen3-32B W8A8：一次完整的精度调优过程</h2>
+      <h2 id="algo-b-qwen3-32b"><span class="num">01</span>Qwen3-32B W8A8：一次完整的精度调优过程</h2>
       <p>
         该案例较完整地呈现了调优过程。初始配置（全静态 per-channel / per-tensor + Smooth Quant）量化后对话输出<strong>乱码</strong>，
         AIME25 精度为 0。调优按“离群值抑制 → 激活性量化粒度 → 校准集 → 回退”的顺序推进，精度最终达到 70.00%。
@@ -117,8 +117,9 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="b-others">
       <h2><span class="num">02</span>其他模型的精度变化</h2>
+      <p class="small muted" id="algo-b-deepseek-v4">DeepSeek-V4-Flash 与 <a id="algo-b-kimi-k3" href="algorithms.html#algo-b-kimi-k3">Kimi-K3</a> 的任务分数在下图。条目字段在 <a href="algorithms.html#algo-b-deepseek-v4">条目索引</a>，这里不重复展开。</p>
       <figure class="vz wide" style="margin:0">
         <div class="vz-head">
           <span class="vz-tag">图 2</span>
@@ -187,8 +188,8 @@
       </div>
     </section>
 
-    <section class="block">
-      <h2><span class="num">03</span>压缩率与量化耗时</h2>
+    <section class="block" id="b-size">
+      <h2 id="algo-b-qwen36"><span class="num">03</span>压缩率与量化耗时</h2>
       <div class="grid cols-2">
         <figure class="vz fit" style="margin:0">
           <div class="vz-head">
@@ -235,7 +236,7 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="b-margin">
       <h2><span class="num">04</span>校准集与回退的边际收益</h2>
       <p>
         同一案例在 GPQA 上验证了两类备选手段：把 badcase 样本加入校准集，以及回退量化敏感层。
@@ -294,7 +295,7 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="b-eval">
       <h2><span class="num">05</span>评测口径与复现要求</h2>
       <p>
         实测数字只有在对齐口径后才可比较。<strong>跨案例直接比耗时、或用困惑度代替准确率，都会得到相反结论</strong>。
@@ -335,15 +336,51 @@
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>不存在固定的精度下降幅度</b>
-          <p>公开资料未给出统一数值的场景，一律标注为「公开资料未给统一数值」。同一模式下，校准集、粒度与离群值抑制都会改变结果，
-          因此不能以固定下降幅度描述量化影响。</p>
+          <p>没有出处的场景写「知识库尚未给出统一数值」。同一模式下，校准集、粒度与离群值抑制都会改变结果，
+          因此不能以固定下降幅度描述量化影响。负例和方差见下一节。</p>
         </div>
       </div>
     </section>
 
-    <section class="block">
-      <h2><span class="num">06</span>落地案例</h2>
-      <div class="algo-list" id="caseCards"></div>
+    <section class="block" id="b-gap">
+      <h2><span class="num">06</span>负例、方差与复现缺口</h2>
+      <p>
+        已记录的负向起点只有 <a href="#algo-b-qwen3-32b">Qwen3-32B</a> 阶梯的前两档：输出乱码，AIME25 为 0。
+        那是同一次调优的起点，不是一套独立的失败模型。没有第二例回退失败，也没有多 seed。
+        方差、显著性和评测样本量：知识库尚未给出统一数值。条目见 <a href="algorithms.html#algo-v-spread">评测方差、显著性与负例边界</a>。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>记录</th><th>数据集与工具</th><th>样本量</th><th>方差 / 显著性 / 多 seed</th></tr></thead>
+          <tbody>
+            <tr><td>Qwen3-32B AIME25 阶梯</td><td>AISBench；配置名 aime2025_gen_0_shot_chat_prompt</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Qwen3-32B GPQA 边际</td><td>GPQA；配置名 aime/gpqa 0-shot cot</td><td>评测样本量知识库尚未给出统一数值。校准集 48 条，加入 5 条 badcase 后 53 条，这是校准条数</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>DeepSeek-V4-Flash GPQA</td><td>图中有浮点与量化分数；数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Kimi-K3 GPQA / OCRBench</td><td>图中有分数；数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Qwen3.6-27B</td><td>体积与示例耗时，无任务分数</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Step-3.7-Flash</td><td>无单独精度阶梯</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="t-cap">分数仍以上方各节为准。这张表只标还缺的样本量、版本和方差，不另写一套精度。</p>
+    </section>
+
+    <section class="block" id="b-cases">
+      <h2><span class="num">07</span>案例跳转</h2>
+      <p id="algo-b-step37">Step-3.7-Flash 的公开记录只确认完成了 W8A8 MXFP8 适配，没有单独的精度阶梯。上面各节是数字的主叙述，条目字段在 <a href="algorithms.html#algo-b-step37">条目索引</a>。</p>
+      <div class="algo-list" id="caseCards">
+        <!-- 静态目录：site.js 在数据就绪后整段替换。锚点在上方叙述，这里只跳转。 -->
+        <div class="card">
+          <p class="small muted">脚本未执行时，从这里跳到对应叙述，不另开一份案例列表。</p>
+          <ul class="small mb0">
+            <li><a href="#algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b></a><span class="muted"> · Qwen3.6-27B W8A8</span></li>
+            <li><a href="#algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b></a><span class="muted"> · Qwen3-32B W8A8</span></li>
+            <li><a href="#algo-b-kimi-k3"><b>案例：Kimi-K3 W4A8 适配</b></a><span class="muted"> · Kimi-K3 W4A8</span></li>
+            <li><a href="#algo-b-deepseek-v4"><b>案例：DeepSeek-V4-Flash W8A8</b></a><span class="muted"> · DeepSeek-V4-Flash W8A8</span></li>
+            <li><a href="#algo-b-step37"><b>案例：Step-3.7-Flash W8A8 MXFP8</b></a><span class="muted"> · Step-3.7-Flash W8A8 MXFP8</span></li>
+          </ul>
+        </div>
+      </div>
     </section>
   </div>
 </main>
@@ -358,14 +395,14 @@
       <b>本页相关</b>
       <div class="links">
         <a href="pipeline.html#s7">环节 07 精度校验</a>
-        <a href="algorithms.html">算法库</a>
+        <a href="algorithms.html">条目索引</a>
         <a href="concepts.html#c6">离群值</a>
       </div>
     </div>
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>

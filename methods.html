@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/site.css?v=17">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -88,11 +88,11 @@
             <table>
               <thead><tr><th>目标</th><th>可选方案</th><th>收益</th><th>代价与前提</th></tr></thead>
               <tbody>
-                <tr><td>仅降低显存（较老架构）</td><td>INT4 权重（W4A16）</td><td>约 3.7× 压缩</td><td>通常需 GPTQ / AWQ 控制精度损失；不提升吞吐</td></tr>
+                <tr><td>仅降低显存（较老架构）</td><td>INT4 权重（<a href="algorithms.html#algo-m-w4a16">W4A16</a>）</td><td>约 3.7× 压缩</td><td>通常需 GPTQ / AWQ 控制精度损失；不提升吞吐。精度见条目</td></tr>
                 <tr><td>需要吞吐（支持 INT8 的架构）</td><td>W8A8 INT8</td><td>约 2×</td><td>静态激活需校准，对离群值敏感</td></tr>
                 <tr><td>通用优先（支持 FP8 的架构）</td><td>W8A8 FP8</td><td>约 2×，精度损失较小</td><td>权重 per-channel / per-block，激活动态 per-token；RTN 即可用</td></tr>
                 <tr><td>MoE 专家</td><td>4bit 权重 + FP8 激活</td><td>显存收益接近 FP4</td><td>需按专家分组统计，路由层通常不量化</td></tr>
-                <tr><td>极致压缩（支持 NVFP4 的架构）</td><td>NVFP4</td><td>约 4×</td><td>双层缩放（全局 + group16），需校准全局 scale</td></tr>
+                <tr><td>极致压缩（支持 NVFP4 的架构）</td><td><a href="algorithms.html#algo-m-nvfp4">NVFP4</a></td><td>约 4×</td><td>双层缩放（全局 + group16），需校准全局 scale。实测精度见条目</td></tr>
                 <tr><td>无校准数据 / 跨平台</td><td>MXFP4</td><td>约 4×，免校准</td><td>group32 + 共享指数；精度通常低于 NVFP4</td></tr>
                 <tr><td>精度优先的 MX 路线</td><td>MXFP8</td><td>接近 FP8</td><td>压缩率低于 FP4</td></tr>
               </tbody>
@@ -120,12 +120,12 @@
             <table>
               <thead><tr><th>算法</th><th>补偿位置与做法</th><th>成本（8B 参考）</th><th>前提 / 失效边界</th></tr></thead>
               <tbody>
-                <tr><td><strong>RTN</strong><br><span class="small muted">Baseline</span></td><td>不补偿：逐值取最近格点，无需校准，不产生额外显存</td><td>权重约 1 分钟；含激活校准约 20 分钟</td><td>FP8 / FP4 上往往已可用；INT4 权重通常需要更强的算法</td></tr>
+                <tr><td><strong><a href="algorithms.html#algo-a-rtn">RTN</a></strong><br><span class="small muted">Baseline</span></td><td>不补偿：逐值取最近格点，无需校准，不产生额外显存</td><td>表内分钟级没有单独出处，条目不采纳</td><td>FP8 / FP4 上往往已可用；INT4 权重通常需要更强的算法</td></tr>
                 <tr><td><strong>GPTQ</strong><br><span class="small muted">Second-order</span></td><td>二阶：用校准激活构造 Hessian，逐列量化后按 <code>H⁻¹</code> 把残差分摊到尚未量化的列</td><td>约 30 分钟；额外一份 Hessian 显存</td><td>只需前向与线性代数；<code>block_size</code>、<code>dampening</code>、列重排是关键参数</td></tr>
                 <tr><td><strong>AWQ</strong><br><span class="small muted">Activation-aware</span></td><td>激活感知：按通道比较幅值，对重要通道做等价缩放，再搜索输出误差最小的 scale</td><td>多次前向搜索，与 GPTQ 同量级</td><td>对极端离群值、跨专家单尺度场景容易失效</td></tr>
                 <tr><td><strong>SmoothQuant</strong><br><span class="small muted">Equivalent transform</span></td><td>等价变换：把激活的离群幅值按通道迁移给权重，无搜索</td><td>成本最低；常作为 GPTQ 的前置步骤</td><td>缩放须能折进 LayerNorm 或后继权重；残差、并行分支、路由不可折入时失效</td></tr>
                 <tr><td><strong>AutoRound</strong><br><span class="small muted">Training-based</span></td><td>可训练舍入：把舍入与裁剪边界当作参数，用符号梯度联合优化</td><td>高于 GPTQ；需记录模块输入并做近似反向</td><td>精度不必然更好，收益依赖调参</td></tr>
-                <tr><td><strong>MoE 专家剪枝</strong><br><span class="small muted">Structural</span></td><td>结构性压缩：按路由加权激活的显著性删低分专家，同步裁剪路由器</td><td>视专家规模而定，不是数值量化</td><td>不能产生 2:4 细粒度稀疏；上限由专家数与 top-k 余量决定</td></tr>
+                <tr><td><strong>MoE 专家剪枝</strong><br><span class="small muted">Structural</span></td><td>结构性压缩：按路由加权激活的显著性删低分专家，同步裁剪路由器</td><td>视专家规模而定，不是数值量化</td><td>不能产生 <a href="algorithms.html#algo-a-sparse-24">2:4</a> 细粒度稀疏；上限由专家数与 top-k 余量决定</td></tr>
               </tbody>
             </table>
           </div>
@@ -197,8 +197,7 @@
           </div>
 
           <div class="stat-row" style="margin-top:16px">
-            <div class="stat"><b>≈1<small>min</small></b><span>RTN 权重 / 1 分钟量级</span></div>
-            <div class="stat"><b>≈20<small>min</small></b><span>RTN 含激活校准</span></div>
+            <div class="stat"><b>—</b><span>RTN 耗时：知识库尚未给出统一数值</span></div>
             <div class="stat accent"><b>≈30<small>min</small></b><span>GPTQ / AWQ 8B 参考</span></div>
             <div class="stat amber"><b>更低</b><span>SmoothQuant 无搜索</span></div>
           </div>
@@ -384,8 +383,7 @@
             <span class="ci" data-icon="check"></span>
             <div class="cb">
               <b>多卡并行</b>
-              <p>数据并行让各卡处理不相交的数据分片，在层边界汇总统计量，完成后广播结果、仅主进程落盘。
-              实测 8B 从单卡 745s 降到 2 卡 372s、4 卡 264s；30B-A3B 从 14207s 降到 3694s——接近线性，但保存阶段会成为新瓶颈。</p>
+              <p>各卡处理不相交的数据分片，在层边界汇总后再落盘。8B 与 30B-A3B 的单卡、2 卡、4 卡耗时和加速比见 <a href="practices.html#p3">工程实践</a>，这里不重复那组数字。</p>
             </div>
           </div>
         </section>
@@ -396,9 +394,8 @@
           <div class="callout note">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
-              <b>缓存显存</b>
-              <p>≈ <code>2 × 层数 × KV 头数 × head_dim × 每元素字节数</code>。
-              每个 token 的 K/V 都要保留到序列结束；每元素从 2 字节压到 1 字节，缓存直接减半，可容纳的上下文长度随之翻倍。</p>
+              <b>缓存怎么算</b>
+              <p>显存公式、随序列增长，以及 8bit 大约减半的口径在 <a href="concepts.html#c8">核心概念</a>。本节只说明写入和读取时，量化改了哪一步。</p>
             </div>
           </div>
 
@@ -579,31 +576,31 @@
             <span class="ci" data-icon="check"></span>
             <div class="cb">
               <b>其他常见失败情形</b>
-              <p>推理端把两个投影融合成一个线性层后无法解包新格式；量化目标名与保存后的参数名不一致；多 token 预测等旁挂层未单独处理。排查时先核对“描述文件声明的结构”与“实际保存的张量结构”是否逐项对应。</p>
+              <p>投影被融合、参数名对不上、旁挂层没单独处理，都按 <a href="practices.html#p4">工程实践的失败对照</a> 查。先对描述文件和实际保存的张量，不要在这里再列一份排查表。</p>
             </div>
           </div>
         </section>
 
         <section class="block">
-          <h2><span class="num">07</span>延伸阅读</h2>
+          <h2><span class="num">07</span>继续阅读</h2>
           <div class="grid cols-3">
-            <a class="card" href="practices.html">
-              <div class="kicker">Practices</div>
-              <h3>工程实践</h3>
-              <p class="small muted mb0">校准集配置、算法顺序与失败定位方法。</p>
-              <span class="more">查看实践 →</span>
+            <a class="card" href="concepts.html#c8">
+              <div class="kicker">公式</div>
+              <h3>KV Cache 口径</h3>
+              <p class="small muted mb0">显存公式和减半口径在概念页，本节只保留读写路径。</p>
+              <span class="more">打开概念 →</span>
             </a>
-            <a class="card" href="algorithms.html">
-              <div class="kicker">Algorithms</div>
-              <h3>算法条目</h3>
-              <p class="small muted mb0">逐条查原理、代价、适配模型与硬件约束。</p>
-              <span class="more">检索算法 →</span>
+            <a class="card" href="practices.html#p3">
+              <div class="kicker">同一组耗时</div>
+              <h3>多卡加速比</h3>
+              <p class="small muted mb0">8B 与 30B-A3B 的秒数和倍数只写在工程实践。</p>
+              <span class="more">看柱状图 →</span>
             </a>
-            <a class="card" href="benchmarks.html">
-              <div class="kicker">Evidence</div>
-              <h3>实测数据</h3>
-              <p class="small muted mb0">精度、压缩率与耗时的可核对结果。</p>
-              <span class="more">查看数据 →</span>
+            <a class="card" href="benchmarks.html#b-eval">
+              <div class="kicker">PPL 怎么用</div>
+              <h3>验收口径</h3>
+              <p class="small muted mb0">本节的 PPL 只是诊断例子。验收规则在实测页。</p>
+              <span class="more">看口径 →</span>
             </a>
           </div>
         </section>
@@ -629,7 +626,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>

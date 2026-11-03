@@ -268,12 +268,17 @@
 
 /* ---------- 08 KV Cache 计算器 ---------- */
 .kv-body {
-  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 18px; padding: 8px 18px 0; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 18px; padding: 8px 18px 0; align-items: start;
 }
+.kv-chart { grid-column: 1 / -1; }
 .kv-chart { min-width: 0; }
 .kv-chart svg { display: block; width: 100%; height: auto; }
-.kv-controls { display: grid; gap: 10px; align-content: start; }
+.kv-controls {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 18px; align-content: start;
+}
 .kv-formula {
   grid-column: 1 / -1; font-family: var(--mono); font-size: 11px; line-height: 1.65;
   color: var(--ink-3); background: var(--surface-3); border: 1px solid var(--line-2);
@@ -304,6 +309,7 @@
   .bit-layout { grid-template-columns: minmax(0, 1fr); }
   .bit-side { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kv-body { grid-template-columns: minmax(0, 1fr); }
+  .kv-controls { grid-template-columns: minmax(0, 1fr); }
   .bit-cells { overflow-x: auto; padding-bottom: 2px; }
 }
 @media (max-width: 760px) {
@@ -317,7 +323,7 @@
   .bit-axis, .clip-canvas, .kv-chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .bit-axis svg, .clip-canvas svg, .kv-chart svg { min-width: 540px; }
   .qv[data-viz="axis"] .qv-canvas svg { min-width: 520px; }
-  .qv[data-viz="matrix"] .qv-canvas svg { min-width: 500px; }
+  .qv[data-viz="matrix"] .qv-canvas svg { min-width: 720px; }
   .scroll-hint { display: block; }
 }
 @media (max-width: 520px) {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>工程实践 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的工程实践：校准集配置、算法组合顺序、显存与耗时调优、失败模式排查、评测口径与收益边界。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/site.css?v=17">
 </head>
 <body data-page="practices" data-crumb="工程实践">
 
@@ -38,6 +38,13 @@
           <p>
             缩放因子由校准数据统计得到，所以<strong>校准集是精度的一部分</strong>：<em>组成</em>比<em>数量</em>更能解释差异。
           </p>
+          <div class="callout key">
+            <span class="ci" data-icon="check"></span>
+            <div class="cb">
+              <b>规模与配比以本节为准</b>
+              <p>默认文件 mix_calib.jsonl 是 48 条。通用推荐约 50 条，调优可用 10–50 条，序列长度 2048–4096。垂直场景用约 80% 业务数据加 20% 通用数据。流程环节和校准条目只引用这里。</p>
+            </div>
+          </div>
 
           <figure class="vz">
             <div class="vz-head">
@@ -539,7 +546,8 @@
         <section class="block" id="p5">
           <h2><span class="num">05</span>评测口径与收益边界</h2>
           <p>
-            同一份量化产物，更换评测指标后，结论可能从「无损」变为「不可用」。<strong>口径决定结论</strong>，应先统一口径，再讨论精度。
+            同一份量化产物，更换评测指标后，结论可能从「无损」变为「不可用」。<strong>口径决定结论</strong>。
+            任务准确率才是验收，PPL 只作诊断；复现清单在 <a href="benchmarks.html#b-eval">实测页</a>。下面只说明三种口径为什么会把结论带偏。
           </p>
 
           <div class="compare three">
@@ -564,7 +572,7 @@
             <span class="ci" data-icon="scale"></span>
             <div class="cb">
               <b>可比性优先于数值大小</b>
-              <p>同一产物在不同口径下可能得到相反结论，差异主要来自评测口径。任何精度数字只有在<strong>同一提示模板、同一生成长度、同一基线精度</strong>下才可比较。</p>
+              <p>三种口径会把同一份产物说成相反的结论。可比条件以 <a href="benchmarks.html#b-eval">实测页的复现清单</a> 为准。</p>
             </div>
           </div>
 
@@ -593,7 +601,7 @@
               <span class="vz-sub">定性示意</span>
             </div>
             <div class="vz-body">
-            <svg viewBox="0 0 1060 372" role="img" aria-label="收益四象限：横轴为吞吐收益、纵轴为显存收益。W4A16 落在省显存不提速区，W8A8 落在双收益区偏吞吐，NVFP4 位于右上双高区，MXFP4 免校准落在显存区偏右，25% 结构化稀疏落在提速为主的下方区域">
+            <svg viewBox="0 0 1060 372" role="img" aria-label="收益四象限：横轴为吞吐收益、纵轴为显存收益。W4A16 落在省显存不提速区，W8A8 落在双收益区偏吞吐，NVFP4 位于右上双高区，MXFP4 免校准落在显存区偏右。2:4 稀疏不标百分比，知识库尚未给出统一数值">
               <defs>
                 <marker id="p5ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                   <path d="M0,0 L10,5 L0,10 z" fill="#c3ccd8"/>
@@ -636,50 +644,49 @@
               <text x="642" y="143" font-size="10.5" text-anchor="middle" fill="#7b8fa2">压缩接近 4×</text>
 
               <ellipse cx="620" cy="282" rx="54" ry="40" fill="#fdf4e6" stroke="#f0dcbc"/>
-              <text x="620" y="276" font-size="11.5" text-anchor="middle" fill="#b26a00" font-weight="650">稀疏 25%</text>
-              <text x="620" y="293" font-size="10.5" text-anchor="middle" fill="#7b8fa2">20–22% / 23%</text>
+              <text x="620" y="276" font-size="11.5" text-anchor="middle" fill="#b26a00" font-weight="650">2:4 稀疏</text>
+              <text x="620" y="293" font-size="10.5" text-anchor="middle" fill="#7b8fa2">未给统一数值</text>
             </svg>
             </div>
-            <figcaption><b>仅权重量化主要省显存，权重与激活同时降低才动算力</b>：4bit 权重提高了可加载的批与上下文，但吞吐收益要看引擎是否真用低精度矩阵运算。</figcaption>
+            <figcaption><b>仅权重量化主要省显存，权重与激活同时降低才动算力</b>：4bit 权重提高了可加载的批与上下文，但吞吐收益要看引擎是否真用低精度矩阵运算。2:4 的精度、吞吐和体积不在图上标百分比。</figcaption>
           </figure>
 
           <div class="stat-row">
             <div class="stat accent"><b>3.7×</b><span>W4A16 的权重压缩上限</span></div>
             <div class="stat green"><b>2×</b><span>W8A8 的矩阵乘吞吐上限</span></div>
-            <div class="stat amber"><b>23%</b><span>25% 结构化稀疏的权重减少</span></div>
-            <div class="stat"><b>20–22%</b><span>同档稀疏的吞吐提升</span></div>
+            <div class="stat amber"><b>—</b><span>2:4 的精度、吞吐和体积：知识库尚未给出统一数值</span></div>
           </div>
 
           <div class="callout note">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
               <b>稀疏的额外约束</b>
-              <p>稀疏率必须落在硬件与内核支持的档位上。公开实践中，25% 结构化稀疏可恢复 98–100% 的原始精度，吞吐提升约 20–22%、权重减少约 23%；
-              但这是在该稀疏形态被支持的平台上测得的，<strong>超出档位的稀疏率通常只减少体积，不带来加速</strong>。</p>
+              <p>2:4 是每 4 个权重保留 2 个非零，和码本稀疏、浮点置零、专家剪枝不是一回事。精度、吞吐和体积见 <a href="algorithms.html#algo-a-sparse-24">条目</a>：知识库尚未给出统一数值。
+              内核若不支持该形态，<strong>稀疏通常只减少体积，不带来加速</strong>。</p>
             </div>
           </div>
         </section>
 
         <section class="block">
-          <h2><span class="num">06</span>延伸阅读</h2>
+          <h2><span class="num">06</span>继续阅读</h2>
           <div class="grid cols-3">
-            <a class="card" href="methods.html">
-              <div class="card-ico-row"><span class="ic sm teal" data-icon="sliders"></span><span class="kicker">Methods</span></div>
-              <h3>方法与机制</h3>
-              <p class="small muted mb0">选型依据与误差补偿原理。</p>
-              <span class="more">查看方法 →</span>
+            <a class="card" href="benchmarks.html#b-tune">
+              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">这一页用到的数字</span></div>
+              <h3>Qwen3-32B 调优阶梯</h3>
+              <p class="small muted mb0">精度、耗时和校准/回退的边际收益只写在实测页。</p>
+              <span class="more">打开阶梯 →</span>
             </a>
-            <a class="card" href="algorithms.html">
-              <div class="card-ico-row"><span class="ic sm" data-icon="list"></span><span class="kicker">Algorithms</span></div>
-              <h3>算法条目</h3>
-              <p class="small muted mb0">原理、代价与硬件约束。</p>
-              <span class="more">检索算法 →</span>
+            <a class="card" href="benchmarks.html#b-eval">
+              <div class="card-ico-row"><span class="ic sm teal" data-icon="scale"></span><span class="kicker">验收</span></div>
+              <h3>评测口径</h3>
+              <p class="small muted mb0">准确率验收、PPL 只作诊断，以及同工具对比的清单。</p>
+              <span class="more">看复现要求 →</span>
             </a>
-            <a class="card" href="benchmarks.html">
-              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">Evidence</span></div>
-              <h3>实测数据</h3>
-              <p class="small muted mb0">精度、压缩率与耗时。</p>
-              <span class="more">查看数据 →</span>
+            <a class="card" href="pipeline.html#s3">
+              <div class="card-ico-row"><span class="ic sm" data-icon="route"></span><span class="kicker">流程位置</span></div>
+              <h3>环节 03 校准数据</h3>
+              <p class="small muted mb0">规模不在流程里重写，这里只看它处在哪一步。</p>
+              <span class="more">回到流程 →</span>
             </a>
           </div>
         </section>
@@ -705,8 +712,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>
 

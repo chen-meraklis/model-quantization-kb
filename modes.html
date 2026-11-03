@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化模式 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化模式全量清单：线性层、KVCache 与注意力量化模式，以及组合约束与取舍决策。">
-<link rel="stylesheet" href="assets/site.css?v=16">
+<link rel="stylesheet" href="assets/site.css?v=17">
 </head>
 <body data-page="modes" data-crumb="量化模式">
 
@@ -20,7 +20,14 @@
       <p class="lead">
         一个模式名通常涉及作用结构、量化张量、参数获取方式与目标位宽。
         本页按<strong>量化对象</strong>拆分模式，并说明组合约束与取舍依据。
-      </p></div>
+      </p>
+      <div class="page-facts" aria-label="量化模式规模">
+        <div class="pf"><b data-count="modes">24</b><span>量化模式条目</span></div>
+        <div class="pf"><b data-count="modeLinear">13</b><span>线性层位宽</span></div>
+        <div class="pf"><b data-count="modeSparse">3</b><span>稀疏与低秩</span></div>
+        <div class="pf"><b data-count="modeKv">1</b><span>KVCache</span></div>
+        <div class="pf"><b data-count="modeFa">7</b><span>FA 组合</span></div>
+      </div></div>
 
     <section class="block">
       <h2><span class="num">01</span>模式的构成要素</h2>
@@ -93,6 +100,7 @@
       <h2><span class="num">02</span>量化模式全量清单</h2>
       <p>
         按<strong>作用对象</strong>分为线性层、KVCache 与 FA 三组。
+        数据层共 <b data-count="modes">24</b> 条：线性层位宽 <b data-count="modeLinear">13</b>、稀疏与低秩 <b data-count="modeSparse">3</b>、KVCache <b data-count="modeKv">1</b>、FA <b data-count="modeFa">7</b>。
         同一名称在不同组中的含义并不通用，横向比较时应先确认其所属组别。
       </p>
 
@@ -103,10 +111,12 @@
           <tbody>
             <tr><td><a href="#algo-m-w8a8s">W8A8 静态</a></td><td>INT8 per-channel</td><td>INT8 per-tensor</td><td>均静态</td><td>常用起步方案</td></tr>
             <tr><td><a href="#algo-m-w8a8d">W8A8 动态</a></td><td>INT8 per-channel / per-group</td><td>INT8 per-token</td><td>权重静态 · 激活动态</td><td>免校准，分布自适应</td></tr>
-            <tr><td><a href="#algo-m-w8a16">W8A16 静态</a></td><td>INT8 per-channel / per-group</td><td>FP16（不量化）</td><td>权重静态</td><td>MindIE 已验证；通用适配器支持</td></tr>
+            <tr><td><a href="#algo-m-w8a16">W8A16 静态</a></td><td>INT8 per-channel / per-group</td><td>FP16（不量化）</td><td>权重静态</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
+            <tr><td><a href="#algo-m-w4a16">W4A16</a></td><td>INT4</td><td>FP16（不量化）</td><td>权重静态</td><td>只压权重。精度<a href="algorithms.html#algo-m-w4a16">知识库尚未给出统一数值</a>。不要套用 W8A16 的引擎结论</td></tr>
+            <tr><td><a href="#algo-m-nvfp4">NVFP4</a></td><td>位分配见<a href="glossary.html?q=NVFP4">术语</a></td><td>知识库尚未给出统一数值</td><td>全局 scale 需校准</td><td>精度与芯片<a href="algorithms.html#algo-m-nvfp4">知识库尚未给出统一数值</a></td></tr>
             <tr><td><a href="#algo-m-w4a8">W4A8 动态</a></td><td>INT4</td><td>INT8 per-token</td><td>激活动态</td><td>权重压缩至 4bit</td></tr>
             <tr><td><a href="#algo-m-w4a4">W4A4 动态</a></td><td>INT4 per-channel / per-group</td><td>INT4 per-token</td><td>激活动态</td><td>压缩率最高，精度风险最高</td></tr>
-            <tr><td><a href="#algo-m-w8a8mix">W8A8 PD-Mix</a></td><td>INT8</td><td>prefill per-token / decode per-tensor</td><td>分阶段混合</td><td>PDMIX 方案仅 MindIE 支持</td></tr>
+            <tr><td><a href="#algo-m-w8a8mix">W8A8 PD-Mix</a></td><td>INT8</td><td>prefill per-token / decode per-tensor</td><td>分阶段混合</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td><a href="#algo-m-w8a8fp8">W8A8 FP8 动态</a></td><td>FP8 (E4M3) per-channel</td><td>FP8 (E4M3) per-token</td><td>激活动态</td><td>动态范围较宽</td></tr>
             <tr><td><a href="#algo-m-w8a8mx">W8A8 MX 动态</a></td><td>MXFP8 per-block</td><td>MXFP8 per-block</td><td>权重静态 · 激活动态</td><td>末维 32 对齐</td></tr>
             <tr><td><a href="#algo-m-w4a8mx">W4A8 MX 动态</a></td><td>MXFP4 per-block</td><td>MXFP8 per-block</td><td>权重静态 · 激活动态</td><td>需 MXFP 部署路径</td></tr>
@@ -117,13 +127,13 @@
       </div>
 
       <h3 class="sub">2.2 稀疏与低秩方案（非单一模式）</h3>
-      <p class="small muted">下列方案包含稀疏压缩或低秩残差结构，不宜与单一 W/A 位宽模式直接横向比较。</p>
+      <p class="small muted">下列方案包含稀疏压缩或低秩残差结构，不宜与单一 W/A 位宽模式直接横向比较。2:4 结构化稀疏是算法条目，不是这三行里的一种模式，见 <a href="algorithms.html#algo-a-sparse-24">2:4 结构化稀疏</a>。</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>方案</th><th>权重</th><th>激活</th><th>参数获取</th><th>备注</th></tr></thead>
           <tbody>
-            <tr><td><a href="#algo-m-w8a8spr">W8A8 稀疏</a></td><td>INT8（码本子集）</td><td>INT8</td><td>静态</td><td>W8A8S / W8A8SC；仅 MindIE</td></tr>
-            <tr><td><a href="#algo-m-floatsparse">浮点稀疏</a></td><td>16bit，权重置零稀疏</td><td>16bit</td><td>静态</td><td>W16A16S；仅 MindIE</td></tr>
+            <tr><td><a href="#algo-m-w8a8spr">W8A8 稀疏</a></td><td>INT8（码本子集）</td><td>INT8</td><td>静态</td><td>W8A8S / W8A8SC；<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
+            <tr><td><a href="#algo-m-floatsparse">浮点稀疏</a></td><td>16bit，权重置零稀疏</td><td>16bit</td><td>静态</td><td>W16A16S；<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td><a href="#algo-m-svdquant">SVDQuant</a></td><td>低秩分解 + 残差低比特</td><td>低比特</td><td>依赖配置</td><td>配合 linear_quant 使用</td></tr>
           </tbody>
         </table>
@@ -134,7 +144,7 @@
         <table>
           <thead><tr><th>模式</th><th>作用张量</th><th>量化参数</th><th>目标</th></tr></thead>
           <tbody>
-            <tr><td><a href="#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓存显存减半，缓解长序列压力</td></tr>
+            <tr><td><a href="#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓解长序列压力。<a href="concepts.html#c8">显存口径见概念页</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -273,16 +283,16 @@
           <tbody>
             <tr><td>W8A8 静态</td><td>最常用起步方案</td><td><span class="badge low">低</span></td><td>Atlas A2 / A3 首选</td></tr>
             <tr><td>W8A8 动态</td><td>免校准、分布自适应</td><td><span class="badge low">较低</span></td><td>需支持逐 token 动态量化算子</td></tr>
-            <tr><td>W8A16</td><td>仅压缩权重，精度风险低</td><td><span class="badge low">低</span></td><td>MindIE 已验证；通用适配器支持</td></tr>
+            <tr><td>W8A16</td><td>仅压缩权重，精度风险低</td><td><span class="badge low">低</span></td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td>W4A8</td><td>权重再压一半</td><td><span class="badge mid">中</span></td><td>显存紧张时选用</td></tr>
             <tr><td>W4A4</td><td>极致压缩</td><td><span class="badge high">高</span></td><td>需配合离群抑制与回退调优</td></tr>
-            <tr><td>W8A8 PD-Mix</td><td>预填充动态 + 解码静态</td><td><span class="badge mid">中</span></td><td>仅 MindIE 支持 PDMIX 方案</td></tr>
+            <tr><td>W8A8 PD-Mix</td><td>预填充动态 + 解码静态</td><td><span class="badge mid">中</span></td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td>W8A8 FP8 动态</td><td>浮点 8bit，动态范围友好</td><td><span class="badge mid">中</span></td><td>需支持 FP8 路径</td></tr>
             <tr><td>W8A8 MXFP8</td><td>块级指数 + 8bit</td><td><span class="badge mid">中</span></td><td>A2/A3 通常不可用，需 MXFP 硬件</td></tr>
             <tr><td>W4A8 / W4A4 MXFP</td><td>块级指数 + 4bit</td><td><span class="badge high">高</span></td><td>需 MXFP4 部署路径</td></tr>
             <tr><td>FA INT8 / FP8 动态</td><td>注意力激活量化</td><td><span class="badge mid">中</span></td><td>支持 FA 量化的引擎</td></tr>
             <tr><td>FA MXFP4 动态</td><td>注意力极致压缩</td><td><span class="badge high">高</span></td><td>head_dim 需 32 对齐</td></tr>
-            <tr><td>KVCache per-channel</td><td>缓存显存减半</td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
+            <tr><td>KVCache per-channel</td><td><a href="concepts.html#c8">显存口径见概念页</a></td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
           </tbody>
         </table>
       </div>
@@ -290,7 +300,7 @@
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>选型前需确认的硬约束</b>
-          <p><code>C8</code> 组合（w8a8c8 / w4a8c8 / w4a4c8）与稀疏模式（w8a8s / w16a16s）目前仅在 MindIE 路径完成验证；W8A16 的 MindIE 路径已验证，通用适配器亦提供支持，具体以引擎版本为准。选型时应先确认推理引擎，再评估量化收益。</p>
+          <p>C8、稀疏、PD-Mix 与 W8A16 的引擎范围以 <a href="hardware.html#h-gate">硬件页约束表</a> 为准。W8A16 含已验证的 MindIE 路径和 transformers 通用适配器，不要把「仅 MindIE」套到 W8A16 上。选型时先确认引擎，再评估收益。</p>
         </div>
       </div>
     </section>
@@ -433,7 +443,7 @@
           <text x="20" y="426" font-size="10.5" fill="#98a2b3">C8 不能脱离线性层量化单独启用；稀疏依赖 Atlas 推理系列的解压缩能力；W8A16 只压权重；MXFP8 在 A2/A3 上通常不可用。</text>
         </svg>
         </div>
-        <figcaption>图 3 · <b>横向读一行即可</b>：琥珀「必须」是前置条件，红叉是不可走的路径，— 表示不适用或未验证。</figcaption>
+        <figcaption>图 3 · <b>横向读一行即可</b>：琥珀「必须」是前置条件，红叉是不可走的路径，— 表示不适用或未验证。图中的「仅 MindIE」只标组合是否依赖该前提，引擎范围以 <a href="hardware.html#h-gate">硬件页</a> 为准。</figcaption>
       </figure>
     </section>
 
@@ -478,7 +488,7 @@
             <text x="36" y="142" font-size="10.5" fill="#98a2b3">缓存随序列线性增长</text>
             <rect x="330" y="104" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="346" y="126" font-size="11" fill="#0e7c86">KVCache Quant（C8）</text>
-            <text x="346" y="142" font-size="10.5" fill="#5b7185">缓存显存约减半</text>
+            <text x="346" y="142" font-size="10.5" fill="#5b7185">显存口径见概念页</text>
             <rect x="660" y="104" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="126" font-size="11" fill="#344054">与 FA3 Quant 二者择一，不叠加</text>
             <text x="676" y="142" font-size="10.5" fill="#98a2b3">收益重叠，同时开启只增加风险</text>
@@ -562,7 +572,7 @@
             <text x="778" y="48" font-size="11" font-weight="600" fill="#b26a00">位宽位 ≠ 可用性</text>
             <text x="778" y="70" font-size="10.5" fill="#7a4a00">还要确认 dtype + scope + symmetric</text>
             <text x="778" y="88" font-size="10.5" fill="#7a4a00">是否已注册；具体行为由 YAML 决定。</text>
-            <text x="778" y="110" font-size="10" fill="#98a2b3">C8 / 稀疏：MindIE 路径已验证；W8A16：MindIE 或通用适配器。</text>
+            <text x="778" y="110" font-size="10" fill="#98a2b3">C8、稀疏、W8A16 的引擎范围见硬件页。</text>
 
             <text x="20" y="152" font-size="10.5" fill="#98a2b3">注意：末尾 s 表示稀疏压缩族：W8A8S 为码本子集收窄，W16A16S 为浮点置零；不等同于结构化剪枝或 MoE 专家剪枝。</text>
             <text x="20" y="172" font-size="10.5" fill="#98a2b3">其余枚举见下表；不要只按字符串字面推断实际量化范围。</text>
@@ -576,14 +586,14 @@
           <thead><tr><th>枚举</th><th>命名拆解</th><th>说明</th></tr></thead>
           <tbody>
             <tr><td class="num">w8a8</td><td>W8A8</td><td>默认值；具体走静态还是动态由匹配到的最佳实践决定</td></tr>
-            <tr><td class="num">w8a16</td><td>W8A16</td><td>激活不量化；MindIE 路径已验证，通用适配器支持</td></tr>
+            <tr><td class="num">w8a16</td><td>W8A16</td><td>激活不量化。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td class="num">w4a8</td><td>W4A8</td><td>权重 4bit、激活 8bit</td></tr>
             <tr><td class="num">w4a4</td><td>W4A4</td><td>权重与激活均为 4bit</td></tr>
-            <tr><td class="num">w8a8c8</td><td>W8A8 + C8</td><td>c8 是“注意力低精度”能力位：KV Cache 量化与 Attention 激活量化都在其中；仅 MindIE 支持</td></tr>
+            <tr><td class="num">w8a8c8</td><td>W8A8 + C8</td><td>c8 是“注意力低精度”能力位：KV Cache 量化与 Attention 激活量化都在其中。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td class="num">w4a8c8</td><td>W4A8 + C8</td><td>同上，权重 4bit</td></tr>
             <tr><td class="num">w4a4c8</td><td>W4A4 + C8</td><td>同上；在 DeepSeek 系列中对应混合精度方案</td></tr>
-            <tr><td class="num">w8a8s</td><td>W8A8 + S</td><td>稀疏量化；仅 MindIE 支持</td></tr>
-            <tr><td class="num">w16a16s</td><td>W16A16 + S</td><td>浮点稀疏量化；仅 MindIE 支持</td></tr>
+            <tr><td class="num">w8a8s</td><td>W8A8 + S</td><td>码本子集稀疏。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
+            <tr><td class="num">w16a16s</td><td>W16A16 + S</td><td>浮点置零稀疏。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td class="num">w8a8f8</td><td>W8A8 + F8</td><td>配套 FP8 浮点路径的组合，多用于多模态生成</td></tr>
             <tr><td class="num">w4a4f8</td><td>W4A4 + F8</td><td>低比特权重/激活 + FP8 路径</td></tr>
             <tr><td class="num">w4a4f4</td><td>W4A4 + F4</td><td>MXFP4 路径，见 Wan2.2 量化案例</td></tr>
@@ -594,20 +604,51 @@
     </section>
 
     <section class="block">
-      <h2><span class="num">08</span>模式条目详解</h2>
+      <h2><span class="num">08</span>模式条目在哪里</h2>
       <p>
-        点击展开查看每个模式的技术原理、代价、适配模型、硬件平台与配置要点。
-        条目按<strong>「作用对象 → 位宽 → 粒度」</strong>命名，便于和上面的清单逐条对照。
+        位宽、动静态和组合约束以本页上方为准。原理、代价与配置在 <a href="algorithms.html">条目索引</a>，这里只留名称，避免再展开一份详情。
       </p>
-      <div class="algo-list" id="modeCards"></div>
+      <div class="algo-list" id="modeCards">
+        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
+        <div class="card">
+          <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>量化模式</h3>
+          <p class="small muted">脚本未执行时，名称链到条目索引，不在本页再展开一份详情。</p>
+          <ul class="small mb0">
+            <li id="algo-m-w8a8s"><a href="algorithms.html#algo-m-w8a8s"><b>W8A8 静态量化</b></a><span class="muted"> · W8A8 Static</span></li>
+            <li id="algo-m-w8a8d"><a href="algorithms.html#algo-m-w8a8d"><b>W8A8 动态量化</b></a><span class="muted"> · W8A8 Dynamic</span></li>
+            <li id="algo-m-w4a16"><a href="algorithms.html#algo-m-w4a16"><b>W4A16 权重量化</b></a><span class="muted"> · W4A16</span></li>
+            <li id="algo-m-w8a16"><a href="algorithms.html#algo-m-w8a16"><b>W8A16 静态量化</b></a><span class="muted"> · W8A16 Static</span></li>
+            <li id="algo-m-w4a8"><a href="algorithms.html#algo-m-w4a8"><b>W4A8 动态量化</b></a><span class="muted"> · W4A8 Dynamic</span></li>
+            <li id="algo-m-w4a4"><a href="algorithms.html#algo-m-w4a4"><b>W4A4 动态量化</b></a><span class="muted"> · W4A4 Dynamic</span></li>
+            <li id="algo-m-w8a8mix"><a href="algorithms.html#algo-m-w8a8mix"><b>W8A8 PD-Mix 量化</b></a><span class="muted"> · W8A8 PD-Mix</span></li>
+            <li id="algo-m-w8a8fp8"><a href="algorithms.html#algo-m-w8a8fp8"><b>W8A8 FP8 动态量化</b></a><span class="muted"> · WFP8AFP8 Dynamic</span></li>
+            <li id="algo-m-w8a8mx"><a href="algorithms.html#algo-m-w8a8mx"><b>W8A8 MXFP8 动态量化</b></a><span class="muted"> · W8A8 MXFP8</span></li>
+            <li id="algo-m-w4a8mx"><a href="algorithms.html#algo-m-w4a8mx"><b>W4A8 MXFP 动态量化</b></a><span class="muted"> · W4A8 MXFP</span></li>
+            <li id="algo-m-w4a4mx"><a href="algorithms.html#algo-m-w4a4mx"><b>W4A4 MXFP4 动态量化</b></a><span class="muted"> · W4A4 MXFP4</span></li>
+            <li id="algo-m-w4a4ds"><a href="algorithms.html#algo-m-w4a4ds"><b>W4A4 MXFP4 双 Scale 量化</b></a><span class="muted"> · W4A4 MXFP4 DualScale</span></li>
+            <li id="algo-m-w8a8spr"><a href="algorithms.html#algo-m-w8a8spr"><b>W8A8 稀疏量化</b></a><span class="muted"> · W8A8S / W8A8SC</span></li>
+            <li id="algo-m-floatsparse"><a href="algorithms.html#algo-m-floatsparse"><b>浮点稀疏量化</b></a><span class="muted"> · W16A16S / W16A16SC</span></li>
+            <li id="algo-m-svdquant"><a href="algorithms.html#algo-m-svdquant"><b>SVDQuant 量化</b></a><span class="muted"> · W4A4 MXFP4 SVD</span></li>
+            <li id="algo-m-nvfp4"><a href="algorithms.html#algo-m-nvfp4"><b>NVFP4 权重量化</b></a><span class="muted"> · NVFP4</span></li>
+            <li id="algo-m-c8"><a href="algorithms.html#algo-m-c8"><b>KVCache per-channel 量化</b></a><span class="muted"> · C8 / KV Cache INT8</span></li>
+            <li id="algo-m-fa8h"><a href="algorithms.html#algo-m-fa8h"><b>FA INT8 PerHead 量化</b></a><span class="muted"> · FA INT8 PerHead</span></li>
+            <li id="algo-m-fa8d"><a href="algorithms.html#algo-m-fa8d"><b>FA INT8 动态量化</b></a><span class="muted"> · FA INT8 Dynamic</span></li>
+            <li id="algo-m-fafp8"><a href="algorithms.html#algo-m-fafp8"><b>FA FP8 动态量化</b></a><span class="muted"> · FA FP8 Dynamic</span></li>
+            <li id="algo-m-famx4"><a href="algorithms.html#algo-m-famx4"><b>FA MXFP4 动态量化</b></a><span class="muted"> · FA MXFP4 Dynamic</span></li>
+            <li id="algo-m-faq8kv8"><a href="algorithms.html#algo-m-faq8kv8"><b>FA Q-INT8 动态 / K/V-INT8 静态</b></a><span class="muted"> · FA Q INT8 Dyn K/V INT8 Static</span></li>
+            <li id="algo-m-faqkmx8"><a href="algorithms.html#algo-m-faqkmx8"><b>FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态</b></a><span class="muted"> · FA QK MXFP8 V MXFP8 PerChannel</span></li>
+            <li id="algo-m-fafp8kv8"><a href="algorithms.html#algo-m-fafp8kv8"><b>FA Q-FP8 动态 / K/V-FP8 静态量化</b></a><span class="muted"> · FA Q FP8 Dynamic · K/V FP8 Static</span></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <div class="panel">
       <h3 style="font-size:15px">继续阅读</h3>
       <div class="flexrow">
-        <a class="btn line" href="algorithms.html">算法库：降低量化误差的方法</a>
-        <a class="btn line" href="pipeline.html">端到端流程：适用阶段</a>
-        <a class="btn line" href="hardware.html">硬件与引擎：可用性判断</a>
+        <a class="btn line" href="hardware.html#h-gate">引擎范围：C8、稀疏、PD-Mix、W8A16</a>
+        <a class="btn line" href="algorithms.html">模式条目的原理与配置</a>
+        <a class="btn line" href="practices.html#p1">校准规模与配比</a>
       </div>
     </div>
   </div>
@@ -623,14 +664,14 @@
       <b>本页相关</b>
       <div class="links">
         <a href="concepts.html">核心概念</a>
-        <a href="algorithms.html">算法库</a>
+        <a href="algorithms.html">条目索引</a>
         <a href="hardware.html">硬件与部署</a>
       </div>
     </div>
   </div>
 </footer>
 
-<script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/data.js?v=5"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>

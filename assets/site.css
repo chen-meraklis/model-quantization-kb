@@ -287,8 +287,8 @@ a.card:hover .more { gap: 8px; }
 .panel + .panel { margin-top: 18px; }
 
 /* ---------- 8. 首页 hero ---------- */
-.hero { padding: 52px 0 18px; }
-.hero .inner { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 44px; align-items: center; }
+.hero { padding: 44px 0 18px; }
+.hero .inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-items: start; }
 .hero h1 { font-size: clamp(30px, 4.4vw, 42px); line-height: 1.2; letter-spacing: -.028em; margin-bottom: 18px; }
 .hero h1 em { font-style: normal; color: var(--brand-2); }
 .hero .lead { font-size: 16.5px; color: var(--ink-3); margin-bottom: 22px; max-width: 60ch; text-wrap: balance; }
@@ -522,6 +522,9 @@ pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
 .group-head:first-child { margin-top: 0; }
 .group-head b { font-weight: 650; }
 .group-head .dot { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+.group-head.axis { margin-top: 26px; }
+.group-head.axis:first-child { margin-top: 0; }
+.group-head.kind { margin: 8px 0 2px 16px; }
 
 /* ---------- 17. 图表 ---------- */
 .chart-card {
@@ -1308,6 +1311,8 @@ details.fold .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: n
 .qv-canvas { padding: 4px 10px 0; }
 .qv-canvas svg { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; }
 .qv[data-viz="rows"] .qv-canvas svg { max-width: 1040px; }
+.qv[data-viz="matrix"] .qv-canvas svg { max-width: 1040px; }
+.qv[data-viz="matrix"] .qv-canvas text { font-family: var(--mono); }
 
 .qv-live {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
@@ -1338,5 +1343,6 @@ details.fold .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: n
   .qv { border-radius: var(--radius-md); }
   .qv-canvas { overflow-x: auto; }
   .qv[data-viz="rows"] .qv-canvas svg { min-width: 900px; }
+  .qv[data-viz="matrix"] .qv-canvas svg { min-width: 720px; }
   .qv-live { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
 }

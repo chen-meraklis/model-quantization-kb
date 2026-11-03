@@ -1092,71 +1092,125 @@
       return S >= 1024 ? Math.round(S / 1024) + 'K' : String(S);
     }
 
+    function gbText(v) {
+      if (Math.abs(v) >= 10) return v.toFixed(0);
+      return v.toFixed(1);
+    }
+
     function draw() {
       var m = MODELS[state.model];
-      var W = 620, H = 300, X0 = 48, X1 = 600, Y0 = 26, Y1 = 246;
+      var marks = [4096, 16384, 32768, 131072];
+      var rows = marks.map(function (S) { return { S: S, current: S === state.S }; });
+      if (marks.indexOf(state.S) < 0) {
+        rows.push({ S: state.S, current: true });
+        rows.sort(function (a, b) { return a.S - b.S; });
+      }
+      var kept = m.weights / 2;
+      var maxEnd = m.weights;
+      rows.forEach(function (row) { maxEnd = Math.max(maxEnd, kept + kvAt(row.S)); });
+      maxEnd *= 1.08;
+
+      var n = rows.length;
+      var rowH = 42;
+      var top = 48;
+      var X0 = 168, X1 = 960;
+      var W = 1060;
+      var H = top + n * rowH + 46;
       host.innerHTML = '';
-      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'KV Cache 显存随序列长度增长' });
+      var svg = svgEl('svg', {
+        viewBox: '0 0 ' + W + ' ' + H,
+        role: 'img',
+        'aria-label': '量化后的固定权重与随序列变长的 KV 显存，横条对比'
+      });
       host.appendChild(svg);
 
-      var maxS = 262144;
-      var maxY = Math.max(m.weights * 1.15, kvAt(maxS) * 1.08, 10);
-      var x = d3.scaleLinear().domain([0, maxS]).range([X0, X1]);
-      var y = d3.scaleLinear().domain([0, maxY]).range([Y1, Y0]);
-
-      [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
-        var g = maxY * t;
-        svg.appendChild(svgEl('line', { x1: X0, x2: X1, y1: y(g), y2: y(g), stroke: '#eef1f6' }));
-        svg.appendChild(svgEl('text', { x: X0 - 7, y: y(g) + 3, 'text-anchor': 'end', 'font-size': 9.5, fill: '#98a2b3' }, g.toFixed(0) + ' GB'));
+      var x = d3.scaleLinear().domain([0, maxEnd]).range([X0, X1]);
+      var ticks = d3.ticks(0, maxEnd, 4);
+      ticks.forEach(function (g) {
+        svg.appendChild(svgEl('line', {
+          x1: x(g), x2: x(g), y1: 32, y2: top + n * rowH - 8, stroke: '#eef1f5'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: x(g), y: 24, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#98a2b3'
+        }, gbText(g)));
       });
-      [0, 65536, 131072, 196608, 262144].forEach(function (s) {
-        svg.appendChild(svgEl('text', { x: x(s), y: Y1 + 18, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#98a2b3' }, fmtS(s)));
-      });
-      svg.appendChild(svgEl('line', { x1: X0, x2: X1, y1: Y1, y2: Y1, stroke: '#d0d5dd' }));
+      svg.appendChild(svgEl('text', {
+        x: X1, y: 24, 'text-anchor': 'end', 'font-size': 10.5, fill: '#98a2b3'
+      }, 'GB'));
 
-      /* 权重参考线 */
+      var lineX = x(m.weights);
+
+      rows.forEach(function (row, i) {
+        var y = top + i * rowH;
+        var kv = kvAt(row.S);
+        var barY = y + 8;
+        var barH = 22;
+        if (row.current) {
+          svg.appendChild(svgEl('rect', {
+            x: 12, y: y + 2, width: W - 24, height: rowH - 4, rx: 6, fill: '#f4f8fb'
+          }));
+        }
+        svg.appendChild(svgEl('text', {
+          x: X0 - 14, y: barY + 15, 'text-anchor': 'end',
+          'font-size': 12, 'font-weight': row.current ? 650 : 500,
+          fill: row.current ? '#101828' : '#344054'
+        }, fmtS(row.S) + (row.current ? ' · 当前' : '')));
+
+        var wEnd = x(kept);
+        var kEnd = x(kept + kv);
+        svg.appendChild(svgEl('rect', {
+          x: X0, y: barY, width: Math.max(1, wEnd - X0), height: barH, rx: 3, fill: '#0b4a7a'
+        }));
+        if (kv > 0) {
+          svg.appendChild(svgEl('rect', {
+            x: wEnd, y: barY, width: Math.max(1, kEnd - wEnd), height: barH, rx: 3, fill: '#9fd2d6'
+          }));
+        }
+        if (wEnd - X0 > 52) {
+          svg.appendChild(svgEl('text', {
+            x: X0 + (wEnd - X0) / 2, y: barY + 15, 'text-anchor': 'middle',
+            'font-size': 11, fill: '#fff'
+          }, '权重 ' + gbText(kept)));
+        }
+        if (kEnd - wEnd > 46) {
+          svg.appendChild(svgEl('text', {
+            x: wEnd + (kEnd - wEnd) / 2, y: barY + 15, 'text-anchor': 'middle',
+            'font-size': 11, fill: '#073b3f'
+          }, 'KV ' + gbText(kv)));
+        }
+        svg.appendChild(svgEl('text', {
+          x: kEnd + 8, y: barY + 15, 'font-size': 12.5, 'font-weight': 650, fill: '#101828'
+        }, gbText(kept + kv) + ' GB'));
+      });
+
       svg.appendChild(svgEl('line', {
-        x1: X0, x2: X1, y1: y(m.weights), y2: y(m.weights),
-        stroke: '#9a6200', 'stroke-width': 1.2, 'stroke-dasharray': '5 4'
+        x1: lineX, x2: lineX, y1: 30, y2: top + n * rowH - 8,
+        stroke: '#b42318', 'stroke-width': 1.15, 'stroke-dasharray': '4 3'
       }));
       svg.appendChild(svgEl('text', {
-        x: X0 + 6, y: y(m.weights) - 6, 'text-anchor': 'start', 'font-size': 9.5, fill: '#9a6200'
-      }, '权重参考 ' + m.weights + ' GB（FP16）'));
+        x: lineX > X1 - 130 ? lineX - 6 : lineX + 6, y: 42,
+        'text-anchor': lineX > X1 - 130 ? 'end' : 'start',
+        'font-size': 10.5, fill: '#b42318'
+      }, 'FP16 权重 ' + m.weights + ' GB'));
 
-      function curve(bytes, color, width, dash) {
-        var pts = [];
-        for (var s = 0; s <= maxS; s += 2048) {
-          pts.push({ x: x(s), y: y(2 * m.L * m.H * m.d * s * state.batch * bytes / 1e9) });
-        }
-        svg.appendChild(svgEl('path', {
-          d: d3.line().x(function (p) { return p.x; }).y(function (p) { return p.y; })(pts),
-          fill: 'none', stroke: color, 'stroke-width': width, 'stroke-dasharray': dash || 'none'
-        }));
-      }
-      curve(2, '#c3d0dc', 1.2, '4 3');
-      if (state.bytes !== 2) curve(state.bytes, '#0b4a7a', 2);
-      else curve(2, '#0b4a7a', 2);
+      var legY = top + n * rowH + 16;
+      svg.appendChild(svgEl('rect', { x: X0, y: legY, width: 10, height: 10, rx: 2, fill: '#0b4a7a' }));
+      svg.appendChild(svgEl('text', {
+        x: X0 + 16, y: legY + 9, 'font-size': 10.5, fill: '#667085'
+      }, '量化后权重（FP16 的一半，固定）'));
+      svg.appendChild(svgEl('rect', { x: X0 + 230, y: legY, width: 10, height: 10, rx: 2, fill: '#9fd2d6' }));
+      svg.appendChild(svgEl('text', {
+        x: X0 + 246, y: legY + 9, 'font-size': 10.5, fill: '#667085'
+      }, 'KV（随序列、batch、精度变化）'));
+      svg.appendChild(svgEl('line', {
+        x1: X0 + 470, x2: X0 + 486, y1: legY + 5, y2: legY + 5,
+        stroke: '#b42318', 'stroke-width': 1.15, 'stroke-dasharray': '3 2'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: X0 + 492, y: legY + 9, 'font-size': 10.5, fill: '#667085'
+      }, 'FP16 权重'));
 
       var cur = kvAt(state.S);
-      svg.appendChild(svgEl('line', {
-        x1: x(state.S), x2: x(state.S), y1: Y0, y2: Y1, stroke: '#0e7c86',
-        'stroke-width': 1.2, 'stroke-dasharray': '4 3'
-      }));
-      svg.appendChild(svgEl('circle', { cx: x(state.S), cy: y(cur), r: 4.2, fill: '#0e7c86', stroke: '#fff', 'stroke-width': 1.4 }));
-      svg.appendChild(svgEl('text', {
-        x: x(state.S), y: Math.max(Y0 + 10, y(cur) - 9), 'text-anchor': 'middle', 'font-size': 10, fill: '#0e7c86'
-      }, cur.toFixed(1) + ' GB'));
-
-      var cross = m.weights * 1e9 / (2 * m.L * m.H * m.d * state.batch * state.bytes);
-      if (cross > 0 && cross <= maxS) {
-        svg.appendChild(svgEl('circle', { cx: x(cross), cy: y(m.weights), r: 3.4, fill: '#9a6200' }));
-        var crossRight = x(cross) > X1 - 110;
-        svg.appendChild(svgEl('text', {
-          x: crossRight ? x(cross) - 6 : x(cross) + 5, y: y(m.weights) + 13,
-          'text-anchor': crossRight ? 'end' : 'start', 'font-size': 9.5, fill: '#9a6200'
-        }, 'KV = 权重 @ ' + fmtS(cross)));
-      }
-
       var tokenKB = 2 * m.L * m.H * m.d * state.bytes / 1024;
       if (formula) {
         formula.innerHTML = 'KV ≈ 2 × L × H<sub>kv</sub> × d<sub>head</sub> × S × B × bytes = ' +
