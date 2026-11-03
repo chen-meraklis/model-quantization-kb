@@ -144,7 +144,7 @@
         <table>
           <thead><tr><th>模式</th><th>作用张量</th><th>量化参数</th><th>目标</th></tr></thead>
           <tbody>
-            <tr><td><a href="#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓解长序列压力。<a href="concepts.html#c8">显存口径见概念页</a></td></tr>
+            <tr><td><a href="#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓解长序列压力。<a href="index.html#memory">显存口径见首页</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -292,7 +292,7 @@
             <tr><td>W4A8 / W4A4 MXFP</td><td>块级指数 + 4bit</td><td><span class="badge high">高</span></td><td>需 MXFP4 部署路径</td></tr>
             <tr><td>FA INT8 / FP8 动态</td><td>注意力激活量化</td><td><span class="badge mid">中</span></td><td>支持 FA 量化的引擎</td></tr>
             <tr><td>FA MXFP4 动态</td><td>注意力极致压缩</td><td><span class="badge high">高</span></td><td>head_dim 需 32 对齐</td></tr>
-            <tr><td>KVCache per-channel</td><td><a href="concepts.html#c8">显存口径见概念页</a></td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
+            <tr><td>KVCache per-channel</td><td><a href="index.html#memory">显存口径见首页</a></td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
           </tbody>
         </table>
       </div>
@@ -488,7 +488,7 @@
             <text x="36" y="142" font-size="10.5" fill="#98a2b3">缓存随序列线性增长</text>
             <rect x="330" y="104" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="346" y="126" font-size="11" fill="#0e7c86">KVCache Quant（C8）</text>
-            <text x="346" y="142" font-size="10.5" fill="#5b7185">显存口径见概念页</text>
+            <text x="346" y="142" font-size="10.5" fill="#5b7185">显存口径见首页</text>
             <rect x="660" y="104" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="126" font-size="11" fill="#344054">与 FA3 Quant 二者择一，不叠加</text>
             <text x="676" y="142" font-size="10.5" fill="#98a2b3">收益重叠，同时开启只增加风险</text>
