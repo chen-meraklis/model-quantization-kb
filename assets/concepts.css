@@ -317,7 +317,7 @@
   .bit-axis, .clip-canvas, .kv-chart { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .bit-axis svg, .clip-canvas svg, .kv-chart svg { min-width: 540px; }
   .qv[data-viz="axis"] .qv-canvas svg { min-width: 520px; }
-  .qv[data-viz="matrix"] .qv-canvas svg { min-width: 500px; }
+  .qv[data-viz="matrix"] .qv-canvas svg { min-width: 640px; }
   .scroll-hint { display: block; }
 }
 @media (max-width: 520px) {

@@ -2,7 +2,7 @@
    量化基础演示引擎（依赖本地 d3 v7）
    - staircase：连续值 → 还原值的阶梯映射，带扫描探针
    - rows：多通道权重吸附到整数格，per-tensor / per-row 对比
-   - matrix：张量粒度分区与误差热力，per-tensor / per-channel / per-group / per-token
+   - matrix：张量粒度分区。格内标出原始值、量化值、还原值，底色是二者之差
    所有数值均为对称整数量化的真实计算结果。
    ========================================================================== */
 (function (global) {
@@ -438,69 +438,91 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. matrix：张量粒度分区 + 误差热力
+     3. matrix：粒度分区。格内三行是原始值 / 量化值 / 还原值，底色是二者之差
      ---------------------------------------------------------------------- */
   function matrix(root) {
     var host = root.querySelector('[data-qv-canvas]');
     var live = root.querySelector('[data-qv-live]');
     var meta = root.querySelector('[data-qv-meta]');
+    var cellRead = root.querySelector('[data-qv-cell]');
+    var pick = root.querySelector('[data-qv-pick]');
     if (!host) return;
 
-    var N = 8, CELL = 27, GAP = 2, MX = 34, MY = 52;
-    var W = 560, H = 352;
-    var bits = 4, mode = 'tensor';
+    var N = 8, CW = 72, CH = 54, GAP = 3, MX = 30, MY = 18;
+    var gridW = N * (CW + GAP) - GAP;
+    var gridH = N * (CH + GAP) - GAP;
+    var W = MX + gridW + 12;
+    var legendY = MY + gridH + 20;
+    var H = legendY + 28;
+    var state = { bits: 4, mode: 'tensor' };
+    var focus = { r: 3, c: 2 };
 
     var rand = makeRand(99117);
     var vals = [];
-    for (var r = 0; r < N; r++) {
+    for (var r0 = 0; r0 < N; r0++) {
       var row = [];
-      for (var c = 0; c < N; c++) {
+      for (var c0 = 0; c0 < N; c0++) {
         var v = gauss(rand) * 0.55;
-        if (c === 2) v *= 2.6;
+        if (c0 === 2) v *= 2.6;
         row.push(clamp(v, -2.2, 2.2));
       }
       vals.push(row);
     }
     vals[3][2] = 3.42;
 
-    var svg = svgIn(host, W, H, '张量按不同粒度切分后，每个分区的 scale 与误差热力');
+    var svg = svgIn(host, W, H, '8×8 张量。每格三行是原始值、量化整数和还原值，底色是原始值与还原值的差');
 
-    svg.append('text').attr('x', MX).attr('y', 22).attr('font-size', 10.5)
-      .attr('fill', '#6b7889').text('行 = token · 列 = channel');
-    svg.append('text').attr('x', MX).attr('y', 38).attr('font-size', 10)
-      .attr('fill', '#98a2b3').text('8 × 8 张量');
+    for (var i = 0; i < N; i++) {
+      svg.append('text')
+        .attr('x', MX + i * (CW + GAP) + CW / 2).attr('y', 12)
+        .attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', '#98a2b3')
+        .text('c' + (i + 1));
+      svg.append('text')
+        .attr('x', 2).attr('y', MY + i * (CH + GAP) + CH / 2 + 3)
+        .attr('font-size', 10).attr('fill', '#98a2b3')
+        .text('t' + (i + 1));
+    }
 
     var cellG = svg.append('g');
-    var overlay = svg.append('g');
+    var overlay = svg.append('g').attr('pointer-events', 'none');
+    var focusRing = svg.append('rect')
+      .attr('fill', 'none').attr('stroke', '#101828').attr('stroke-width', 1.5)
+      .attr('rx', 6).attr('width', CW + 3).attr('height', CH + 3)
+      .attr('pointer-events', 'none');
 
-    /* 色阶图例 */
     var defs = svg.append('defs');
-    var grad = defs.append('linearGradient').attr('id', 'qvErrGrad');
-    grad.append('stop').attr('offset', '0%').attr('stop-color', '#f2f7fb');
+    var grad = defs.append('linearGradient').attr('id', 'qvErrGrad').attr('x1', '0').attr('x2', '1');
+    grad.append('stop').attr('offset', '0%').attr('stop-color', '#f4f7fb');
     grad.append('stop').attr('offset', '100%').attr('stop-color', '#b42318');
-    svg.append('rect').attr('x', 316).attr('y', 268).attr('width', 150).attr('height', 8)
-      .attr('rx', 4).attr('fill', 'url(#qvErrGrad)');
-    svg.append('text').attr('x', 316).attr('y', 262).attr('font-size', 10).attr('fill', '#98a2b3').text('误差');
-    svg.append('text').attr('x', 316).attr('y', 292).attr('font-size', 10).attr('fill', '#98a2b3').text('小');
-    svg.append('text').attr('x', 466).attr('y', 292).attr('font-size', 10).attr('fill', '#98a2b3').attr('text-anchor', 'end').text('大');
+    svg.append('rect').attr('x', MX).attr('y', legendY).attr('width', 132).attr('height', 7)
+      .attr('rx', 3.5).attr('fill', 'url(#qvErrGrad)');
+    svg.append('text').attr('x', MX).attr('y', legendY - 5).attr('font-size', 10).attr('fill', '#667085')
+      .text('|原始 − 还原|');
+    svg.append('text').attr('x', MX).attr('y', legendY + 18).attr('font-size', 10).attr('fill', '#98a2b3').text('小');
+    svg.append('text').attr('x', MX + 132).attr('y', legendY + 18).attr('font-size', 10).attr('fill', '#98a2b3')
+      .attr('text-anchor', 'end').text('大');
+    svg.append('text').attr('x', MX + 148).attr('y', legendY + 6).attr('font-size', 10).attr('fill', '#667085')
+      .text('格内：原 = 原始值 · 量 = 量化值 · 还 = 还原值');
+    svg.append('text').attr('x', MX + 148).attr('y', legendY + 20).attr('font-size', 10).attr('fill', '#0e7c86')
+      .text('青框 = 撑大这份 scale 的离群值');
 
-    /* 右侧读数 */
-    svg.append('text').attr('x', 316).attr('y', 50).attr('font-size', 10).attr('fill', '#98a2b3').text('scale 个数');
-    svg.append('text').attr('class', 'qv-st-scale').attr('x', 316).attr('y', 72)
-      .attr('font-size', 18).attr('font-weight', 650).attr('fill', '#101828')
-      .attr('font-family', 'monospace').text('—');
+    function codeText(code) {
+      return (code < 0 ? MINUS : '') + Math.abs(code);
+    }
 
-    var ruleText = svg.append('text').attr('x', 316).attr('y', 112)
-      .attr('font-size', 10).attr('fill', '#0e7c86');
+    function ink(abs, maxE, strong) {
+      if (maxE > 0 && abs / maxE > 0.55) return '#fff';
+      return strong ? '#101828' : '#475467';
+    }
 
     function partitions() {
       var out = [];
       var i, j;
-      if (mode === 'tensor') {
+      if (state.mode === 'tensor') {
         out.push({ x: 0, y: 0, w: N, h: N, label: '整个张量' });
-      } else if (mode === 'token') {
+      } else if (state.mode === 'token') {
         for (i = 0; i < N; i++) out.push({ x: 0, y: i, w: N, h: 1, label: 'token ' + (i + 1) });
-      } else if (mode === 'channel') {
+      } else if (state.mode === 'channel') {
         for (j = 0; j < N; j++) out.push({ x: j, y: 0, w: 1, h: N, label: 'channel ' + (j + 1) });
       } else {
         for (i = 0; i < N; i += 2) {
@@ -511,7 +533,7 @@
     }
 
     function scaleOf(part) {
-      var L = levelsOf(bits), m = 0;
+      var L = levelsOf(state.bits), m = 0;
       for (var r = part.y; r < part.y + part.h; r++) {
         for (var c = part.x; c < part.x + part.w; c++) m = Math.max(m, Math.abs(vals[r][c]));
       }
@@ -519,7 +541,7 @@
     }
 
     function tensorMaxError() {
-      var L = levelsOf(bits), m = 0, e = 0;
+      var L = levelsOf(state.bits), m = 0, e = 0;
       vals.forEach(function (row) { row.forEach(function (v) { m = Math.max(m, Math.abs(v)); }); });
       var s = m / L;
       vals.forEach(function (row) {
@@ -528,8 +550,38 @@
       return e || 1e-6;
     }
 
+    function showCell(d) {
+      focus = { r: d.r, c: d.c };
+      focusRing
+        .attr('x', MX + d.c * (CW + GAP) - 1.5)
+        .attr('y', MY + d.r * (CH + GAP) - 1.5);
+      if (cellRead) {
+        cellRead.querySelector('[data-c="w"]').textContent = fmt(d.w, 4);
+        cellRead.querySelector('[data-c="q"]').textContent = codeText(d.code);
+        cellRead.querySelector('[data-c="deq"]').textContent = fmt(d.deq, 4);
+        var diffNode = cellRead.querySelector('[data-c="diff"]');
+        diffNode.textContent = sign(d.w - d.deq, 4);
+        diffNode.style.color = Math.abs(d.w - d.deq) < 5e-5 ? '#101828' : '#b42318';
+      }
+      if (pick) {
+        pick.textContent = '选中 t' + (d.r + 1) + ' · c' + (d.c + 1) + (d.outlier ? ' · 离群值' : '');
+      }
+      if (meta) {
+        var mName = { tensor: 'per-tensor', token: 'per-token', channel: 'per-channel', group: 'per-group' }[state.mode];
+        var sentence = mName + ' · 这一格的 scale = ' + d.scale.toFixed(5) + '。还原值 = 量化值 × scale。';
+        if (d.outlier) {
+          sentence += ' 青框是同组绝对值最大的数，scale 由它决定；它自己贴在格点上，误差接近 0。';
+        } else if (d.code === 0) {
+          sentence += ' 原始值离 0 不到半个 scale，量化值取 0，还原值也是 0。';
+        } else {
+          sentence += ' 量化值是离原始值最近的整数格。';
+        }
+        meta.textContent = sentence;
+      }
+    }
+
     function render() {
-      var L = levelsOf(bits);
+      var L = levelsOf(state.bits);
       var parts = partitions();
       parts.forEach(function (p) { p.scale = scaleOf(p); });
 
@@ -541,45 +593,71 @@
             return r >= q.y && r < q.y + q.h && c >= q.x && c < q.x + q.w;
           });
           var qq = quant(vals[r][c], p.scale, L);
-          errs.push({ r: r, c: c, err: qq.err, abs: Math.abs(qq.err) });
+          errs.push({
+            r: r, c: c, w: vals[r][c], code: qq.code, deq: qq.deq,
+            err: qq.err, abs: Math.abs(qq.err), scale: p.scale,
+            outlier: r === 3 && c === 2
+          });
           if (qq.deq === 0) zero++;
         }
       }
 
       /* 色阶固定为 per-tensor 的最大误差，切到更细粒度时颜色会整体变浅 */
-      var color = d3.scaleSequential(d3.interpolateRgb('#f2f7fb', '#b42318'))
-        .domain([0, tensorMaxError()]);
+      var colorMax = tensorMaxError();
+      var color = d3.scaleSequential(d3.interpolateRgb('#f4f7fb', '#b42318'))
+        .domain([0, colorMax]);
 
-      var cells = cellG.selectAll('rect').data(errs, function (d) { return d.r + '-' + d.c; });
-      var entered = cells.enter().append('rect')
-        .attr('x', function (d) { return MX + d.c * (CELL + GAP); })
-        .attr('y', function (d) { return MY + d.r * (CELL + GAP); })
-        .attr('width', CELL).attr('height', CELL).attr('rx', 4)
-        .attr('fill', '#f2f7fb')
-        .each(function () {
-          this.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
-        });
-      cells.merge(entered).select('title').text(function (d) {
-        return 'token ' + (d.r + 1) + ' · channel ' + (d.c + 1) + ' · 误差 ' + sign(d.err, 4);
+      var cells = cellG.selectAll('g.mx').data(errs, function (d) { return d.r + '-' + d.c; });
+      var entered = cells.enter().append('g').attr('class', 'mx')
+        .attr('transform', function (d) {
+          return 'translate(' + (MX + d.c * (CW + GAP)) + ',' + (MY + d.r * (CH + GAP)) + ')';
+        })
+        .style('cursor', 'pointer')
+        .on('mouseenter', function (event, d) { showCell(d); })
+        .on('click', function (event, d) { showCell(d); });
+      entered.append('rect').attr('class', 'bg').attr('width', CW).attr('height', CH).attr('rx', 5)
+        .attr('fill', '#f4f7fb');
+      entered.append('text').attr('class', 't-w').attr('x', CW / 2).attr('y', 16)
+        .attr('text-anchor', 'middle').attr('font-size', 10);
+      entered.append('text').attr('class', 't-q').attr('x', CW / 2).attr('y', 32)
+        .attr('text-anchor', 'middle').attr('font-size', 12).attr('font-weight', 650);
+      entered.append('text').attr('class', 't-d').attr('x', CW / 2).attr('y', 46)
+        .attr('text-anchor', 'middle').attr('font-size', 10);
+      entered.append('rect').attr('class', 'out').attr('width', CW).attr('height', CH).attr('rx', 5)
+        .attr('fill', 'none').attr('stroke', '#0e7c86').attr('stroke-width', 1.7)
+        .attr('pointer-events', 'none');
+      entered.append('title');
+
+      var all = cells.merge(entered);
+      all.select('title').text(function (d) {
+        return 't' + (d.r + 1) + ' c' + (d.c + 1)
+          + ' 原始 ' + fmt(d.w, 4)
+          + ' 量化 ' + codeText(d.code)
+          + ' 还原 ' + fmt(d.deq, 4)
+          + ' 差 ' + sign(d.w - d.deq, 4);
       });
-      cells.merge(entered).transition().duration(460)
-        .attr('fill', function (d) { return color(d.abs); });
+      all.select('.bg').transition().duration(420).attr('fill', function (d) { return color(d.abs); });
+      all.select('.t-w').text(function (d) { return '原 ' + fmt(d.w, 2); })
+        .attr('fill', function (d) { return ink(d.abs, colorMax, false); });
+      all.select('.t-q').text(function (d) { return '量 ' + codeText(d.code); })
+        .attr('fill', function (d) { return ink(d.abs, colorMax, true); });
+      all.select('.t-d').text(function (d) { return '还 ' + fmt(d.deq, 2); })
+        .attr('fill', function (d) { return ink(d.abs, colorMax, false); });
+      all.select('.out').attr('display', function (d) { return d.outlier ? null : 'none'; });
 
       var ov = overlay.selectAll('rect').data(parts, function (d) { return d.label + d.x + '-' + d.y; });
-      ov.exit().transition().duration(200).attr('opacity', 0).remove();
+      ov.exit().remove();
       ov.enter().append('rect')
-        .attr('fill', 'none').attr('stroke', '#0b4a7a').attr('stroke-width', 1.4)
-        .attr('stroke-dasharray', '5 3').attr('rx', 3)
-        .attr('x', function (d) { return MX + d.x * (CELL + GAP) - 3; })
-        .attr('y', function (d) { return MY + d.y * (CELL + GAP) - 3; })
-        .attr('width', function (d) { return d.w * (CELL + GAP) - GAP + 6; })
-        .attr('height', function (d) { return d.h * (CELL + GAP) - GAP + 6; })
-        .attr('opacity', 0)
-        .transition().duration(300).attr('opacity', 1);
+        .attr('fill', 'none').attr('stroke', '#0b4a7a').attr('stroke-width', 1.3)
+        .attr('stroke-dasharray', '5 3').attr('rx', 4)
+        .attr('x', function (d) { return MX + d.x * (CW + GAP) - 3; })
+        .attr('y', function (d) { return MY + d.y * (CH + GAP) - 3; })
+        .attr('width', function (d) { return d.w * (CW + GAP) - GAP + 6; })
+        .attr('height', function (d) { return d.h * (CH + GAP) - GAP + 6; });
 
       var sum = d3.sum(errs, function (d) { return d.err * d.err; });
       var rmse = Math.sqrt(sum / errs.length);
-      var maxErr = d3.max(errs, function (d) { return Math.abs(d.err); });
+      var maxErr = d3.max(errs, function (d) { return d.abs; });
 
       if (live) {
         live.querySelector('[data-l="scale"]').textContent = String(parts.length);
@@ -588,28 +666,12 @@
         live.querySelector('[data-l="zero"]').textContent = zero + ' / 64';
       }
 
-      var rule = {
-        tensor: '1 个 scale / 整个张量',
-        token: '1 个 scale / 每个 token',
-        channel: '1 个 scale / 每个 channel',
-        group: '1 个 scale / 每 2×2 元素'
-      };
-      ruleText.text(rule[mode]);
-      svg.select('.qv-st-scale').text(parts.length);
-      if (meta) {
-        var mName = { tensor: 'per-tensor', token: 'per-token', channel: 'per-channel', group: 'per-group' }[mode];
-        var mScope = {
-          tensor: '整个张量',
-          token: '每个 token（一行）',
-          channel: '每个 channel（一列）',
-          group: '每 2×2 个元素'
-        }[mode];
-        meta.textContent = mName + ' · ' + mScope + ' · ' + parts.length + ' 个 scale';
-      }
+      var focused = errs.find(function (d) { return d.r === focus.r && d.c === focus.c; }) || errs[0];
+      showCell(focused);
     }
 
-    bindSeg(root, 'data-qv-bits', function (v) { bits = parseInt(v, 10); render(); });
-    bindSeg(root, 'data-qv-mode', function (v) { mode = v; render(); });
+    bindSeg(root, 'data-qv-bits', function (v) { state.bits = parseInt(v, 10); render(); });
+    bindSeg(root, 'data-qv-mode', function (v) { state.mode = v; render(); });
 
     render();
   }

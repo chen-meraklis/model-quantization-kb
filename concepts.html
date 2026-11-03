@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
-<link rel="stylesheet" href="assets/site.css?v=17">
-<link rel="stylesheet" href="assets/concepts.css?v=1">
+<link rel="stylesheet" href="assets/site.css?v=18">
+<link rel="stylesheet" href="assets/concepts.css?v=2">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -236,12 +236,16 @@
             粒度是<strong>共享同一个 scale 的元素范围</strong>。切得越细，误差越局部，但 scale 元数据与运行时归约越多。
             粒度往往比位宽更能反映方案的激进程度。
           </p>
+          <p>
+            离群值会放大这份共享的 scale。scale 被撑大以后，格点变稀，小权重经常落到 0 这一格，量化值和还原值一起变成 0。
+            粒度切得更细，离群值就只撑大自己所在的那一块。怎么把离群能量摊开，见 <a href="#c6">离群值</a>。
+          </p>
 
           <figure class="qv" data-viz="matrix" aria-labelledby="qvMxTitle">
             <div class="qv-head">
               <div>
                 <b id="qvMxTitle">张量粒度与量化误差热力图</b>
-                <small>行 = token · 列 = channel · 颜色越深表示 |误差| 越大；分区框 = 共享同一个 scale 的范围</small>
+                <small>行 = token（t）· 列 = channel（c）。格内三行是原始值、量化值、还原值；底色是二者之差。虚线框 = 共享同一个 scale 的范围</small>
               </div>
               <div class="qseg" role="group" aria-label="选择目标精度">
                 <button type="button" data-qv-bits="8" aria-pressed="false">INT8</button>
@@ -260,6 +264,13 @@
             <div class="qv-meta" data-qv-meta></div>
             <div class="qv-canvas" data-qv-canvas></div>
             <p class="scroll-hint">窄屏可左右滑动图表</p>
+            <p class="qv-pick" data-qv-pick>选中一格</p>
+            <div class="qv-live qv-cell" data-qv-cell aria-live="polite">
+              <div><span>原始值</span><b data-c="w">—</b></div>
+              <div><span>量化值</span><b data-c="q">—</b></div>
+              <div><span>还原值</span><b data-c="deq">—</b></div>
+              <div><span>原始 − 还原</span><b data-c="diff">—</b></div>
+            </div>
             <div class="qv-live" data-qv-live>
               <div><span>scale 个数</span><b data-l="scale">—</b></div>
               <div><span>最大误差</span><b data-l="max">—</b></div>
@@ -267,8 +278,8 @@
               <div><span>归零元素</span><b data-l="zero">—</b></div>
             </div>
             <figcaption>
-              图 3 · <b>粒度越细，scale 越多、误差越局部</b>；颜色标尺固定为 per-tensor 的最大误差，
-              切到更细粒度时整体变浅，说明误差被局部化。per-head 不在 8×8 矩阵中，见下表。
+              图 3 · 底色不是权重大小，而是<strong>原始值与还原值的差</strong>。INT4、per-tensor 时，青框里的离群值独自决定整张张量的 scale，多数小权重的量化值变成 0。
+              切到 per-channel 或 per-group，scale 只在虚线框内共享，归零的格子变少，底色变浅。标尺固定为 per-tensor 的最大误差。per-head 不在这张 8×8 里，见下表。
             </figcaption>
           </figure>
 
@@ -375,7 +386,7 @@
         <section class="block" id="c6">
           <h2><span class="num">06</span>离群值：重新分配有效码点</h2>
           <p>
-            离群值会撑大 scale，使主体分布落入过少的码点。抑制的目标不是删除大值，而是<strong>重新分配有效位</strong>；
+            离群值会撑大 scale，使主体分布落入过少的码点。同一张张量上小权重被压成 0 的过程，见 <a href="#c3">量化粒度</a>。抑制的目标不是删除大值，而是<strong>重新分配有效位</strong>；
             裁剪阈值是最直观的一种权衡。
           </p>
 
@@ -664,7 +675,7 @@
 
 <script src="assets/data.js?v=5"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
-<script src="assets/quantviz.js?v=1"></script>
+<script src="assets/quantviz.js?v=2"></script>
 <script src="assets/concepts-viz.js?v=1"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
