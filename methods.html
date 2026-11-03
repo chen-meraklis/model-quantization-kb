@@ -384,8 +384,7 @@
             <span class="ci" data-icon="check"></span>
             <div class="cb">
               <b>多卡并行</b>
-              <p>数据并行让各卡处理不相交的数据分片，在层边界汇总统计量，完成后广播结果、仅主进程落盘。
-              实测 8B 从单卡 745s 降到 2 卡 372s、4 卡 264s；30B-A3B 从 14207s 降到 3694s——接近线性，但保存阶段会成为新瓶颈。</p>
+              <p>各卡处理不相交的数据分片，在层边界汇总后再落盘。8B 与 30B-A3B 的单卡、2 卡、4 卡耗时和加速比见 <a href="practices.html#p3">工程实践</a>，这里不重复那组数字。</p>
             </div>
           </div>
         </section>
@@ -396,9 +395,8 @@
           <div class="callout note">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
-              <b>缓存显存</b>
-              <p>≈ <code>2 × 层数 × KV 头数 × head_dim × 每元素字节数</code>。
-              每个 token 的 K/V 都要保留到序列结束；每元素从 2 字节压到 1 字节，缓存直接减半，可容纳的上下文长度随之翻倍。</p>
+              <b>缓存怎么算</b>
+              <p>显存公式、随序列增长，以及 8bit 大约减半的口径在 <a href="concepts.html#c8">核心概念</a>。本节只说明写入和读取时，量化改了哪一步。</p>
             </div>
           </div>
 
@@ -579,31 +577,31 @@
             <span class="ci" data-icon="check"></span>
             <div class="cb">
               <b>其他常见失败情形</b>
-              <p>推理端把两个投影融合成一个线性层后无法解包新格式；量化目标名与保存后的参数名不一致；多 token 预测等旁挂层未单独处理。排查时先核对“描述文件声明的结构”与“实际保存的张量结构”是否逐项对应。</p>
+              <p>投影被融合、参数名对不上、旁挂层没单独处理，都按 <a href="practices.html#p4">工程实践的失败对照</a> 查。先对描述文件和实际保存的张量，不要在这里再列一份排查表。</p>
             </div>
           </div>
         </section>
 
         <section class="block">
-          <h2><span class="num">07</span>延伸阅读</h2>
+          <h2><span class="num">07</span>继续阅读</h2>
           <div class="grid cols-3">
-            <a class="card" href="practices.html">
-              <div class="kicker">Practices</div>
-              <h3>工程实践</h3>
-              <p class="small muted mb0">校准集配置、算法顺序与失败定位方法。</p>
-              <span class="more">查看实践 →</span>
+            <a class="card" href="concepts.html#c8">
+              <div class="kicker">公式</div>
+              <h3>KV Cache 口径</h3>
+              <p class="small muted mb0">显存公式和减半口径在概念页，本节只保留读写路径。</p>
+              <span class="more">打开概念 →</span>
             </a>
-            <a class="card" href="algorithms.html">
-              <div class="kicker">Algorithms</div>
-              <h3>算法条目</h3>
-              <p class="small muted mb0">逐条查原理、代价、适配模型与硬件约束。</p>
-              <span class="more">检索算法 →</span>
+            <a class="card" href="practices.html#p3">
+              <div class="kicker">同一组耗时</div>
+              <h3>多卡加速比</h3>
+              <p class="small muted mb0">8B 与 30B-A3B 的秒数和倍数只写在工程实践。</p>
+              <span class="more">看柱状图 →</span>
             </a>
-            <a class="card" href="benchmarks.html">
-              <div class="kicker">Evidence</div>
-              <h3>实测数据</h3>
-              <p class="small muted mb0">精度、压缩率与耗时的可核对结果。</p>
-              <span class="more">查看数据 →</span>
+            <a class="card" href="benchmarks.html#b-eval">
+              <div class="kicker">PPL 怎么用</div>
+              <h3>验收口径</h3>
+              <p class="small muted mb0">本节的 PPL 只是诊断例子。验收规则在实测页。</p>
+              <span class="more">看口径 →</span>
             </a>
           </div>
         </section>
@@ -629,7 +627,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=3"></script>
-<script src="assets/site.js?v=11"></script>
+<script src="assets/data.js?v=4"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>

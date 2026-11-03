@@ -149,11 +149,12 @@
       </figure>
     </section>
 
-    <section class="block">
+    <section class="block" id="h-gate">
       <h2><span class="num">02</span>平台能力与模式可用性</h2>
       <p>
         通常通过“模型 × 量化模式”的支持矩阵给结论：<code>√</code> 表示已验证，<code>-</code> 表示未验证。
         未验证组合可以尝试，但量化效果与功能稳定性不由保证。
+        C8、稀疏、PD-Mix 与 W8A16 的引擎范围以本节表格为准，其他页只引到这里。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
@@ -413,34 +414,36 @@
     </section>
 
     <section class="block">
-      <h2><span class="num">06</span>推理引擎条目</h2>
+      <h2><span class="num">06</span>推理引擎在哪里</h2>
+      <p>引擎怎么选写在上面。原理与配置在 <a href="algorithms.html">条目索引</a>，这里只留名称。</p>
       <div class="algo-list" id="engineCards">
         <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
         <div class="card">
           <h3 class="group-head"><span class="dot" style="background:#0f7b6c"></span>部署引擎</h3>
-          <p class="small muted">脚本未执行时，保留部署引擎的条目名称。</p>
+          <p class="small muted">脚本未执行时，名称链到条目索引，不在本页再展开一份详情。</p>
           <ul class="small mb0">
-            <li id="algo-e-vllm-ascend"><b>vLLM-Ascend 推理部署</b><span class="muted"> · vLLM-Ascend</span></li>
-            <li id="algo-e-mindie"><b>MindIE 推理引擎</b><span class="muted"> · MindIE</span></li>
-            <li id="algo-e-mindie-sd"><b>MindIE SD 多模态生成引擎</b><span class="muted"> · MindIE SD</span></li>
-            <li id="algo-e-sglang"><b>SGLang 推理框架</b><span class="muted"> · SGLang</span></li>
+            <li id="algo-e-vllm-ascend"><a href="algorithms.html#algo-e-vllm-ascend"><b>vLLM-Ascend 推理部署</b></a><span class="muted"> · vLLM-Ascend</span></li>
+            <li id="algo-e-mindie"><a href="algorithms.html#algo-e-mindie"><b>MindIE 推理引擎</b></a><span class="muted"> · MindIE</span></li>
+            <li id="algo-e-mindie-sd"><a href="algorithms.html#algo-e-mindie-sd"><b>MindIE SD 多模态生成引擎</b></a><span class="muted"> · MindIE SD</span></li>
+            <li id="algo-e-sglang"><a href="algorithms.html#algo-e-sglang"><b>SGLang 推理框架</b></a><span class="muted"> · SGLang</span></li>
           </ul>
         </div>
       </div>
     </section>
 
     <section class="block">
-      <h2><span class="num">07</span>导出格式条目</h2>
+      <h2><span class="num">07</span>导出格式在哪里</h2>
+      <p>格式与引擎的对应关系写在上面。条目全文在 <a href="algorithms.html">条目索引</a>，这里只留名称。</p>
       <div class="algo-list" id="formatCards">
         <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
         <div class="card">
           <h3 class="group-head"><span class="dot" style="background:#4c6578"></span>导出格式</h3>
-          <p class="small muted">脚本未执行时，保留导出格式的条目名称。</p>
+          <p class="small muted">脚本未执行时，名称链到条目索引，不在本页再展开一份详情。</p>
           <ul class="small mb0">
-            <li id="algo-f-ascendv1"><b>ascendv1_saver 昇腾量化格式</b><span class="muted"> · ascendv1_saver</span></li>
-            <li id="algo-f-compressed-tensors"><b>compressed_tensors 通用格式</b><span class="muted"> · compressed_tensors</span></li>
-            <li id="algo-f-mindie"><b>mindie_format_saver MindIE 格式</b><span class="muted"> · mindie_format_saver</span></li>
-            <li id="algo-f-modelslim-convert"><b>modelslim_convert 格式转换</b><span class="muted"> · modelslim_convert</span></li>
+            <li id="algo-f-ascendv1"><a href="algorithms.html#algo-f-ascendv1"><b>ascendv1_saver 昇腾量化格式</b></a><span class="muted"> · ascendv1_saver</span></li>
+            <li id="algo-f-compressed-tensors"><a href="algorithms.html#algo-f-compressed-tensors"><b>compressed_tensors 通用格式</b></a><span class="muted"> · compressed_tensors</span></li>
+            <li id="algo-f-mindie"><a href="algorithms.html#algo-f-mindie"><b>mindie_format_saver MindIE 格式</b></a><span class="muted"> · mindie_format_saver</span></li>
+            <li id="algo-f-modelslim-convert"><a href="algorithms.html#algo-f-modelslim-convert"><b>modelslim_convert 格式转换</b></a><span class="muted"> · modelslim_convert</span></li>
           </ul>
         </div>
       </div>
@@ -465,7 +468,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=3"></script>
-<script src="assets/site.js?v=11"></script>
+<script src="assets/data.js?v=4"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>

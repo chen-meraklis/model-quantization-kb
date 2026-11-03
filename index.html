@@ -187,7 +187,7 @@
             <text x="210" y="296" font-size="10.5" fill="#98a2b3">上下文拉到 128K，KV 从 8 GB 涨到 32 GB，权重仍是 32 GB；序列翻倍，KV 也翻倍。</text>
           </svg>
         </div>
-        <figcaption>量化省掉的是<b>权重这份固定成本</b>；KV Cache 要靠单独的 KV 量化，才能随上下文一起降下来。</figcaption>
+        <figcaption>量化省掉的是<b>权重这份固定成本</b>；KV Cache 要靠单独的 KV 量化，才能随上下文一起降下来。公式和减半口径见 <a href="concepts.html#c8">核心概念</a>。</figcaption>
       </figure>
     </section>
 
@@ -241,11 +241,11 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=3"></script>
+<script src="assets/data.js?v=4"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=1"></script>
 <script src="assets/wf/quant-hero.js?v=5"></script>
-<script src="assets/site.js?v=11"></script>
+<script src="assets/site.js?v=12"></script>
 <script>
 /* 显存堆叠条：进入视口后生长 */
 (function () {

@@ -38,6 +38,13 @@
           <p>
             缩放因子由校准数据统计得到，所以<strong>校准集是精度的一部分</strong>：<em>组成</em>比<em>数量</em>更能解释差异。
           </p>
+          <div class="callout key">
+            <span class="ci" data-icon="check"></span>
+            <div class="cb">
+              <b>规模与配比以本节为准</b>
+              <p>默认文件 mix_calib.jsonl 是 48 条。通用推荐约 50 条，调优可用 10–50 条，序列长度 2048–4096。垂直场景用约 80% 业务数据加 20% 通用数据。流程环节和校准条目只引用这里。</p>
+            </div>
+          </div>
 
           <figure class="vz">
             <div class="vz-head">
@@ -539,7 +546,8 @@
         <section class="block" id="p5">
           <h2><span class="num">05</span>评测口径与收益边界</h2>
           <p>
-            同一份量化产物，更换评测指标后，结论可能从「无损」变为「不可用」。<strong>口径决定结论</strong>，应先统一口径，再讨论精度。
+            同一份量化产物，更换评测指标后，结论可能从「无损」变为「不可用」。<strong>口径决定结论</strong>。
+            任务准确率才是验收，PPL 只作诊断；复现清单在 <a href="benchmarks.html#b-eval">实测页</a>。下面只说明三种口径为什么会把结论带偏。
           </p>
 
           <div class="compare three">
@@ -564,7 +572,7 @@
             <span class="ci" data-icon="scale"></span>
             <div class="cb">
               <b>可比性优先于数值大小</b>
-              <p>同一产物在不同口径下可能得到相反结论，差异主要来自评测口径。任何精度数字只有在<strong>同一提示模板、同一生成长度、同一基线精度</strong>下才可比较。</p>
+              <p>三种口径会把同一份产物说成相反的结论。可比条件以 <a href="benchmarks.html#b-eval">实测页的复现清单</a> 为准。</p>
             </div>
           </div>
 
@@ -661,25 +669,25 @@
         </section>
 
         <section class="block">
-          <h2><span class="num">06</span>延伸阅读</h2>
+          <h2><span class="num">06</span>继续阅读</h2>
           <div class="grid cols-3">
-            <a class="card" href="methods.html">
-              <div class="card-ico-row"><span class="ic sm teal" data-icon="sliders"></span><span class="kicker">Methods</span></div>
-              <h3>方法与机制</h3>
-              <p class="small muted mb0">选型依据与误差补偿原理。</p>
-              <span class="more">查看方法 →</span>
+            <a class="card" href="benchmarks.html#b-tune">
+              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">这一页用到的数字</span></div>
+              <h3>Qwen3-32B 调优阶梯</h3>
+              <p class="small muted mb0">精度、耗时和校准/回退的边际收益只写在实测页。</p>
+              <span class="more">打开阶梯 →</span>
             </a>
-            <a class="card" href="algorithms.html">
-              <div class="card-ico-row"><span class="ic sm" data-icon="list"></span><span class="kicker">Algorithms</span></div>
-              <h3>算法条目</h3>
-              <p class="small muted mb0">原理、代价与硬件约束。</p>
-              <span class="more">检索算法 →</span>
+            <a class="card" href="benchmarks.html#b-eval">
+              <div class="card-ico-row"><span class="ic sm teal" data-icon="scale"></span><span class="kicker">验收</span></div>
+              <h3>评测口径</h3>
+              <p class="small muted mb0">准确率验收、PPL 只作诊断，以及同工具对比的清单。</p>
+              <span class="more">看复现要求 →</span>
             </a>
-            <a class="card" href="benchmarks.html">
-              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">Evidence</span></div>
-              <h3>实测数据</h3>
-              <p class="small muted mb0">精度、压缩率与耗时。</p>
-              <span class="more">查看数据 →</span>
+            <a class="card" href="pipeline.html#s3">
+              <div class="card-ico-row"><span class="ic sm" data-icon="route"></span><span class="kicker">流程位置</span></div>
+              <h3>环节 03 校准数据</h3>
+              <p class="small muted mb0">规模不在流程里重写，这里只看它处在哪一步。</p>
+              <span class="more">回到流程 →</span>
             </a>
           </div>
         </section>
@@ -705,8 +713,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=3"></script>
-<script src="assets/site.js?v=11"></script>
+<script src="assets/data.js?v=4"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>
 

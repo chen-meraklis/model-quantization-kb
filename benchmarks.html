@@ -23,7 +23,7 @@
       </p></div>
 
     <section class="block" id="b-tune">
-      <h2><span class="num">01</span>Qwen3-32B W8A8：一次完整的精度调优过程</h2>
+      <h2 id="algo-b-qwen3-32b"><span class="num">01</span>Qwen3-32B W8A8：一次完整的精度调优过程</h2>
       <p>
         该案例较完整地呈现了调优过程。初始配置（全静态 per-channel / per-tensor + Smooth Quant）量化后对话输出<strong>乱码</strong>，
         AIME25 精度为 0。调优按“离群值抑制 → 激活性量化粒度 → 校准集 → 回退”的顺序推进，精度最终达到 70.00%。
@@ -117,8 +117,9 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="b-others">
       <h2><span class="num">02</span>其他模型的精度变化</h2>
+      <p class="small muted" id="algo-b-deepseek-v4">DeepSeek-V4-Flash 与 <a id="algo-b-kimi-k3" href="algorithms.html#algo-b-kimi-k3">Kimi-K3</a> 的任务分数在下图。条目字段在 <a href="algorithms.html#algo-b-deepseek-v4">条目索引</a>，这里不重复展开。</p>
       <figure class="vz wide" style="margin:0">
         <div class="vz-head">
           <span class="vz-tag">图 2</span>
@@ -187,8 +188,8 @@
       </div>
     </section>
 
-    <section class="block">
-      <h2><span class="num">03</span>压缩率与量化耗时</h2>
+    <section class="block" id="b-size">
+      <h2 id="algo-b-qwen36"><span class="num">03</span>压缩率与量化耗时</h2>
       <div class="grid cols-2">
         <figure class="vz fit" style="margin:0">
           <div class="vz-head">
@@ -235,7 +236,7 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="b-margin">
       <h2><span class="num">04</span>校准集与回退的边际收益</h2>
       <p>
         同一案例在 GPQA 上验证了两类备选手段：把 badcase 样本加入校准集，以及回退量化敏感层。
@@ -294,7 +295,7 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="b-eval">
       <h2><span class="num">05</span>评测口径与复现要求</h2>
       <p>
         实测数字只有在对齐口径后才可比较。<strong>跨案例直接比耗时、或用困惑度代替准确率，都会得到相反结论</strong>。
@@ -341,19 +342,19 @@
       </div>
     </section>
 
-    <section class="block">
-      <h2><span class="num">06</span>落地案例</h2>
+    <section class="block" id="b-cases">
+      <h2><span class="num">06</span>案例跳转</h2>
+      <p id="algo-b-step37">Step-3.7-Flash 的公开记录只确认完成了 W8A8 MXFP8 适配，没有单独的精度阶梯。上面各节是数字的主叙述，条目字段在 <a href="algorithms.html#algo-b-step37">条目索引</a>。</p>
       <div class="algo-list" id="caseCards">
-        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
+        <!-- 静态目录：site.js 在数据就绪后整段替换。锚点在上方叙述，这里只跳转。 -->
         <div class="card">
-          <h3 class="group-head"><span class="dot" style="background:#1d7a4c"></span>落地案例</h3>
-          <p class="small muted">脚本未执行时，保留落地案例的条目名称。</p>
+          <p class="small muted">脚本未执行时，从这里跳到对应叙述，不另开一份案例列表。</p>
           <ul class="small mb0">
-            <li id="algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b><span class="muted"> · Qwen3.6-27B W8A8</span></li>
-            <li id="algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b><span class="muted"> · Qwen3-32B W8A8</span></li>
-            <li id="algo-b-kimi-k3"><b>案例：Kimi-K3 W4A8 适配</b><span class="muted"> · Kimi-K3 W4A8</span></li>
-            <li id="algo-b-deepseek-v4"><b>案例：DeepSeek-V4-Flash W8A8</b><span class="muted"> · DeepSeek-V4-Flash W8A8</span></li>
-            <li id="algo-b-step37"><b>案例：Step-3.7-Flash W8A8 MXFP8</b><span class="muted"> · Step-3.7-Flash W8A8 MXFP8</span></li>
+            <li><a href="#algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b></a><span class="muted"> · Qwen3.6-27B W8A8</span></li>
+            <li><a href="#algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b></a><span class="muted"> · Qwen3-32B W8A8</span></li>
+            <li><a href="#algo-b-kimi-k3"><b>案例：Kimi-K3 W4A8 适配</b></a><span class="muted"> · Kimi-K3 W4A8</span></li>
+            <li><a href="#algo-b-deepseek-v4"><b>案例：DeepSeek-V4-Flash W8A8</b></a><span class="muted"> · DeepSeek-V4-Flash W8A8</span></li>
+            <li><a href="#algo-b-step37"><b>案例：Step-3.7-Flash W8A8 MXFP8</b></a><span class="muted"> · Step-3.7-Flash W8A8 MXFP8</span></li>
           </ul>
         </div>
       </div>
@@ -378,7 +379,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=3"></script>
-<script src="assets/site.js?v=11"></script>
+<script src="assets/data.js?v=4"></script>
+<script src="assets/site.js?v=12"></script>
 </body>
 </html>

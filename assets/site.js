@@ -728,33 +728,39 @@
     applyHighlight();
   }
 
-  /* ---------------- 模式卡片 ----------------
-     只渲染对象轴上的「模式」。不再在这里追加内联模式。 */
-  function renderModes() {
-    var host = el('modeCards');
-    if (!host || !window.RAW) return;
-    var list = window.RAW.filter(function (r) { return r.axis === '对象' && r.cat === '模式'; });
-    host.innerHTML = list.map(function (r) {
-      return '<details class="algo" id="algo-' + esc(r.id) + '">' +
-        '<summary><span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
-        '<em>' + esc(truncate(r.p, 76)) + '</em></span>' +
-        '<span class="riskcell">风险' + riskBadge(r.risk) + '</span>' +
-        '<span class="arrow">▶</span></summary>' + algoDetail(r) + '</details>';
-    }).join('');
-  }
-
-  /* ---------------- 硬件 / 格式 / 案例 ---------------- */
-  function renderCardList(hostId, cat) {
+  /* ---------------- 跨页目录 ----------------
+     模式、引擎、格式的全文只在条目索引展开。这些页只留名称和锚点，
+     整段替换静态目录，避免无脚本列表和脚本列表同时出现。 */
+  function renderPointerList(hostId, list) {
     var host = el(hostId);
     if (!host || !window.RAW) return;
-    var list = window.RAW.filter(function (r) { return r.cat === cat; });
-    host.innerHTML = list.map(function (r) {
-      return '<details class="algo" id="algo-' + esc(r.id) + '">' +
-        '<summary><span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
-        '<em>' + esc(truncate(r.p, 80)) + '</em></span>' +
-        '<span class="riskcell">风险' + riskBadge(r.risk) + '</span>' +
-        '<span class="arrow">▶</span></summary>' + algoDetail(r) + '</details>';
-    }).join('');
+    host.innerHTML = '<div class="card"><ul class="small mb0">' + list.map(function (r) {
+      return '<li id="algo-' + esc(r.id) + '"><a href="algorithms.html#algo-' + esc(r.id) + '"><b>' +
+        esc(r.name) + '</b></a><span class="muted"> · ' + esc(r.en || '') + '</span></li>';
+    }).join('') + '</ul></div>';
+  }
+
+  function renderModes() {
+    if (!el('modeCards') || !window.RAW) return;
+    renderPointerList('modeCards', window.RAW.filter(function (r) {
+      return r.axis === '对象' && r.cat === '模式';
+    }));
+  }
+
+  function renderCardList(hostId, cat) {
+    if (!el(hostId) || !window.RAW) return;
+    renderPointerList(hostId, window.RAW.filter(function (r) { return r.cat === cat; }));
+  }
+
+  /* 案例锚点留在实测叙述上。这里只生成跳转，不再展开第二套详情。 */
+  function renderCasePointers() {
+    var host = el('caseCards');
+    if (!host || !window.RAW) return;
+    var list = window.RAW.filter(function (r) { return r.cat === '案例'; });
+    host.innerHTML = '<div class="card"><ul class="small mb0">' + list.map(function (r) {
+      return '<li><a href="#algo-' + esc(r.id) + '"><b>' + esc(r.name) + '</b></a>' +
+        '<span class="muted"> · ' + esc(r.en || '') + '</span></li>';
+    }).join('') + '</ul></div>';
   }
 
   /* ---------------- 术语过滤 ---------------- */
@@ -1100,7 +1106,7 @@
     renderModes();
     renderCardList('engineCards', '引擎');
     renderCardList('formatCards', '格式');
-    renderCardList('caseCards', '案例');
+    renderCasePointers();
     applyHighlight();
     bindTermFilter();
     bindMotion();
