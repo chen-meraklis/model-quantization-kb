@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化模式 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化模式全量清单：线性层、KVCache 与注意力量化模式，以及组合约束与取舍决策。">
-<link rel="stylesheet" href="assets/site.css?v=17">
+<link rel="stylesheet" href="assets/site.css?v=21">
 </head>
 <body data-page="modes" data-crumb="量化模式">
 
@@ -144,7 +144,7 @@
         <table>
           <thead><tr><th>模式</th><th>作用张量</th><th>量化参数</th><th>目标</th></tr></thead>
           <tbody>
-            <tr><td><a href="#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓解长序列压力。<a href="index.html#memory">显存口径见首页</a></td></tr>
+            <tr><td><a href="#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓解长序列压力</td></tr>
           </tbody>
         </table>
       </div>
@@ -292,7 +292,7 @@
             <tr><td>W4A8 / W4A4 MXFP</td><td>块级指数 + 4bit</td><td><span class="badge high">高</span></td><td>需 MXFP4 部署路径</td></tr>
             <tr><td>FA INT8 / FP8 动态</td><td>注意力激活量化</td><td><span class="badge mid">中</span></td><td>支持 FA 量化的引擎</td></tr>
             <tr><td>FA MXFP4 动态</td><td>注意力极致压缩</td><td><span class="badge high">高</span></td><td>head_dim 需 32 对齐</td></tr>
-            <tr><td>KVCache per-channel</td><td><a href="index.html#memory">显存口径见首页</a></td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
+            <tr><td>KVCache per-channel</td><td>长序列显存</td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
           </tbody>
         </table>
       </div>
@@ -443,7 +443,7 @@
           <text x="20" y="426" font-size="10.5" fill="#98a2b3">C8 不能脱离线性层量化单独启用；稀疏依赖 Atlas 推理系列的解压缩能力；W8A16 只压权重；MXFP8 在 A2/A3 上通常不可用。</text>
         </svg>
         </div>
-        <figcaption>图 3 · <b>横向读一行即可</b>：琥珀「必须」是前置条件，红叉是不可走的路径，— 表示不适用或未验证。图中的「仅 MindIE」只标组合是否依赖该前提，引擎范围以 <a href="hardware.html#h-gate">硬件页</a> 为准。</figcaption>
+        <figcaption>图 3 · 横向读一行：琥珀是前置条件，红叉是走不通的路径。</figcaption>
       </figure>
     </section>
 
@@ -488,7 +488,7 @@
             <text x="36" y="142" font-size="10.5" fill="#98a2b3">缓存随序列线性增长</text>
             <rect x="330" y="104" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="346" y="126" font-size="11" fill="#0e7c86">KVCache Quant（C8）</text>
-            <text x="346" y="142" font-size="10.5" fill="#5b7185">显存口径见首页</text>
+            <text x="346" y="142" font-size="10.5" fill="#5b7185">随序列变长</text>
             <rect x="660" y="104" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="126" font-size="11" fill="#344054">与 FA3 Quant 二者择一，不叠加</text>
             <text x="676" y="142" font-size="10.5" fill="#98a2b3">收益重叠，同时开启只增加风险</text>
@@ -606,13 +606,12 @@
     <section class="block">
       <h2><span class="num">08</span>模式条目在哪里</h2>
       <p>
-        位宽、动静态和组合约束以本页上方为准。原理、代价与配置在 <a href="algorithms.html">条目索引</a>，这里只留名称，避免再展开一份详情。
+        位宽、动静态和组合约束以本页上方为准。原理在 <a href="algorithms.html">条目索引</a>。
       </p>
       <div class="algo-list" id="modeCards">
         <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
         <div class="card">
           <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>量化模式</h3>
-          <p class="small muted">脚本未执行时，名称链到条目索引，不在本页再展开一份详情。</p>
           <ul class="small mb0">
             <li id="algo-m-w8a8s"><a href="algorithms.html#algo-m-w8a8s"><b>W8A8 静态量化</b></a><span class="muted"> · W8A8 Static</span></li>
             <li id="algo-m-w8a8d"><a href="algorithms.html#algo-m-w8a8d"><b>W8A8 动态量化</b></a><span class="muted"> · W8A8 Dynamic</span></li>

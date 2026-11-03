@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
-<link rel="stylesheet" href="assets/site.css?v=17">
+<link rel="stylesheet" href="assets/site.css?v=21">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -383,7 +383,7 @@
             <span class="ci" data-icon="check"></span>
             <div class="cb">
               <b>多卡并行</b>
-              <p>各卡处理不相交的数据分片，在层边界汇总后再落盘。8B 与 30B-A3B 的单卡、2 卡、4 卡耗时和加速比见 <a href="practices.html#p3">工程实践</a>，这里不重复那组数字。</p>
+              <p>各卡处理不相交的数据分片，在层边界汇总后再落盘。8B 与 30B-A3B 的耗时见 <a href="practices.html#p3">工程实践</a>。</p>
             </div>
           </div>
         </section>
@@ -395,7 +395,7 @@
             <span class="ci" data-icon="info"></span>
             <div class="cb">
               <b>缓存怎么算</b>
-              <p>显存公式、随序列增长，以及位宽怎么改体积，在 <a href="index.html#memory">首页</a>。本节只说明写入和读取时，量化改了哪一步。</p>
+              <p>写入时按更低位宽落盘，读取时再还原。体积随序列变长。</p>
             </div>
           </div>
 
@@ -587,7 +587,7 @@
             <a class="card" href="index.html#memory">
               <div class="kicker">公式</div>
               <h3>显存三段</h3>
-              <p class="small muted mb0">权重、激活、KV 的公式和横条在首页。本节只保留读写路径。</p>
+              <p class="small muted mb0">权重、激活和 KV 各占多少。</p>
               <span class="more">打开首页 →</span>
             </a>
             <a class="card" href="practices.html#p3">

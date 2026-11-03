@@ -8,7 +8,7 @@
 .qv-scheme { overflow: hidden; }
 .vz.tight { margin: 0 0 16px; }
 .panel-h3-sm { font-size: 15px; }
-.scroll-hint { display: none; margin: 4px 0 0; font-size: 10px; color: var(--ink-4); }
+.scroll-hint { display: none; margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
 .table-wrap code { white-space: nowrap; }
 .sc-map {
   display: flex; align-items: stretch; gap: 8px;
@@ -21,8 +21,8 @@
   transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
 }
 .sc-node:hover { border-color: #c3d5e4; background: var(--brand-4); }
-.sc-node b { display: block; font-size: 12.5px; color: var(--ink); font-weight: 650; line-height: 1.35; }
-.sc-node span { display: block; font-size: 10.5px; color: var(--ink-4); line-height: 1.45; margin-top: 2px; }
+.sc-node b { display: block; font-size: 14.5px; color: var(--ink); font-weight: 650; line-height: 1.35; }
+.sc-node span { display: block; font-size: 13px; color: var(--ink-3); line-height: 1.45; margin-top: 2px; }
 .sc-node.on {
   border-color: var(--brand); background: var(--brand-3);
   box-shadow: 0 0 0 3px rgba(11, 74, 122, .10);
@@ -33,7 +33,7 @@
 .sc-stack { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; flex: 1 1 140px; min-width: 0; }
 .sc-arrow { align-self: center; color: #b6c8d8; font-size: 15px; line-height: 1; flex: none; }
 .sc-map-note {
-  padding: 0 18px 2px; font-size: 10.5px; color: var(--ink-4);
+  padding: 0 18px 2px; font-size: 13.5px; color: var(--ink-3);
   display: flex; align-items: center; gap: 6px;
 }
 .sc-map-note i {
@@ -98,7 +98,7 @@
 .sc-check span::before { content: "✓"; font-size: 9px; }
 .sc-check span.miss { background: var(--surface-3); color: var(--ink-4); border-color: var(--line); }
 .sc-check span.miss::before { content: "—"; }
-.sc-why { margin: 8px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--ink-3); }
+.sc-why { margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
 .sc-warn {
   margin: 8px 0 0; padding: 6px 9px; border-radius: 7px;
   background: var(--amber-soft); border: 1px solid #f2e0c2; color: #6f4300;
@@ -246,7 +246,7 @@
   font-family: var(--mono); font-size: 8.5px; color: var(--ink-4);
   text-align: right; white-space: nowrap;
 }
-.tm-caption { margin: 8px 0 0; font-size: 10px; line-height: 1.55; color: var(--ink-4); }
+.tm-caption { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-3); }
 .tm-caption b { color: var(--ink-3); }
 
 /* ---------- 06 离群裁剪 ---------- */
@@ -259,7 +259,7 @@
   font-family: var(--mono); font-size: 12px; color: var(--ink);
   font-variant-numeric: tabular-nums; min-width: 74px;
 }
-.clip-legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 18px 0; font-size: 10px; color: var(--ink-4); }
+.clip-legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 18px 0; font-size: 13.5px; color: var(--ink-2); }
 .clip-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .clip-legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
 .clip-legend i.is-body { background: #a9cbe3; }

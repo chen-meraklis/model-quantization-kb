@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>术语表 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化知识库术语表：数值格式、量化粒度、参数获取方式、量化模式、算法机制与工程术语的准确定义与对照。">
-<link rel="stylesheet" href="assets/site.css?v=17">
+<link rel="stylesheet" href="assets/site.css?v=21">
 </head>
 <body data-page="glossary" data-crumb="术语表">
 
@@ -89,7 +89,7 @@
           <text x="38" y="259" font-size="11.5" fill="#5b7185">RTN · MinMax · SmoothQuant · Iterative / Flex Smooth · AWQ · GPTQ · 旋转 · 敏感层 · 注意力头。本组只写定义。</text>
         </svg>
         </div>
-        <figcaption>图 1 · 五组与检索区同名：<b>如何存储 → 按什么单位统计 → 组成什么模式 → 用什么机制</b>，工程与评测决定能否落地。读法示例：“W8A8 静态”只说明权重和激活都是 INT8、scale 来自离线校准，粒度要另看配置。</figcaption>
+        <figcaption>图 1 · 五组与检索区同名：存储、统计、模式、机制，再加上工程与评测。</figcaption>
       </figure>
     </section>
 
@@ -415,7 +415,7 @@
             <text x="28" y="288" font-size="10.5" fill="#98a2b3">per-token 与 per-group 不是包含关系：前者按 token 统计激活，后者按固定元素块统计权重。</text>
           </svg>
           </div>
-          <figcaption>图 3 · <b>粒度并非越细越优</b>，其取舍在于用多少元数据与规约开销换取对局部分布的贴合精度。</figcaption>
+          <figcaption>图 3 · <b>粒度不是越细越好</b>。更细更贴局部分布，scale 和归约也更多。</figcaption>
         </figure>
 
         <figure class="motion">
@@ -745,13 +745,13 @@
         <a class="card" href="hardware.html#h-gate">
           <div class="card-ico-row"><span class="ic sm amber" data-icon="cpu"></span><span class="kicker">引擎范围</span></div>
           <h3>C8、稀疏、W8A16</h3>
-          <p class="small muted mb0">术语只保留定义。谁支持这些模式，看硬件页。</p>
+          <p class="small muted mb0">谁支持这些模式，看硬件页。</p>
           <span class="more">看约束表 →</span>
         </a>
         <a class="card" href="index.html#memory">
-          <div class="card-ico-row"><span class="ic sm teal" data-icon="book"></span><span class="kicker">公式</span></div>
-          <h3>显存三段</h3>
-          <p class="small muted mb0">权重、激活、KV 的口径在首页。Q/K/V 两类量化的差别仍在概念页。</p>
+          <div class="card-ico-row"><span class="ic sm teal" data-icon="book"></span><span class="kicker">显存</span></div>
+          <h3>三段横条</h3>
+          <p class="small muted mb0">权重、激活、KV 各占多少。</p>
           <span class="more">打开首页 →</span>
         </a>
       </div>
