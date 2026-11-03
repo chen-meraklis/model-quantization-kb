@@ -599,7 +599,37 @@
         点击展开查看每个模式的技术原理、代价、适配模型、硬件平台与配置要点。
         条目按<strong>「作用对象 → 位宽 → 粒度」</strong>命名，便于和上面的清单逐条对照。
       </p>
-      <div class="algo-list" id="modeCards"></div>
+      <div class="algo-list" id="modeCards">
+        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
+        <div class="card">
+          <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>量化模式</h3>
+          <p class="small muted">脚本未执行时，保留量化模式的条目名称。</p>
+          <ul class="small mb0">
+            <li id="algo-m-w8a8s"><b>W8A8 静态量化</b><span class="muted"> · W8A8 Static</span></li>
+            <li id="algo-m-w8a8d"><b>W8A8 动态量化</b><span class="muted"> · W8A8 Dynamic</span></li>
+            <li id="algo-m-w8a16"><b>W8A16 静态量化</b><span class="muted"> · W8A16 Static</span></li>
+            <li id="algo-m-w4a8"><b>W4A8 动态量化</b><span class="muted"> · W4A8 Dynamic</span></li>
+            <li id="algo-m-w4a4"><b>W4A4 动态量化</b><span class="muted"> · W4A4 Dynamic</span></li>
+            <li id="algo-m-w8a8mix"><b>W8A8 PD-Mix 量化</b><span class="muted"> · W8A8 PD-Mix</span></li>
+            <li id="algo-m-w8a8fp8"><b>W8A8 FP8 动态量化</b><span class="muted"> · WFP8AFP8 Dynamic</span></li>
+            <li id="algo-m-w8a8mx"><b>W8A8 MXFP8 动态量化</b><span class="muted"> · W8A8 MXFP8</span></li>
+            <li id="algo-m-w4a8mx"><b>W4A8 MXFP 动态量化</b><span class="muted"> · W4A8 MXFP</span></li>
+            <li id="algo-m-w4a4mx"><b>W4A4 MXFP4 动态量化</b><span class="muted"> · W4A4 MXFP4</span></li>
+            <li id="algo-m-w4a4ds"><b>W4A4 MXFP4 双 Scale 量化</b><span class="muted"> · W4A4 MXFP4 DualScale</span></li>
+            <li id="algo-m-w8a8spr"><b>W8A8 稀疏量化</b><span class="muted"> · W8A8S / W8A8SC</span></li>
+            <li id="algo-m-floatsparse"><b>浮点稀疏量化</b><span class="muted"> · W16A16S / W16A16SC</span></li>
+            <li id="algo-m-svdquant"><b>SVDQuant 量化</b><span class="muted"> · W4A4 MXFP4 SVD</span></li>
+            <li id="algo-m-c8"><b>KVCache per-channel 量化</b><span class="muted"> · C8 / KV Cache INT8</span></li>
+            <li id="algo-m-fa8h"><b>FA INT8 PerHead 量化</b><span class="muted"> · FA INT8 PerHead</span></li>
+            <li id="algo-m-fa8d"><b>FA INT8 动态量化</b><span class="muted"> · FA INT8 Dynamic</span></li>
+            <li id="algo-m-fafp8"><b>FA FP8 动态量化</b><span class="muted"> · FA FP8 Dynamic</span></li>
+            <li id="algo-m-famx4"><b>FA MXFP4 动态量化</b><span class="muted"> · FA MXFP4 Dynamic</span></li>
+            <li id="algo-m-faq8kv8"><b>FA Q-INT8 动态 / K/V-INT8 静态</b><span class="muted"> · FA Q INT8 Dyn K/V INT8 Static</span></li>
+            <li id="algo-m-faqkmx8"><b>FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态</b><span class="muted"> · FA QK MXFP8 V MXFP8 PerChannel</span></li>
+            <li id="algo-m-fafp8kv8"><b>FA Q-FP8 动态 / K/V-FP8 静态量化</b><span class="muted"> · FA Q FP8 Dynamic · K/V FP8 Static</span></li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <div class="panel">
@@ -631,6 +661,6 @@
 </footer>
 
 <script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/site.js?v=9"></script>
 </body>
 </html>

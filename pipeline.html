@@ -281,7 +281,42 @@
     <section class="block">
       <h2><span class="num">03</span>环节详解</h2>
       <p>每个环节按「目标 / 关键动作 / 产出物 / 风险边界」排列，先确认产出物，再检查配置；关键配置收在折叠块中，需要时展开。</p>
-      <div id="stepDetails"></div>
+      <div id="stepDetails">
+        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
+        <p class="small muted">脚本未执行时，按阶段保留环节名称。</p>
+        <div class="algo-list">
+          <div class="card" id="phase-plan">
+            <h3 class="group-head"><span class="dot" style="background:#0b4a7a"></span>规划与准备</h3>
+            <ul class="small mb0">
+              <li id="s1"><b>量化需求评估</b><span class="muted"> · 01</span></li>
+              <li id="s2"><b>待量化模型结构解析</b><span class="muted"> · 02</span></li>
+              <li id="s3"><b>校准数据集准备</b><span class="muted"> · 03</span></li>
+              <li id="s4"><b>量化风险点预判</b><span class="muted"> · 04</span></li>
+            </ul>
+          </div>
+          <div class="card" id="phase-run">
+            <h3 class="group-head"><span class="dot" style="background:#0e7c86"></span>配置与执行</h3>
+            <ul class="small mb0">
+              <li id="s5"><b>量化参数配置</b><span class="muted"> · 05</span></li>
+              <li id="s6"><b>量化执行</b><span class="muted"> · 06</span></li>
+            </ul>
+          </div>
+          <div class="card" id="phase-check">
+            <h3 class="group-head"><span class="dot" style="background:#b26a00"></span>校验与优化</h3>
+            <ul class="small mb0">
+              <li id="s7"><b>精度对齐校验</b><span class="muted"> · 07</span></li>
+              <li id="s8"><b>性能优化</b><span class="muted"> · 08</span></li>
+            </ul>
+          </div>
+          <div class="card" id="phase-ship">
+            <h3 class="group-head"><span class="dot" style="background:#1d7a4c"></span>交付与部署</h3>
+            <ul class="small mb0">
+              <li id="s9"><b>量化模型导出</b><span class="muted"> · 09</span></li>
+              <li id="s10"><b>部署兼容性验证</b><span class="muted"> · 10</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 </main>
@@ -304,6 +339,6 @@
 </footer>
 
 <script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/site.js?v=9"></script>
 </body>
 </html>

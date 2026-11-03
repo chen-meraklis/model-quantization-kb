@@ -343,7 +343,20 @@
 
     <section class="block">
       <h2><span class="num">06</span>落地案例</h2>
-      <div class="algo-list" id="caseCards"></div>
+      <div class="algo-list" id="caseCards">
+        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
+        <div class="card">
+          <h3 class="group-head"><span class="dot" style="background:#1d7a4c"></span>落地案例</h3>
+          <p class="small muted">脚本未执行时，保留落地案例的条目名称。</p>
+          <ul class="small mb0">
+            <li id="algo-b-qwen36"><b>案例：Qwen3.6-27B W8A8 一键量化</b><span class="muted"> · Qwen3.6-27B W8A8</span></li>
+            <li id="algo-b-qwen3-32b"><b>案例：Qwen3-32B W8A8 精度调优</b><span class="muted"> · Qwen3-32B W8A8</span></li>
+            <li id="algo-b-kimi-k3"><b>案例：Kimi-K3 W4A8 适配</b><span class="muted"> · Kimi-K3 W4A8</span></li>
+            <li id="algo-b-deepseek-v4"><b>案例：DeepSeek-V4-Flash W8A8</b><span class="muted"> · DeepSeek-V4-Flash W8A8</span></li>
+            <li id="algo-b-step37"><b>案例：Step-3.7-Flash W8A8 MXFP8</b><span class="muted"> · Step-3.7-Flash W8A8 MXFP8</span></li>
+          </ul>
+        </div>
+      </div>
     </section>
   </div>
 </main>
@@ -366,6 +379,6 @@
 </footer>
 
 <script src="assets/data.js"></script>
-<script src="assets/site.js?v=8"></script>
+<script src="assets/site.js?v=9"></script>
 </body>
 </html>

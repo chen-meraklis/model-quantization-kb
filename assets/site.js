@@ -430,8 +430,9 @@
 
   function renderAlgos() {
     var host = el('algoList');
-    if (!host) return;
-    var list = (window.RAW || []).filter(algoMatches);
+    // 数据未到时保留 HTML 里的静态目录，避免把条目名清掉。
+    if (!host || !window.RAW) return;
+    var list = window.RAW.filter(algoMatches);
 
     if (algoState.sort === 'risk-desc') list.sort(function (a, b) { return b.risk - a.risk || a.name.localeCompare(b.name, 'zh'); });
     else if (algoState.sort === 'risk-asc') list.sort(function (a, b) { return a.risk - b.risk || a.name.localeCompare(b.name, 'zh'); });
@@ -511,7 +512,8 @@
   /* ---------------- 流程详情 ---------------- */
   function renderSteps() {
     var host = el('stepDetails');
-    if (!host) return;
+    // 环节数据未到时保留 HTML 里的静态目录。
+    if (!host || !window.STEPS) return;
     var RAW = window.RAW || [];
 
     function flowCell(kind, color, items) {
@@ -560,8 +562,8 @@
   /* ---------------- 模式卡片 ---------------- */
   function renderModes() {
     var host = el('modeCards');
-    if (!host) return;
-    var list = (window.RAW || []).filter(function (r) { return r.cat === '量化模式'; });
+    if (!host || !window.RAW) return;
+    var list = window.RAW.filter(function (r) { return r.cat === '量化模式'; });
     host.innerHTML = list.map(function (r) {
       return '<details class="algo" id="algo-' + esc(r.id) + '">' +
         '<summary><span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
@@ -574,8 +576,8 @@
   /* ---------------- 硬件 / 格式 / 案例 ---------------- */
   function renderCardList(hostId, cat) {
     var host = el(hostId);
-    if (!host) return;
-    var list = (window.RAW || []).filter(function (r) { return r.cat === cat; });
+    if (!host || !window.RAW) return;
+    var list = window.RAW.filter(function (r) { return r.cat === cat; });
     host.innerHTML = list.map(function (r) {
       return '<details class="algo" id="algo-' + esc(r.id) + '">' +
         '<summary><span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
