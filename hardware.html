@@ -245,6 +245,48 @@
           <p>先按模型类别定位模型，再横向查看模式列；若该格为 <code>-</code>，不得以「相同位宽在其他模型上可用」推断其可用性。</p>
         </div>
       </div>
+
+      <h3 class="sub" id="h-model-mode">模型 × 模式</h3>
+      <p>
+        只填写知识库里已经写明的组合。空着的模式不是「不支持」，是还没有记录。
+        W4A16、NVFP4、C8、2:4 在下表模型上都没有案例级记录。C8 的引擎范围仍以上面的约束表为准，那不是某个模型的精度数字。
+        3D 里的结构参数在 <a href="algorithms.html#algo-d-arch-kimi-k3">模型结构条目</a>，不在这张表里改写成精度。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>模型</th><th>已记录的模式</th><th>其余模式</th></tr></thead>
+          <tbody>
+            <tr><td>Qwen3.6-27B</td><td>W8A8，见 <a href="benchmarks.html#algo-b-qwen36">实测</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Qwen3-32B</td><td>W8A8，见 <a href="benchmarks.html#algo-b-qwen3-32b">实测</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Kimi-K3</td><td>W4A8，见 <a href="benchmarks.html#algo-b-kimi-k3">实测</a>；结构见 <a href="algorithms.html#algo-d-arch-kimi-k3">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>DeepSeek-V4-Flash</td><td>W8A8，见 <a href="benchmarks.html#algo-b-deepseek-v4">实测</a></td><td>知识库尚未给出统一数值。3D 的 V4.1 Flash 与 V4-Pro 不是这个检查点</td></tr>
+            <tr><td>Step-3.7-Flash</td><td>W8A8 MXFP8，见 <a href="benchmarks.html#algo-b-step37">实测</a></td><td>知识库尚未给出统一数值。3D 的 Step 3.5 Flash 不是这个检查点</td></tr>
+            <tr><td>Original Transformer</td><td>无量化案例</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>DeepSeek V4.1 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v41">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>DeepSeek V4（Pro 配置）</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v4">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Qwen3.8-Flash-Next</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-qwen38">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>GLM-5</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-glm5">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Gemma 4 31B</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-gemma4">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>MiniMax M2.5</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-minimax">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Step 3.5 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-step35">条目</a></td><td>知识库尚未给出统一数值</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="t-cap">模型 × 模式只连接已经存在的案例或 3D 结构。没有格子被填成推测的精度。</p>
+
+      <h3 class="sub" id="h-versions">版本矩阵</h3>
+      <p>知识库里成对出现的框架版本只有快速入门这一处。其他引擎和模型不沿用这对数。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>对象</th><th>量化阶段</th><th>推理阶段</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>transformers，Qwen3.6-27B / vLLM-Ascend 快速入门</td><td>5.2.0</td><td>4.57.6</td><td>只见于该案例与 vLLM-Ascend 条目</td></tr>
+            <tr><td>MindIE / MindIE SD</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td><td>条目只要求版本匹配，没有版本号</td></tr>
+            <tr><td>SGLang</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td><td>适配成熟度按版本确认，版本号本身未记录</td></tr>
+            <tr><td>其余模型的 transformers</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td><td>不能把 5.2.0 / 4.57.6 外推到其他模型</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="block" id="h-choose">
@@ -468,7 +510,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

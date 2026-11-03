@@ -336,14 +336,37 @@
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>不存在固定的精度下降幅度</b>
-          <p>公开资料未给出统一数值的场景，一律标注为「公开资料未给统一数值」。同一模式下，校准集、粒度与离群值抑制都会改变结果，
-          因此不能以固定下降幅度描述量化影响。</p>
+          <p>没有出处的场景写「知识库尚未给出统一数值」。同一模式下，校准集、粒度与离群值抑制都会改变结果，
+          因此不能以固定下降幅度描述量化影响。负例和方差见下一节。</p>
         </div>
       </div>
     </section>
 
+    <section class="block" id="b-gap">
+      <h2><span class="num">06</span>负例、方差与复现缺口</h2>
+      <p>
+        已记录的负向起点只有 <a href="#algo-b-qwen3-32b">Qwen3-32B</a> 阶梯的前两档：输出乱码，AIME25 为 0。
+        那是同一次调优的起点，不是一套独立的失败模型。没有第二例回退失败，也没有多 seed。
+        方差、显著性和评测样本量：知识库尚未给出统一数值。条目见 <a href="algorithms.html#algo-v-spread">评测方差、显著性与负例边界</a>。
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>记录</th><th>数据集与工具</th><th>样本量</th><th>方差 / 显著性 / 多 seed</th></tr></thead>
+          <tbody>
+            <tr><td>Qwen3-32B AIME25 阶梯</td><td>AISBench；配置名 aime2025_gen_0_shot_chat_prompt</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Qwen3-32B GPQA 边际</td><td>GPQA；配置名 aime/gpqa 0-shot cot</td><td>评测样本量知识库尚未给出统一数值。校准集 48 条，加入 5 条 badcase 后 53 条，这是校准条数</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>DeepSeek-V4-Flash GPQA</td><td>图中有浮点与量化分数；数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Kimi-K3 GPQA / OCRBench</td><td>图中有分数；数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Qwen3.6-27B</td><td>体积与示例耗时，无任务分数</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>Step-3.7-Flash</td><td>无单独精度阶梯</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="t-cap">分数仍以上方各节为准。这张表只标还缺的样本量、版本和方差，不另写一套精度。</p>
+    </section>
+
     <section class="block" id="b-cases">
-      <h2><span class="num">06</span>案例跳转</h2>
+      <h2><span class="num">07</span>案例跳转</h2>
       <p id="algo-b-step37">Step-3.7-Flash 的公开记录只确认完成了 W8A8 MXFP8 适配，没有单独的精度阶梯。上面各节是数字的主叙述，条目字段在 <a href="algorithms.html#algo-b-step37">条目索引</a>。</p>
       <div class="algo-list" id="caseCards">
         <!-- 静态目录：site.js 在数据就绪后整段替换。锚点在上方叙述，这里只跳转。 -->
@@ -379,7 +402,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

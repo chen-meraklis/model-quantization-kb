@@ -293,10 +293,12 @@
               <li id="algo-m-faq8kv8"><b>FA Q-INT8 动态 / K/V-INT8 静态</b><span class="muted"> · FA Q INT8 Dyn K/V INT8 Static</span></li>
               <li id="algo-m-faqkmx8"><b>FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态</b><span class="muted"> · FA QK MXFP8 V MXFP8 PerChannel</span></li>
               <li id="algo-m-c8"><b>KVCache per-channel 量化</b><span class="muted"> · C8 / KV Cache INT8</span></li>
+              <li id="algo-m-nvfp4"><b>NVFP4 权重量化</b><span class="muted"> · NVFP4</span></li>
               <li id="algo-m-svdquant"><b>SVDQuant 量化</b><span class="muted"> · W4A4 MXFP4 SVD</span></li>
               <li id="algo-m-w4a4"><b>W4A4 动态量化</b><span class="muted"> · W4A4 Dynamic</span></li>
               <li id="algo-m-w4a4mx"><b>W4A4 MXFP4 动态量化</b><span class="muted"> · W4A4 MXFP4</span></li>
               <li id="algo-m-w4a4ds"><b>W4A4 MXFP4 双 Scale 量化</b><span class="muted"> · W4A4 MXFP4 DualScale</span></li>
+              <li id="algo-m-w4a16"><b>W4A16 权重量化</b><span class="muted"> · W4A16</span></li>
               <li id="algo-m-w4a8"><b>W4A8 动态量化</b><span class="muted"> · W4A8 Dynamic</span></li>
               <li id="algo-m-w4a8mx"><b>W4A8 MXFP 动态量化</b><span class="muted"> · W4A8 MXFP</span></li>
               <li id="algo-m-w8a16"><b>W8A16 静态量化</b><span class="muted"> · W8A16 Static</span></li>
@@ -311,6 +313,7 @@
           <div id="cat-algo">
             <h4 class="group-head kind"><span class="dot" style="background:#0b4a7a"></span>算法<span class="muted small">原「量化算法」</span></h4>
             <ul class="small mb0">
+              <li id="algo-a-sparse-24"><b>2:4 结构化稀疏</b><span class="muted"> · 2:4 Structured Sparsity</span></li>
               <li id="algo-a-autoround"><b>AutoRound 可训练舍入</b><span class="muted"> · AutoRound</span></li>
               <li id="algo-a-ceilx"><b>Ceil_X 指数收紧</b><span class="muted"> · Ceil_X</span></li>
               <li id="algo-a-daos"><b>DAOS 多模态生成低比特联合方案</b><span class="muted"> · DAOS</span></li>
@@ -324,8 +327,10 @@
               <li id="algo-a-kvcache"><b>KVCache Quant KV 缓存量化</b><span class="muted"> · KVCache Quant</span></li>
               <li id="algo-a-laos"><b>LAOS 大模型极低比特联合方案</b><span class="muted"> · LAOS</span></li>
               <li id="algo-a-linear"><b>Linear Quant 线性量化</b><span class="muted"> · Linear Quant</span></li>
+              <li id="algo-a-rtn"><b>RTN 最近格点舍入</b><span class="muted"> · Round-to-Nearest</span></li>
               <li id="algo-a-minmax"><b>MinMax 最小最大值量化</b><span class="muted"> · MinMax</span></li>
               <li id="algo-a-mseround"><b>MSE_Round 指数择优舍入</b><span class="muted"> · MSE_Round</span></li>
+              <li id="algo-a-qat"><b>QAT 量化感知训练</b><span class="muted"> · Quantization-Aware Training</span></li>
               <li id="algo-a-pdmix"><b>PDMIX 分阶段混合量化</b><span class="muted"> · PDMIX</span></li>
               <li id="algo-a-ssz"><b>SSZ 平滑尺度零点量化</b><span class="muted"> · SSZ</span></li>
               <li id="algo-a-svdquant"><b>SVDQuant 低秩残差量化</b><span class="muted"> · SVDQuant</span></li>
@@ -408,6 +413,15 @@
               <li id="algo-d-adapter"><b>模型适配器结构解析</b><span class="muted"> · Model Adapter</span></li>
               <li id="algo-d-trust-remote-code"><b>自定义模型接入（trust_remote_code）</b><span class="muted"> · trust_remote_code</span></li>
               <li id="algo-d-moe-multimodal"><b>MoE 与多模态结构解析</b><span class="muted"> · MoE / Multimodal Parsing</span></li>
+              <li id="algo-d-arch-original"><b>模型结构：Original Transformer</b><span class="muted"> · Original Transformer</span></li>
+              <li id="algo-d-arch-deepseek-v41"><b>模型结构：DeepSeek V4.1 Flash</b><span class="muted"> · DeepSeek V4.1 Flash</span></li>
+              <li id="algo-d-arch-deepseek-v4"><b>模型结构：DeepSeek V4</b><span class="muted"> · DeepSeek V4-Pro</span></li>
+              <li id="algo-d-arch-qwen38"><b>模型结构：Qwen3.8-Flash-Next</b><span class="muted"> · Qwen3.8-Flash-Next</span></li>
+              <li id="algo-d-arch-kimi-k3"><b>模型结构：Kimi K3</b><span class="muted"> · Kimi K3</span></li>
+              <li id="algo-d-arch-glm5"><b>模型结构：GLM-5</b><span class="muted"> · GLM-5</span></li>
+              <li id="algo-d-arch-gemma4"><b>模型结构：Gemma 4 31B</b><span class="muted"> · Gemma 4 31B</span></li>
+              <li id="algo-d-arch-minimax"><b>模型结构：MiniMax M2.5</b><span class="muted"> · MiniMax M2.5</span></li>
+              <li id="algo-d-arch-step35"><b>模型结构：Step 3.5 Flash</b><span class="muted"> · Step 3.5 Flash</span></li>
             </ul>
           </div>
           <div id="cat-sched">
@@ -429,6 +443,7 @@
               <li id="algo-v-perf"><b>性能与显存对比验证</b><span class="muted"> · Performance Benchmark</span></li>
               <li id="algo-v-aisbench"><b>AISBench 第三方评测</b><span class="muted"> · AISBench</span></li>
               <li id="algo-v-logprobs"><b>logprobs / msprobe 精度定位</b><span class="muted"> · logprobs / msprobe</span></li>
+              <li id="algo-v-spread"><b>评测方差、显著性与负例边界</b><span class="muted"> · Variance and negative cases</span></li>
             </ul>
           </div>
           <div id="cat-case">
@@ -520,7 +535,7 @@
         <div class="card tight">
           <div class="card-ico-row"><span class="ic sm teal" data-icon="chart"></span><span class="kicker">Accuracy</span></div>
           <h3>精度表现</h3>
-          <p class="small muted mb0">优先引用公开案例数值并注明数据集与口径；公开资料未给出统一数值的，标注「公开资料未给统一数值」，不做推算。</p>
+          <p class="small muted mb0">已有案例的任务分数只写在实测页。没有出处的精度、耗时和硬件，写「知识库尚未给出统一数值」，不补一个看起来精确的数。既有条目里的「公开资料未给统一数值」保持原句，不改成推算值。</p>
         </div>
         <div class="card tight">
           <div class="card-ico-row"><span class="ic sm amber" data-icon="gauge"></span><span class="kicker">Cost</span></div>
@@ -561,7 +576,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

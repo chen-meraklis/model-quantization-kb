@@ -22,8 +22,8 @@
         本页按<strong>量化对象</strong>拆分模式，并说明组合约束与取舍依据。
       </p>
       <div class="page-facts" aria-label="量化模式规模">
-        <div class="pf"><b data-count="modes">22</b><span>量化模式条目</span></div>
-        <div class="pf"><b data-count="modeLinear">11</b><span>线性层位宽</span></div>
+        <div class="pf"><b data-count="modes">24</b><span>量化模式条目</span></div>
+        <div class="pf"><b data-count="modeLinear">13</b><span>线性层位宽</span></div>
         <div class="pf"><b data-count="modeSparse">3</b><span>稀疏与低秩</span></div>
         <div class="pf"><b data-count="modeKv">1</b><span>KVCache</span></div>
         <div class="pf"><b data-count="modeFa">7</b><span>FA 组合</span></div>
@@ -100,7 +100,7 @@
       <h2><span class="num">02</span>量化模式全量清单</h2>
       <p>
         按<strong>作用对象</strong>分为线性层、KVCache 与 FA 三组。
-        数据层共 <b data-count="modes">22</b> 条：线性层位宽 <b data-count="modeLinear">11</b>、稀疏与低秩 <b data-count="modeSparse">3</b>、KVCache <b data-count="modeKv">1</b>、FA <b data-count="modeFa">7</b>。
+        数据层共 <b data-count="modes">24</b> 条：线性层位宽 <b data-count="modeLinear">13</b>、稀疏与低秩 <b data-count="modeSparse">3</b>、KVCache <b data-count="modeKv">1</b>、FA <b data-count="modeFa">7</b>。
         同一名称在不同组中的含义并不通用，横向比较时应先确认其所属组别。
       </p>
 
@@ -112,6 +112,8 @@
             <tr><td><a href="#algo-m-w8a8s">W8A8 静态</a></td><td>INT8 per-channel</td><td>INT8 per-tensor</td><td>均静态</td><td>常用起步方案</td></tr>
             <tr><td><a href="#algo-m-w8a8d">W8A8 动态</a></td><td>INT8 per-channel / per-group</td><td>INT8 per-token</td><td>权重静态 · 激活动态</td><td>免校准，分布自适应</td></tr>
             <tr><td><a href="#algo-m-w8a16">W8A16 静态</a></td><td>INT8 per-channel / per-group</td><td>FP16（不量化）</td><td>权重静态</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
+            <tr><td><a href="#algo-m-w4a16">W4A16</a></td><td>INT4</td><td>FP16（不量化）</td><td>权重静态</td><td>只压权重。精度<a href="algorithms.html#algo-m-w4a16">知识库尚未给出统一数值</a>。不要套用 W8A16 的引擎结论</td></tr>
+            <tr><td><a href="#algo-m-nvfp4">NVFP4</a></td><td>位分配见<a href="glossary.html?q=NVFP4">术语</a></td><td>知识库尚未给出统一数值</td><td>全局 scale 需校准</td><td>精度与芯片<a href="algorithms.html#algo-m-nvfp4">知识库尚未给出统一数值</a></td></tr>
             <tr><td><a href="#algo-m-w4a8">W4A8 动态</a></td><td>INT4</td><td>INT8 per-token</td><td>激活动态</td><td>权重压缩至 4bit</td></tr>
             <tr><td><a href="#algo-m-w4a4">W4A4 动态</a></td><td>INT4 per-channel / per-group</td><td>INT4 per-token</td><td>激活动态</td><td>压缩率最高，精度风险最高</td></tr>
             <tr><td><a href="#algo-m-w8a8mix">W8A8 PD-Mix</a></td><td>INT8</td><td>prefill per-token / decode per-tensor</td><td>分阶段混合</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
@@ -125,7 +127,7 @@
       </div>
 
       <h3 class="sub">2.2 稀疏与低秩方案（非单一模式）</h3>
-      <p class="small muted">下列方案包含稀疏压缩或低秩残差结构，不宜与单一 W/A 位宽模式直接横向比较。</p>
+      <p class="small muted">下列方案包含稀疏压缩或低秩残差结构，不宜与单一 W/A 位宽模式直接横向比较。2:4 结构化稀疏是算法条目，不是这三行里的一种模式，见 <a href="algorithms.html#algo-a-sparse-24">2:4 结构化稀疏</a>。</p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>方案</th><th>权重</th><th>激活</th><th>参数获取</th><th>备注</th></tr></thead>
@@ -614,6 +616,7 @@
           <ul class="small mb0">
             <li id="algo-m-w8a8s"><a href="algorithms.html#algo-m-w8a8s"><b>W8A8 静态量化</b></a><span class="muted"> · W8A8 Static</span></li>
             <li id="algo-m-w8a8d"><a href="algorithms.html#algo-m-w8a8d"><b>W8A8 动态量化</b></a><span class="muted"> · W8A8 Dynamic</span></li>
+            <li id="algo-m-w4a16"><a href="algorithms.html#algo-m-w4a16"><b>W4A16 权重量化</b></a><span class="muted"> · W4A16</span></li>
             <li id="algo-m-w8a16"><a href="algorithms.html#algo-m-w8a16"><b>W8A16 静态量化</b></a><span class="muted"> · W8A16 Static</span></li>
             <li id="algo-m-w4a8"><a href="algorithms.html#algo-m-w4a8"><b>W4A8 动态量化</b></a><span class="muted"> · W4A8 Dynamic</span></li>
             <li id="algo-m-w4a4"><a href="algorithms.html#algo-m-w4a4"><b>W4A4 动态量化</b></a><span class="muted"> · W4A4 Dynamic</span></li>
@@ -626,6 +629,7 @@
             <li id="algo-m-w8a8spr"><a href="algorithms.html#algo-m-w8a8spr"><b>W8A8 稀疏量化</b></a><span class="muted"> · W8A8S / W8A8SC</span></li>
             <li id="algo-m-floatsparse"><a href="algorithms.html#algo-m-floatsparse"><b>浮点稀疏量化</b></a><span class="muted"> · W16A16S / W16A16SC</span></li>
             <li id="algo-m-svdquant"><a href="algorithms.html#algo-m-svdquant"><b>SVDQuant 量化</b></a><span class="muted"> · W4A4 MXFP4 SVD</span></li>
+            <li id="algo-m-nvfp4"><a href="algorithms.html#algo-m-nvfp4"><b>NVFP4 权重量化</b></a><span class="muted"> · NVFP4</span></li>
             <li id="algo-m-c8"><a href="algorithms.html#algo-m-c8"><b>KVCache per-channel 量化</b></a><span class="muted"> · C8 / KV Cache INT8</span></li>
             <li id="algo-m-fa8h"><a href="algorithms.html#algo-m-fa8h"><b>FA INT8 PerHead 量化</b></a><span class="muted"> · FA INT8 PerHead</span></li>
             <li id="algo-m-fa8d"><a href="algorithms.html#algo-m-fa8d"><b>FA INT8 动态量化</b></a><span class="muted"> · FA INT8 Dynamic</span></li>
@@ -667,7 +671,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

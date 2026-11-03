@@ -633,7 +633,7 @@
           </details>
           <details class="faq">
             <summary>W8A8 与 W4A16 的选择依据</summary>
-            <p>W8A8 可视为通用档位：权重与激活同时降低，算力与带宽均受益，精度可控。W4A16 仅压缩权重，主要降低显存占用与解码带宽，适用于显存受限但激活量化精度下降明显的模型。选择依据是瓶颈位于算力还是显存。</p>
+            <p>W8A8 同时压权重和激活。W4A16 只压权重、激活留 FP16，约束见 <a href="algorithms.html#algo-m-w4a16">条目</a>。选择依据是瓶颈在算力还是显存。</p>
           </details>
           <details class="faq">
             <summary>同一量化模型在不同引擎上表现差异的原因</summary>
@@ -666,7 +666,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 <script>
 (function () {

@@ -601,7 +601,7 @@
               <span class="vz-sub">定性示意</span>
             </div>
             <div class="vz-body">
-            <svg viewBox="0 0 1060 372" role="img" aria-label="收益四象限：横轴为吞吐收益、纵轴为显存收益。W4A16 落在省显存不提速区，W8A8 落在双收益区偏吞吐，NVFP4 位于右上双高区，MXFP4 免校准落在显存区偏右，25% 结构化稀疏落在提速为主的下方区域">
+            <svg viewBox="0 0 1060 372" role="img" aria-label="收益四象限：横轴为吞吐收益、纵轴为显存收益。W4A16 落在省显存不提速区，W8A8 落在双收益区偏吞吐，NVFP4 位于右上双高区，MXFP4 免校准落在显存区偏右。2:4 稀疏不标百分比，知识库尚未给出统一数值">
               <defs>
                 <marker id="p5ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
                   <path d="M0,0 L10,5 L0,10 z" fill="#c3ccd8"/>
@@ -644,26 +644,25 @@
               <text x="642" y="143" font-size="10.5" text-anchor="middle" fill="#7b8fa2">压缩接近 4×</text>
 
               <ellipse cx="620" cy="282" rx="54" ry="40" fill="#fdf4e6" stroke="#f0dcbc"/>
-              <text x="620" y="276" font-size="11.5" text-anchor="middle" fill="#b26a00" font-weight="650">稀疏 25%</text>
-              <text x="620" y="293" font-size="10.5" text-anchor="middle" fill="#7b8fa2">20–22% / 23%</text>
+              <text x="620" y="276" font-size="11.5" text-anchor="middle" fill="#b26a00" font-weight="650">2:4 稀疏</text>
+              <text x="620" y="293" font-size="10.5" text-anchor="middle" fill="#7b8fa2">未给统一数值</text>
             </svg>
             </div>
-            <figcaption><b>仅权重量化主要省显存，权重与激活同时降低才动算力</b>：4bit 权重提高了可加载的批与上下文，但吞吐收益要看引擎是否真用低精度矩阵运算。</figcaption>
+            <figcaption><b>仅权重量化主要省显存，权重与激活同时降低才动算力</b>：4bit 权重提高了可加载的批与上下文，但吞吐收益要看引擎是否真用低精度矩阵运算。2:4 的精度、吞吐和体积不在图上标百分比。</figcaption>
           </figure>
 
           <div class="stat-row">
             <div class="stat accent"><b>3.7×</b><span>W4A16 的权重压缩上限</span></div>
             <div class="stat green"><b>2×</b><span>W8A8 的矩阵乘吞吐上限</span></div>
-            <div class="stat amber"><b>23%</b><span>25% 结构化稀疏的权重减少</span></div>
-            <div class="stat"><b>20–22%</b><span>同档稀疏的吞吐提升</span></div>
+            <div class="stat amber"><b>—</b><span>2:4 的精度、吞吐和体积：知识库尚未给出统一数值</span></div>
           </div>
 
           <div class="callout note">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
               <b>稀疏的额外约束</b>
-              <p>稀疏率必须落在硬件与内核支持的档位上。公开实践中，25% 结构化稀疏可恢复 98–100% 的原始精度，吞吐提升约 20–22%、权重减少约 23%；
-              但这是在该稀疏形态被支持的平台上测得的，<strong>超出档位的稀疏率通常只减少体积，不带来加速</strong>。</p>
+              <p>2:4 是每 4 个权重保留 2 个非零，和码本稀疏、浮点置零、专家剪枝不是一回事。精度、吞吐和体积见 <a href="algorithms.html#algo-a-sparse-24">条目</a>：知识库尚未给出统一数值。
+              内核若不支持该形态，<strong>稀疏通常只减少体积，不带来加速</strong>。</p>
             </div>
           </div>
         </section>
@@ -713,7 +712,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

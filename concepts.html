@@ -210,7 +210,7 @@
                 <tr><td>INT8 / INT4</td><td>1 符号 + 7 / 3 数值位（补码）</td><td>窄，依赖 scale</td><td>格点均匀；离群值撑大 scale，小值被压成 0</td><td>W8A8 / W4A8 的主力路径</td></tr>
                 <tr><td>FP8 E4M3</td><td>1 符号 + 4 指数 + 3 尾数</td><td>宽，上界 448</td><td>相对误差稳定；尾数少，精细度有限</td><td>对离群敏感的激活、注意力路径</td></tr>
                 <tr><td>MXFP8 / MXFP4</td><td>FP8 / E2M1 + 每 32 元素共享 E8M0</td><td>块内自适应</td><td>块内分布不均时误差集中；要求末维 32 对齐</td><td>低比特权重与激活</td></tr>
-                <tr><td>NVFP4</td><td>E2M1 + 每 16 元素共享 FP8 scale</td><td>块内自适应</td><td>4 bit 只有 16 个档位，误差明显大于 INT8</td><td>极低比特权重，需硬件支持</td></tr>
+                <tr><td><a href="modes.html#algo-m-nvfp4">NVFP4</a></td><td>E2M1 + 每 16 元素共享 FP8 scale</td><td>块内自适应</td><td>4 bit 只有 16 个档位，误差明显大于 INT8</td><td>极低比特权重，需硬件支持。精度见条目</td></tr>
               </tbody>
             </table>
           </div>
@@ -226,7 +226,7 @@
             </div>
           </div>
 
-          <p class="small muted">相关：<a href="algorithms.html#algo-a-minmax">MinMax</a> · <a href="algorithms.html#algo-m-w8a8fp8">W8A8 FP8 动态量化</a> · <a href="algorithms.html#algo-m-w8a8mx">W8A8 MXFP8 动态量化</a></p>
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-minmax">MinMax</a> · <a href="modes.html#algo-m-nvfp4">NVFP4</a> · <a href="algorithms.html#algo-m-w8a8fp8">W8A8 FP8 动态量化</a> · <a href="algorithms.html#algo-m-w8a8mx">W8A8 MXFP8 动态量化</a></p>
         </section>
 
         <!-- 03 -->
@@ -662,7 +662,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=1"></script>
 <script src="assets/concepts-viz.js?v=1"></script>

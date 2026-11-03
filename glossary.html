@@ -21,7 +21,7 @@
         量化争议多来自同名不同义：<strong>“动态”</strong>指参数获取方式，<strong>“per-token”</strong>指统计粒度。
       </p>
       <div class="page-facts" aria-label="术语规模">
-        <div class="pf"><b data-count="terms">48</b><span>术语，与检索区词条一致</span></div>
+        <div class="pf"><b data-count="terms">50</b><span>术语，与检索区词条一致</span></div>
         <div class="pf"><b data-count="termGroups">5</b><span>分组：数值、粒度、模式、算法、工程</span></div>
       </div></div>
 
@@ -103,7 +103,7 @@
         <div class="field search">
           <input id="termQ" type="search" placeholder="检索术语，如 per-token、SmoothQuant、MXFP8、W8A8、校准集" aria-label="检索术语">
         </div>
-        <div class="count" id="termCount"><b data-count="terms">48</b> 条</div>
+        <div class="count" id="termCount"><b data-count="terms">50</b> 条</div>
       </div>
 
       <div id="termList">
@@ -138,7 +138,7 @@
           <div class="term">
             <b>NVFP4</b><span class="en">NVIDIA FP4</span>
             <p>E2M1 元素，每 16 个元素共享一个 FP8 块 scale；另设 FP32 全局 scale。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="concepts.html#c3">量化粒度</a></div>
+            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="modes.html#algo-m-nvfp4">NVFP4 模式</a></div>
           </div>
           <div class="term">
             <b>E8M0</b><span class="en">8-bit Exponent-only Scale</span>
@@ -541,7 +541,7 @@
           <div class="term">
             <b>W4A16</b><span class="en">Weight 4-bit, Activation FP16</span>
             <p>仅权重量化到 4bit，激活保留 FP16；主要降低权重访存，不引入整数 GEMM。</p>
-            <div class="rel">→ <a href="runtime.html#r4">运行链路</a> · <a href="hardware.html">硬件与部署</a></div>
+            <div class="rel">→ <a href="modes.html#algo-m-w4a16">W4A16 模式</a> · <a href="runtime.html#r4">运行链路</a></div>
           </div>
           <div class="term">
             <b>W8A16</b><span class="en">Weight 8-bit, Activation FP16</span>
@@ -571,16 +571,26 @@
           <div class="term">
             <b>稀疏量化（S）</b><span class="en">Sparse Quantization</span>
             <p>以稀疏压缩为目标的一族方案：W8A8S 通过码本子集收窄，W16A16S 通过浮点置零；不等同于结构化剪枝或 MoE 专家剪枝。</p>
-            <div class="rel">→ <a href="modes.html#algo-m-w8a8spr">W8A8 稀疏</a></div>
+            <div class="rel">→ <a href="modes.html#algo-m-w8a8spr">W8A8 稀疏</a> · <a href="algorithms.html#algo-a-sparse-24">2:4</a></div>
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b><span class="muted small"><span data-count="term:算法与机制">10</span> 条</span></div>
+        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b><span class="muted small"><span data-count="term:算法与机制">12</span> 条</span></div>
         <div class="term-grid">
           <div class="term">
             <b>RTN</b><span class="en">Round-to-Nearest</span>
             <p>逐值舍入到最近格点，不依赖校准，也不做误差补偿；常作为低比特量化的基线。</p>
-            <div class="rel">→ <a href="methods.html#md2">方法与机制</a> · <a href="algorithms.html#algo-a-minmax">MinMax 条目</a></div>
+            <div class="rel">→ <a href="algorithms.html#algo-a-rtn">RTN 条目</a> · <a href="methods.html#md2">方法与机制</a></div>
+          </div>
+          <div class="term">
+            <b>QAT</b><span class="en">Quantization-Aware Training</span>
+            <p>训练或微调时插入伪量化，让权重适应量化误差。与训练后量化不是同一条路径。</p>
+            <div class="rel">→ <a href="algorithms.html#algo-a-qat">QAT 条目</a></div>
+          </div>
+          <div class="term">
+            <b>2:4 结构化稀疏</b><span class="en">2:4 Structured Sparsity</span>
+            <p>每 4 个权重保留 2 个非零。不等于码本稀疏、浮点置零或专家剪枝。</p>
+            <div class="rel">→ <a href="algorithms.html#algo-a-sparse-24">2:4 条目</a></div>
           </div>
           <div class="term">
             <b>MinMax</b><span class="en">Min-Max Quantization</span>
@@ -766,7 +776,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=4"></script>
+<script src="assets/data.js?v=5"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>
