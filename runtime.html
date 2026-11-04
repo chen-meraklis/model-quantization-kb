@@ -723,19 +723,29 @@ body[data-page="runtime"] .flowmap-canvas svg {
     });
 
     var lm = add({
-      id: 'target_head', x: 42, y: 648, w: 230, q: 1, meta: 'LM Head',
-      t: 'LM Head', op: '词表 248,320',
-      d: n12 + ' 组之后的一次 GEMM，词表 248,320。只计算一次。旁侧 MTP 不计入这 ' + total + ' 层。'
+      id: 'target_head', x: 28, y: 656, w: 188, q: 1, meta: 'LM Head',
+      t: 'LM Head', op: '当前 token 的分布',
+      d: n12 + ' 组之后的一次 GEMM，词表 248,320，给出当前 token 的分布。同一位置的主头隐藏状态另送入 MTP；MTP 不计入这 ' + total + ' 层。'
+    });
+    var cur = add({
+      id: 'mtp_cur', x: 316, y: 656, w: 176, meta: '当前 token',
+      t: '当前 token', op: '由主头分布采样',
+      d: '由主头分布采样得到当前 token。该 token 作为已接受 token 进入 MTP，并送入采样与接受。'
+    });
+    var acc = add({
+      id: 'mtp_accept', x: 860, y: 656, w: 188, meta: '采样与接受',
+      t: '采样与接受', op: '保留通过的前缀',
+      d: '核对主头给出的当前 token，以及 MTP 预测的其后第 2 至第 4 个 token。接受的前缀送入输出，未接受的后缀在此截断。'
     });
     var out = add({
-      id: 'output', x: 292, y: 648, w: 176, meta: '输出',
-      t: '输出', op: '并入文本',
-      d: '草稿核对后并入文本。生成未结束时回到文本嵌入，' + total + ' 层的权重继续复用。'
+      id: 'output', x: 1128, y: 656, w: 200, meta: '输出',
+      t: '输出', op: '并入已接受 token',
+      d: '接受的 token 并入文本。生成未结束时回到文本嵌入，' + total + ' 层的权重继续复用。'
     });
     var mtp = add({
-      id: 'mtp', x: 520, y: 648, w: 200, q: 1, meta: 'MTP',
-      t: 'MTP', op: '1 层草稿',
-      d: '额外的 1 层草稿，从输出头分出。参与接受率判定，低比特配置宜保守。不计入 ' + x12Label + '。'
+      id: 'mtp', x: 90, y: 748, w: 430, q: 1, meta: 'MTP',
+      t: 'MTP', op: '1 层 · 第 2 至第 4 个',
+      d: '输入为主头隐藏状态与已接受的当前 token，先给出第 2 个 token 的分布；其后两步改以新预测的 token 为条件，给出第 3、第 4 个 token。三步复用 QSA 的 top-k 索引，分布送回采样与接受；该层不计入 ' + x12Label + '。'
     });
 
     var s = '';
@@ -770,15 +780,24 @@ body[data-page="runtime"] .flowmap-canvas svg {
 
     var exitY = x12.y + x12.h + 14;
     s += seg('M' + mx(e2) + ',' + bot(e2) + ' L' + mx(e2) + ',' + exitY + ' L' + mx(lm) + ',' + exitY + ' L' + mx(lm) + ',' + lm.y);
-    s += tag(mx(e2) - 220, exitY - 6, n12 + ' 组之后', '#98a2b3');
-    s += hlink(lm, out);
-    var under = bot(lm) + 16;
-    s += seg('M' + mx(lm) + ',' + bot(lm) + ' L' + mx(lm) + ',' + under + ' L' + mx(mtp) + ',' + under + ' L' + mx(mtp) + ',' + bot(mtp), 0, 1);
+    s += tag(rtSafe(cur) + 70, exitY - 14, n12 + ' 组之后', '#98a2b3');
+    s += hlink(lm, cur);
+    s += tag(rtSafe(lm) + 6, midY(lm) - 8, '当前 token 分布', '#344054');
+    s += hlink(cur, acc);
+    s += tag(rtSafe(cur) + 8, midY(cur) - 8, '当前 token', '#344054');
+    s += hlink(acc, out);
+    s += tag(rtSafe(acc) + 6, midY(acc) - 8, '接受的前缀', '#344054');
+    s += seg('M' + mx(lm) + ',' + bot(lm) + ' L' + mx(lm) + ',' + mtp.y);
+    s += tag(mx(lm) + 8, (bot(lm) + mtp.y) / 2 + 4, '主头隐藏状态', '#344054');
+    s += seg('M' + mx(cur) + ',' + bot(cur) + ' L' + mx(cur) + ',' + mtp.y);
+    s += tag(mx(cur) + 8, (bot(cur) + mtp.y) / 2 + 4, '已接受 token', '#344054');
+    s += seg('M' + rtSafe(mtp) + ',' + midY(mtp) + ' L' + mx(acc) + ',' + midY(mtp) + ' L' + mx(acc) + ',' + bot(acc));
+    s += tag(rtSafe(mtp) + 8, midY(mtp) - 8, '第 2 至第 4 个 token', '#344054');
 
     s += ops.map(box).join('');
     vp.innerHTML = s;
     svg.setAttribute('data-model', 'qwen38');
-    capEl.textContent = '图 1 · Qwen3.8 的一条混合层。' + x12Label + ' 里面是 ' + x3Label + ' 的 GDN+MoE 和 ' + x1Label + ' 的 QSA+MoE，' + total + ' 层不逐层展开。';
+    capEl.textContent = '图 1 · Qwen3.8 的一条混合层。' + x12Label + ' 里面是 ' + x3Label + ' 的 GDN+MoE 和 ' + x1Label + ' 的 QSA+MoE，' + total + ' 层不逐层展开。主头给出当前 token 的分布后，MTP 预测其后 3 个 token，再进入采样与接受。';
   }
 
   function rtSafe(n) { return n.x + n.w; }
@@ -788,9 +807,9 @@ body[data-page="runtime"] .flowmap-canvas svg {
     view = { x: 0, y: 0, k: 1 };
     currentModel = which;
     if (which === 'qwen38') {
-      setView(1360, 740);
-      svg.setAttribute('aria-label', 'Qwen3.8 的混合层：门控残差，重复的 GDN 与 QSA，MoE，视觉，n-gram，索引器和 MTP');
-      labEl.innerHTML = '<i class="dot"></i>实线表示本组数据流。虚线表示视觉、n-gram、索引器、MTP 以及回到入口。GDN 不使用 QKᵀ。';
+      setView(1360, 820);
+      svg.setAttribute('aria-label', 'Qwen3.8 的混合层：门控残差，重复的 GDN 与 QSA，MoE，视觉，n-gram，索引器，以及从主头经 MTP 到采样与接受');
+      labEl.innerHTML = '<i class="dot"></i>实线表示本组数据流，包括主头、MTP 与采样接受。虚线表示视觉、n-gram、索引器以及回到入口。GDN 不使用 QKᵀ。';
       var ticket = ++qwenTicket;
       if (qwenSpatial) {
         try { buildQwen(qwenSpatial); } catch (err) { qwenFail('shape'); }
