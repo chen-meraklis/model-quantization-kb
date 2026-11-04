@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>运行链路 · 大模型量化知识库</title>
-<meta name="description" content="一次推理的数据流向：二维平铺与三维剖面画出同一条链路，点开 GEMM、FA、SwiGLU、MoE 与 LM Head，看它们落在哪一步。">
+<meta name="description" content="一次推理的数据流向：二维平铺与三维剖面给出同一条链路，并标出 GEMM、FA、SwiGLU、MoE 与 LM Head 所在步骤。">
 <link rel="stylesheet" href="assets/site.css?v=22">
 <style>
 .flowmap .fm-node text,
@@ -79,7 +79,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
       <div class="eyebrow">Runtime</div>
       <h1>运行链路</h1>
       <p class="lead">
-        一次推理从输入文本走到下一个 token。下面按数据流向把算子排开：谁连着谁、出现在哪一步，都画在图上。点一块，看它做什么。
+        一次推理从输入文本生成下一个 token。下图按数据流向排列算子，连接关系与所在步骤均标在图上。单击方块查看其作用。
       </p></div>
 
     <section class="block" id="r1">
@@ -100,12 +100,12 @@ body[data-page="runtime"] .flowmap-canvas svg {
 
           <figure class="flowmap" id="flowmap">
             <div class="flowmap-bar">
-              <span class="lab"><i class="dot"></i>实线是主路，虚线是 Engram 与 MoE。橙色是量化会碰到的张量。点一块看作用。</span>
+              <span class="lab"><i class="dot"></i>实线为主路径，虚线为 Engram 与 MoE。橙色表示纳入量化的张量。单击方块查看作用。</span>
               <div class="flowmap-tools">
                 <button class="mbtn" data-act="in" type="button" aria-label="放大">＋</button>
                 <button class="mbtn" data-act="out" type="button" aria-label="缩小">－</button>
                 <button class="mbtn" data-act="fit" type="button">适配</button>
-                <button class="mbtn" data-act="qonly" type="button" id="qonlyBtn">只看量化</button>
+                <button class="mbtn" data-act="qonly" type="button" id="qonlyBtn">仅显示量化</button>
               </div>
             </div>
             <div class="flowmap-canvas">
@@ -122,12 +122,12 @@ body[data-page="runtime"] .flowmap-canvas svg {
               </svg>
               <div class="fm-pop" id="fmPop" hidden role="dialog" aria-label="这一块的说明"></div>
             </div>
-            <figcaption class="figure-cap">图 1 · 同一条链路的二维平铺。点一块，说明贴在旁边。</figcaption>
+            <figcaption class="figure-cap">图 1 · 同一条链路的二维平铺。单击方块后，说明显示于一侧。</figcaption>
           </figure>
 
           <figure class="archmap" id="stackWrap" hidden>
             <div class="flowmap-bar">
-              <span class="lab"><i class="dot"></i>同一条链路的立体剖面 · 拖拽旋转 · 点一块推近</span>
+              <span class="lab"><i class="dot"></i>同一条链路的立体剖面 · 拖拽旋转 · 单击后推近</span>
               <div class="flowmap-tools">
                 <a class="mbtn" href="3d/" target="_blank" rel="noopener">新窗口打开 ↗</a>
               </div>
@@ -135,7 +135,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
             <div class="arch-embed">
               <iframe src="3d/?embed=1" title="真实模型三维架构对照，可切换模型并开启量化剖面" loading="lazy" allow="fullscreen"></iframe>
             </div>
-            <figcaption class="figure-cap">图 1 · 三维剖面用真实模型把这条链路立起来。点一块模块，相机会推近，这一侧画面上方写出它的规模。底部「量化剖面」按落点着色。</figcaption>
+            <figcaption class="figure-cap">图 1 · 三维剖面以真实模型呈现这条链路。单击模块后相机推近，画面上方显示其规模。底部「量化剖面」按落点着色。</figcaption>
           </figure>
 
     </section>
@@ -169,69 +169,69 @@ body[data-page="runtime"] .flowmap-canvas svg {
   var H = 46;
   var NODES = [
     { id: 'tok', x: 16, y: 16, w: 148, step: '01', t: '分词', op: '切成 token id',
-      d: '进显存之前，把文本切成整数 id。没有矩阵乘，也没有可量化的张量。序列长度和 batch 在这里定下，后面 KV Cache 有多大从这里算起。' },
+      d: '进入显存之前，将文本切分为整数 id。此步没有矩阵乘，也没有可量化张量。序列长度与 batch 在此确定，后续 KV Cache 的规模由此计算。' },
     { id: 'embed', x: 184, y: 16, w: 176, step: '02', t: 'Embedding', op: '按 id 查表', q: 1,
-      d: '按 token id 从词表取一行，是查表，不是 GEMM。词表常占数百 MB，INT8 大约减半；低频词和生僻字最敏感，所以常整表留高精度，或按 group 量化。' },
+      d: '按 token id 从词表取一行，属于查表，不是 GEMM。词表常占数百 MB，INT8 大约减半；低频词和生僻字最敏感，因此常将整表保持高精度，或按 group 量化。' },
     { id: 'engram', x: 380, y: 16, w: 200, step: '02', t: 'Engram', op: '可选 · 组合查表', q: 1, alt: 1,
-      d: '查表之后的旁路：最近几个 token 的组合哈希进记忆表，再按当前隐藏状态门控融回主干。记忆表没有 GEMM，可存成 INT8 或 INT4；门控那一小段通常留高精度。' },
+      d: '查表之后的旁路：最近若干 token 的组合经哈希进入记忆表，再按当前隐藏状态门控汇入主干。记忆表没有 GEMM，可存为 INT8 或 INT4；门控部分通常保持高精度。' },
 
     { id: 'norm1', x: 28, y: 136, w: 128, step: '03', t: 'RMSNorm', op: '层入口',
-      d: '每层注意力入口先把幅度拉稳，只有归约和逐元素乘。算力占比极低，量化几乎不加速，还会把误差放大给后面，所以默认排除。' },
+      d: '每层注意力入口先稳定幅度，运算仅为归约与逐元素乘。算力占比极低，量化几乎不带来加速，还会把误差放大到后续计算，因此默认排除。' },
     { id: 'qkv', x: 172, y: 136, w: 164, step: '04', t: 'GEMM · QKV', op: 'Wq / Wk / Wv', q: 1,
-      d: '三块权重投影出 Q、K、V，反量化融在这次 GEMM 里。权重按通道或 group，激活按 token 现算 scale；粒度太细时 scale 也占带宽。prefill 的速度主要省在这里，精度通常先从 K 掉。' },
+      d: '三组权重投影出 Q、K、V，反量化融合在该次 GEMM 中。权重按通道或 group 量化，激活按 token 即时计算 scale；粒度过细时 scale 也占用带宽。prefill 的速度收益主要来自此处，精度损失通常首先出现在 K。' },
     { id: 'rope', x: 352, y: 136, w: 120, step: '05', t: 'RoPE', op: '旋转 Q / K',
-      d: '按位置旋转 Q 和 K，后面的点积才带顺序。旋转是逐元素运算，留在高精度；转完的 K、V 写进下面的缓存。' },
+      d: '按位置旋转 Q 与 K，使后续点积携带顺序。旋转为逐元素运算，保持高精度；旋转后的 K、V 写入下方缓存。' },
 
     { id: 'gemm1', x: 536, y: 136, w: 156, step: '06', t: 'GEMM1 · QKᵀ', op: '当前 Q × 历史 K', q: 1,
-      d: '当前 Q 乘历史 K，得到每个位置的分数。输出边长随上下文变长，prefill 的算力主要长在这张 S×S 上；解码时 S 变成 1，瓶颈转到读 K。' },
+      d: '当前 Q 与历史 K 相乘，得到各位置的分数。输出边长随上下文增长，prefill 的算力主要消耗在该 S×S 矩阵；解码时 S 为 1，瓶颈转为读取 K。' },
     { id: 'sm', x: 708, y: 136, w: 120, step: '06', t: 'Softmax', op: '分数变权重',
-      d: '把分数变成和为 1 的权重。指数和除法会放大误差，算力占比又极低，所以和掩码一起留在浮点。' },
+      d: '将分数变换为和为 1 的权重。指数与除法会放大误差，算力占比极低，因此与掩码一同保持浮点。' },
     { id: 'gemm2', x: 844, y: 136, w: 164, step: '06', t: 'GEMM2 · PV', op: '权重 × 历史 V', q: 1,
-      d: '用 Softmax 的权重去加历史 V。左边是 0 到 1 的概率，量化要用无符号档或单独的 scale；累加的长度同样随上下文变长。' },
+      d: '以 Softmax 权重对历史 V 加权求和。输入为 0 到 1 的概率，量化需使用无符号档或单独的 scale；累加长度同样随上下文增长。' },
     { id: 'oproj', x: 1032, y: 136, w: 136, step: '07', t: 'GEMM · Wo', op: '投回隐藏维', q: 1,
-      d: 'Wo 把注意力输出投回隐藏维，这是注意力这一段的终点。权重占比不大，量化误差从这里交进右边的残差。' },
+      d: 'Wo 将注意力输出投影回隐藏维，为注意力段的终点。权重占比不大，量化误差由此进入右侧残差。' },
     { id: 'res1', x: 1184, y: 136, w: 80, step: '07', t: '残差', op: '相加',
-      d: '注意力结果和层输入相加，相加保持浮点，然后进入前馈。本层误差原样带进下一层，回退通常只挑敏感的几层。' },
+      d: '注意力结果与层输入相加，加法保持浮点，然后进入前馈。本层误差原样传入下一层，回退通常只选择敏感的若干层。' },
 
     { id: 'kv', x: 536, y: 214, w: 472, step: '05', t: 'KV Cache', op: '05 写入 · 06 读出', q: 1,
-      d: 'RoPE 之后写入本 token 的 K、V。步骤 06 打分读 K、加权读 V，Q 不进缓存。长上下文里这块往往比权重还大，量化多按通道或按头；解码少读缓存，误差会随序列变长累上去。' },
+      d: 'RoPE 之后写入本 token 的 K、V。步骤 06 打分时读取 K、加权时读取 V，Q 不写入缓存。长上下文中该缓存往往大于权重，量化多按通道或按头；解码阶段减少缓存读取，误差随序列变长而累积。' },
 
     { id: 'norm2', x: 28, y: 328, w: 128, step: '08', t: 'RMSNorm', op: '前馈入口',
-      d: '进 SwiGLU 或 MoE 之前再归一化一次，仍然没有大矩阵。和层入口一样默认留浮点：收益接近零，数值范围又敏感。' },
+      d: '进入 SwiGLU 或 MoE 之前再次归一化，仍然没有大矩阵。与层入口相同，默认保持浮点：收益接近零，数值范围敏感。' },
     { id: 'gate', x: 188, y: 328, w: 168, step: '08', t: 'GEMM · 升维', op: 'gate 与 up', q: 1,
-      d: '升到中间维的两路 GEMM，得到 gate 和 up，参数的多数在这里。解码吃带宽，位宽直接决定耗时；W4 掉点多半是门控把截断误差放大了。' },
+      d: '升至中间维的两路 GEMM，得到 gate 与 up，参数的多数位于此处。解码受带宽约束，位宽直接决定耗时；W4 的精度下降多由门控放大截断误差所致。' },
     { id: 'silu', x: 372, y: 328, w: 136, step: '08', t: 'SiLU ⊙', op: '门控相乘',
       d: 'SiLU(gate) 再和 up 逐元素相乘。没有大矩阵，保持浮点。' },
     { id: 'down', x: 524, y: 328, w: 168, step: '08', t: 'GEMM · 降维', op: '回到隐藏维', q: 1,
-      d: '把门控结果投回隐藏维，SwiGLU 的最后一次 GEMM。和升维一样按权重量化。' },
+      d: '将门控结果投影回隐藏维，为 SwiGLU 的最后一次 GEMM。与升维相同，按权重量化。' },
     { id: 'router', x: 748, y: 328, w: 176, step: '08', t: 'GEMM · 路由', op: '给 token 打分',
-      d: '一次小 GEMM 给 token 打分，再取 top-k。它决定选谁，选错会被后面放大，所以通常不量化。' },
+      d: '一次小规模 GEMM 为 token 打分，再取 top-k。它决定专家选择，选择错误会被后续计算放大，因此通常不量化。' },
     { id: 'experts', x: 940, y: 328, w: 176, step: '08', t: '专家 GEMM', op: '只算 top-k', q: 1,
-      d: '被选中的专家各自做升维、门控、降维，其余专家不读不算。专家之间分布差，scale 按专家分开统计；有的结构另有一个始终算的共享专家。' },
+      d: '被选中的专家各自完成升维、门控与降维，其余专家不读取、不计算。专家之间分布差异较大，scale 按专家分别统计；有的结构另有一个始终参与计算的共享专家。' },
 
-    { id: 'res2', x: 560, y: 436, w: 160, step: '08', t: '残差', op: '出这一层',
-      d: '前馈结果再和层输入相加，相加仍是浮点。虚线回到步骤 03 进下一层，N 层之后才离开。' },
+    { id: 'res2', x: 560, y: 436, w: 160, step: '08', t: '残差', op: '离开本层',
+      d: '前馈结果再与层输入相加，加法仍为浮点。虚线回到步骤 03 进入下一层，N 层之后才离开。' },
 
     { id: 'fnorm', x: 200, y: 556, w: 160, step: '09', t: 'RMSNorm', op: '最后一层之后',
-      d: '所有层跑完，对最后一个位置再归一化一次，然后才投影到词表。和层内的 RMSNorm 一样留浮点。' },
+      d: '全部层结束后，对最后一个位置再归一化一次，然后投影到词表。与层内 RMSNorm 相同，保持浮点。' },
     { id: 'lm', x: 380, y: 556, w: 196, step: '09', t: 'GEMM · LM Head', op: '隐藏维 → 词表', q: 1,
-      d: '层循环之后的一次 GEMM，把隐藏状态投到词表，得到 logits，常与 Embedding 共用权重。只算一次，省的算力有限，误差却直接改排序，所以多列入 exclude。' },
+      d: '层循环之后的一次 GEMM，将隐藏状态投影到词表，得到 logits，常与 Embedding 共用权重。只计算一次，节省的算力有限，误差却直接改变排序，因此多列入 exclude。' },
     { id: 'sample', x: 596, y: 556, w: 156, step: '10', t: '采样', op: '温度 / top-p / top-k',
-      d: '从 logits 里按温度、top-p 或 top-k 挑下一个 token，只对概率做缩放和排序。采样留在浮点；每一步都要回读 KV Cache，缓存量化的收益在这里持续兑现。' },
-    { id: 'out', x: 772, y: 556, w: 168, step: '10', t: '输出', op: '拼回文本，或回到 02',
-      d: 'token 拼进输出。还没结束，就带着它回到步骤 02 的 Embedding，缓存里的 K、V 继续留用。' }
+      d: '从 logits 中按温度、top-p 或 top-k 选取下一个 token，只对概率做缩放和排序。采样保持浮点；每一步都要回读 KV Cache，缓存量化的收益在此持续体现。' },
+    { id: 'out', x: 772, y: 556, w: 168, step: '10', t: '输出', op: '并入文本，或返回 02',
+      d: 'token 并入输出。生成未结束时回到步骤 02 的 Embedding，缓存中的 K、V 继续沿用。' }
   ];
 
   var FRAMES = [
     { id: 'fa', x: 520, y: 108, w: 500, h: 86, fill: '#f3faf8', stroke: '#b7ddd4', ink: '#0f6e62', step: '06',
-      t: '06 FA · 打分和加权放在同一块片上缓存里', name: 'FA', q: 1,
-      d: '不是另一套注意力，而是 GEMM1、Softmax、GEMM2 分块算完就丢掉分数矩阵，避免落一整张 N×N。低精度只在后端真有对应算子时才加速，主要省 prefill，几乎不省显存。' },
+      t: '06 FA · 打分与加权置于同一片上缓存', name: 'FA', q: 1,
+      d: '并非另一套注意力，而是 GEMM1、Softmax、GEMM2 分块计算后即丢弃分数矩阵，避免形成整张 N×N。低精度仅在后端确有对应算子时加速，主要节省 prefill，几乎不节省显存。' },
     { id: 'swiglu', x: 172, y: 300, w: 536, h: 90, fill: '#f2f7f4', stroke: '#c9e0d4', ink: '#1d7a4c', step: '08',
       t: '08 SwiGLU · 稠密前馈', name: 'SwiGLU', q: 1,
-      d: '稠密模型每个 token 都走完这三次 GEMM，参数的多数在这里。权重变小不一定变快：prefill 吃算力，解码吃带宽；引擎没走低精度时，只省显存。' },
+      d: '稠密模型中每个 token 都完成这三次 GEMM，参数的多数位于此处。权重变小不一定更快：prefill 受算力约束，解码受带宽约束；引擎未走低精度路径时，只节省显存。' },
     { id: 'moe', x: 728, y: 300, w: 408, h: 90, fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', dash: 1, q: 1, step: '08',
-      t: '08 MoE · 换掉左边的 SwiGLU', name: 'MoE',
-      d: '稀疏模型用这一段换掉左边的 SwiGLU：路由打分后只算 top-k，token 按专家分组，跨卡时走 All-to-All。收益既来自位宽，也来自少读的那些专家。' }
+      t: '08 MoE · 替换左侧的 SwiGLU', name: 'MoE',
+      d: '稀疏模型以这一段替换左侧的 SwiGLU：路由打分后只计算 top-k，token 按专家分组，跨卡时使用 All-to-All。收益既来自位宽，也来自未读取的专家。' }
   ];
 
   var byId = {};
@@ -286,7 +286,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
     var s = '';
     s += '<rect x="12" y="86" width="1256" height="446" rx="14" fill="#f8fafc" stroke="#e4e7ec"/>';
     s += '<text x="28" y="106" font-size="12" font-weight="600" fill="#344054">单层 × N</text>';
-    s += '<text x="108" y="106" font-size="10.5" fill="#98a2b3">上面是注意力，下面是前馈。这一层走完，虚线回到左侧再来一层。</text>';
+    s += '<text x="108" y="106" font-size="10.5" fill="#98a2b3">上面是注意力，下面是前馈。本层结束后，虚线回到左侧进入下一层。</text>';
 
     s += frame(byId.fa);
     s += frame(byId.swiglu);
@@ -458,7 +458,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
     if (!g || !n) { pop.hidden = true; return; }
     g.classList.add('sel');
     var badge = n.q
-      ? '<span class="badge mid">量化会碰到</span>'
+      ? '<span class="badge mid">纳入量化</span>'
       : '<span class="badge ghost">保持浮点</span>';
     var where = n.meta ? n.meta : ('步骤 ' + n.step);
     pop.innerHTML = '<div class="fm-pop-head">' + badge +
@@ -501,7 +501,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
       else if (act === 'qonly') {
         var on = document.getElementById('flowmap').classList.toggle('qonly');
         btn.classList.toggle('on', on);
-        btn.textContent = on ? '显示全部' : '只看量化';
+        btn.textContent = on ? '显示全部' : '仅显示量化';
       }
     });
   });
@@ -582,24 +582,24 @@ body[data-page="runtime"] .flowmap-canvas svg {
     function bot(n) { return n.y + (n.h || H); }
     function mx(n) { return n.x + n.w / 2; }
 
-    var moeD = '这一层是 MoE，跟在 GDN 或 QSA 后面，不是稠密 SwiGLU。512 个路由专家取 10 个，另有 1 个共享，专家中间维 640。';
-    var routerD = '一次小 GEMM 打分再取 top-10。选错会被专家放大，通常不量化。';
-    var expertD = '被选中的 10 个专家各自做升维、门控、降维，共享专家始终算。scale 按专家分开。';
+    var moeD = '这一层是 MoE，位于 GDN 或 QSA 之后，不是稠密 SwiGLU。512 个路由专家中选取 10 个，另有 1 个共享专家，专家中间维 640。';
+    var routerD = '一次小规模 GEMM 打分后取 top-10。选择错误会被后续专家放大，通常不量化。';
+    var expertD = '被选中的 10 个专家各自完成升维、门控与降维，共享专家始终参与计算。scale 按专家分别统计。';
 
     var enc = add({
       id: 'vision_encoder', x: 28, y: 8, w: 186, alt: 1, q: 1, meta: '视觉旁路',
-      t: '视觉编码器', op: '图像打成 patch',
-      d: '视觉塔先把图像打成 patch。权重可做 W8A8。它不进文本的 GDN。'
+      t: '视觉编码器', op: '划分为 patch',
+      d: '视觉编码器先将图像划分为 patch。权重可采用 W8A8。该路径不进入文本 GDN。'
     });
     var proj = add({
       id: 'vision_projector', x: 218, y: 8, w: 200, alt: 1, q: 1, meta: '视觉旁路',
       t: '视觉投影', op: '映到 2,560 维',
-      d: '两层投影，把视觉特征映到 2,560 维文本空间，再汇入门控残差。误差会改对齐，校准偏保守。'
+      d: '两层投影将视觉特征映射到 2,560 维文本空间，再汇入门控残差。误差会改变对齐，校准宜取保守配置。'
     });
     var ngram = add({
       id: 'ngram', x: 590, y: 8, w: 236, alt: 1, q: 1, meta: 'n-gram',
       t: 'n-gram', op: sizeTxt + ' · 第 ' + layerNo + ' 层',
-      d: sizeTxt + ' 的 n-gram 表，挂在第 ' + layerNo + ' 层，可放到主机内存。按组合查表，没有 GEMM。虚线只进 GDN 这一组，不进每一层。'
+      d: sizeTxt + ' 的 n-gram 表位于第 ' + layerNo + ' 层，可置于主机内存。按组合查表，没有 GEMM。虚线只接入 GDN 这一组，不进入每一层。'
     });
     var textN = add({
       id: 'text_embedding', x: 28, y: 112, w: 186, q: 1, meta: '文本嵌入',
@@ -609,55 +609,55 @@ body[data-page="runtime"] .flowmap-canvas svg {
     var gr = addFrame({
       id: 'embedding', x: 218, y: 74, w: 456, h: 104, t: '门控残差', name: '门控残差',
       fill: '#fdf7f8', stroke: '#e7c9d4', ink: '#9d174d', meta: '这一层 · 门控残差',
-      d: '入口是四支门控残差，不是单流相加。rank 320。一组走完会回到这里，共 ' + n12 + ' 组。'
+      d: '入口为四支门控残差，不是单流相加。rank 320。一组结束后回到此处，共 ' + n12 + ' 组。'
     });
     var streams = add({
       id: 'gr_streams', x: 230, y: 112, w: 206, meta: '门控残差',
-      t: '四支残差', op: '并行，留浮点',
+      t: '四支残差', op: '并行，保持浮点',
       d: '四条残差并行。相加和搬运保持浮点。'
     });
     var mix = add({
       id: 'gr_mix', x: 448, y: 112, w: 212, meta: '门控残差',
       t: '门控混合', op: 'rank 320',
-      d: '用 rank 320 的门控把四支混在一起。矩阵很小，仍留浮点。'
+      d: '以 rank 320 的门控混合四支。矩阵规模小，仍保持浮点。'
     });
 
     var x12 = addFrame({
       id: 'hybrid_cell', x: 16, y: 196, w: 1328, h: 430, t: x12Label, name: x12Label,
       fill: '#f8fafc', stroke: '#d5dee8', ink: '#344054', meta: '重复',
-      d: '外面这一框重复 ' + n12 + ' 次，不是共享权重。里面每次是 ' + x3Label + ' 的 GDN+MoE，再加 ' + x1Label + ' 的 QSA+MoE，合起来 ' + total + ' 层。'
+      d: '外框重复 ' + n12 + ' 次，不是共享权重。每次包含 ' + x3Label + ' 的 GDN+MoE，以及 ' + x1Label + ' 的 QSA+MoE，合计 ' + total + ' 层。'
     });
     var x3 = addFrame({
       id: 'gdn_triple', x: 30, y: 224, w: 1300, h: 156, t: x3Label, name: x3Label,
       fill: '#fff8f5', stroke: '#f0c2a8', ink: '#9a3412', dash: sk.frames.gdn_triple.dashed ? 1 : 0,
       meta: '重复',
-      d: '一组里 GDN 然后 MoE 重复 ' + n3 + ' 次。图上只画一份，次数标在框上。'
+      d: '一组内 GDN 与 MoE 重复 ' + n3 + ' 次。图中只绘制一份，次数标在框上。'
     });
     var gdn = addFrame({
       id: 'gdn', x: 42, y: 250, w: 792, h: 116, t: 'GDN', name: 'GDN', q: 1,
       fill: '#fff6f1', stroke: '#e8b89a', ink: '#9a3412', meta: '这一层 · GDN',
-      d: '这一层是 Gated DeltaNet，线性注意力。没有 QKᵀ，也没有 RoPE 之后的打分。24 个 Q、2 个 KV。一组里这样的层有 ' + n3 + ' 个。'
+      d: '这一层是 Gated DeltaNet，属线性注意力。没有 QKᵀ，也没有 RoPE 之后的打分。24 个 Q、2 个 KV。一组内共 ' + n3 + ' 层。'
     });
     var gy = 294;
     var gProj = add({
       id: 'gdn_proj', x: 54, y: gy, w: 176, q: 1, meta: 'GDN 模板',
       t: '投影', op: '24 Q · 2 KV',
-      d: 'Q 投影出 24 头，K/V 只有 2 头。量化落在这些投影权重上，不落在后面的递推里。'
+      d: 'Q 投影为 24 头，K/V 为 2 头。量化作用于这些投影权重，不作用于后续递推。'
     });
     var gGate = add({
       id: 'gdn_gate', x: 242, y: gy, w: 120, meta: 'GDN 模板',
       t: '门控', op: '逐元素',
-      d: '输出前的门控，逐元素。没有大矩阵，留浮点。'
+      d: '输出前的逐元素门控。没有大矩阵，保持浮点。'
     });
     var gState = add({
       id: 'gdn_state', x: 374, y: gy, w: 210, meta: 'GDN 模板',
       t: '递推状态', op: '固定大小的状态',
-      d: '用固定大小的状态做增量更新，不保存整段 K/V，也不乘出 S×S 的分数。'
+      d: '以固定大小的状态做增量更新，不保存整段 K/V，也不计算 S×S 分数矩阵。'
     });
     var gOut = add({
       id: 'gdn_out', x: 596, y: gy, w: 224, q: 1, meta: 'GDN 模板',
       t: '输出投影', op: '一次 GEMM',
-      d: '把状态读回隐藏维的一次 GEMM。低精度到此为止，不再做第二次注意力 GEMM。'
+      d: '将状态读回隐藏维的一次 GEMM。低精度仅止于此次 GEMM，不再进行第二次注意力 GEMM。'
     });
     var moeG = addFrame({
       id: 'moe_gdn', x: 850, y: 250, w: 464, h: 116, t: 'MoE', name: 'MoE', q: 1,
@@ -676,33 +676,33 @@ body[data-page="runtime"] .flowmap-canvas svg {
       id: 'qsa_pair', x: 30, y: 396, w: 1300, h: 210, t: x1Label, name: x1Label,
       fill: '#f5f9fc', stroke: '#b7d0e6', ink: '#0b4a7a', dash: sk.frames.qsa_pair.dashed ? 1 : 0,
       meta: '重复',
-      d: '一组里 QSA 然后 MoE 只出现 ' + n1 + ' 次，也就是每 ' + every + ' 层的那一次。'
+      d: '一组内 QSA 与 MoE 出现 ' + n1 + ' 次，即每 ' + every + ' 层出现一次。'
     });
     var qsa = addFrame({
       id: 'qsa', x: 42, y: 422, w: 792, h: 116, t: 'QSA', name: 'QSA', q: 1,
       fill: '#f3f8fc', stroke: '#b7d0e6', ink: '#0b4a7a', meta: '这一层 · QSA',
-      d: '这一层是 QSA，每 ' + every + ' 层出现一次。索引器只取预算内的块，不是满上下文的 QKᵀ。'
+      d: '这一层是 QSA，每 ' + every + ' 层出现一次。索引器只选取预算内的块，不是满上下文的 QKᵀ。'
     });
     var qy = 466;
     var qProj = add({
       id: 'qsa_proj', x: 54, y: qy, w: 168, q: 1, meta: 'QSA 模板',
       t: '投影', op: '先投成查询',
-      d: '先把隐藏状态投成查询。权重可量化。后面的打分只覆盖被选中的块。'
+      d: '先将隐藏状态投影为查询。权重可量化。后续打分只覆盖被选中的块。'
     });
     var qScore = add({
       id: 'qsa_score', x: 234, y: qy, w: 196, meta: 'QSA 模板',
       t: '块内打分', op: '选中的块',
-      d: '只在索引器选中的块里打分。预算是 512 块或 2,048 token，不落整张 N×N。'
+      d: '只在索引器选中的块内打分。预算为 512 块或 2,048 token，不形成整张 N×N 矩阵。'
     });
     var qMix = add({
       id: 'qsa_mix', x: 442, y: qy, w: 150, meta: 'QSA 模板',
       t: '加权', op: '对应的 V',
-      d: '用这些块的权重去加对应的 V。上下文变长时，读的是选中块，不是全部历史。'
+      d: '以这些块的权重对对应 V 加权求和。上下文变长时，读取的是选中块，不是全部历史。'
     });
     var qOut = add({
       id: 'qsa_out', x: 604, y: qy, w: 216, q: 1, meta: 'QSA 模板',
       t: '输出投影', op: '一次 GEMM',
-      d: '投回隐藏维的 GEMM。量化主要在投影，不在打分。'
+      d: '投影回隐藏维的 GEMM。量化主要作用于投影，不作用于打分。'
     });
     var moeQ = addFrame({
       id: 'moe_qsa', x: 850, y: 422, w: 464, h: 116, t: 'MoE', name: 'MoE', q: 1,
@@ -719,23 +719,23 @@ body[data-page="runtime"] .flowmap-canvas svg {
     var indexer = add({
       id: 'candidate_pool', x: 234, y: 546, w: 196, q: 1, meta: '索引器',
       t: '索引器', op: '预算 2,048',
-      d: 'QSA 的旁路。从候选里取出 top-k，候选池 16,384，选中不超过 2,048 token。接到块内打分，不进 GDN。'
+      d: 'QSA 的旁路。从候选中取出 top-k，候选池 16,384，选中不超过 2,048 token。接入块内打分，不进入 GDN。'
     });
 
     var lm = add({
       id: 'target_head', x: 42, y: 648, w: 230, q: 1, meta: 'LM Head',
       t: 'LM Head', op: '词表 248,320',
-      d: n12 + ' 组之后的一次 GEMM，词表 248,320。只算一次。旁边的 MTP 不占这 ' + total + ' 层。'
+      d: n12 + ' 组之后的一次 GEMM，词表 248,320。只计算一次。旁侧 MTP 不计入这 ' + total + ' 层。'
     });
     var out = add({
       id: 'output', x: 292, y: 648, w: 176, meta: '输出',
-      t: '输出', op: '拼回文本',
-      d: '草稿核对之后拼进文本。还没结束就回到文本嵌入，' + total + ' 层的权重继续复用。'
+      t: '输出', op: '并入文本',
+      d: '草稿核对后并入文本。生成未结束时回到文本嵌入，' + total + ' 层的权重继续复用。'
     });
     var mtp = add({
       id: 'mtp', x: 520, y: 648, w: 200, q: 1, meta: 'MTP',
       t: 'MTP', op: '1 层草稿',
-      d: '多出来的 1 层草稿，从输出头分出去。参与接受率，低比特要保守。不算进 ' + x12Label + '。'
+      d: '额外的 1 层草稿，从输出头分出。参与接受率判定，低比特配置宜保守。不计入 ' + x12Label + '。'
     });
 
     var s = '';
@@ -790,14 +790,14 @@ body[data-page="runtime"] .flowmap-canvas svg {
     if (which === 'qwen38') {
       setView(1360, 740);
       svg.setAttribute('aria-label', 'Qwen3.8 的混合层：门控残差，重复的 GDN 与 QSA，MoE，视觉，n-gram，索引器和 MTP');
-      labEl.innerHTML = '<i class="dot"></i>实线是这一组的数据。虚线是视觉、n-gram、索引器、MTP，以及回到入口。GDN 不是 QKᵀ。';
+      labEl.innerHTML = '<i class="dot"></i>实线表示本组数据流。虚线表示视觉、n-gram、索引器、MTP 以及回到入口。GDN 不使用 QKᵀ。';
       var ticket = ++qwenTicket;
       if (qwenSpatial) {
         try { buildQwen(qwenSpatial); } catch (err) { qwenFail('shape'); }
         apply();
         return;
       }
-      vp.innerHTML = '<text x="36" y="84" font-size="14" fill="#667085">正在读取 Qwen3.8 的骨架…</text>';
+      vp.innerHTML = '<text x="36" y="84" font-size="14" fill="#667085">正在载入 Qwen3.8 的结构数据…</text>';
       apply();
       import('./3d/models/spatial-qwen38.js').then(function (mod) {
         if (ticket !== qwenTicket || currentModel !== 'qwen38') return;
@@ -823,7 +823,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
 
   function qwenFail(kind) {
     byId = {};
-    var msg = kind === 'shape' ? 'Qwen3.8 的骨架对不上。' : 'Qwen3.8 的骨架没有载入。';
+    var msg = kind === 'shape' ? 'Qwen3.8 的结构数据与图不匹配。' : 'Qwen3.8 的结构数据未能载入。';
     vp.innerHTML = '<text x="36" y="84" font-size="14" fill="#b42318">' + msg + '</text>';
   }
 

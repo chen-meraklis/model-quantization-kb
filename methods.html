@@ -25,7 +25,7 @@
     <div class="split">
       <aside class="toc" id="toc">
         <div class="t">本页目录</div>
-        <a href="#md1">01 选型：先看引擎能否加速</a>
+        <a href="#md1">01 选型：确认引擎能否加速</a>
         <a href="#md2">02 算法：误差在哪里被补偿</a>
         <a href="#md3">03 观察器与粒度</a>
         <a href="#md4">04 逐层流水线与显存</a>
@@ -576,7 +576,7 @@
             <span class="ci" data-icon="check"></span>
             <div class="cb">
               <b>其他常见失败情形</b>
-              <p>投影被融合、参数名对不上、旁挂层没单独处理，都按 <a href="practices.html#p4">工程实践的失败对照</a> 查。先对描述文件和实际保存的张量，不要在这里再列一份排查表。</p>
+              <p>投影被融合、参数名不一致、旁路层未单独处理，均按 <a href="practices.html#p4">工程实践的失败对照</a> 查证。先核对描述文件与实际保存的张量，此处不再另列排查表。</p>
             </div>
           </div>
         </section>
@@ -594,13 +594,13 @@
               <div class="kicker">同一组耗时</div>
               <h3>多卡加速比</h3>
               <p class="small muted mb0">8B 与 30B-A3B 的秒数和倍数只写在工程实践。</p>
-              <span class="more">看柱状图 →</span>
+              <span class="more">查看柱状图 →</span>
             </a>
             <a class="card" href="benchmarks.html#b-eval">
-              <div class="kicker">PPL 怎么用</div>
+              <div class="kicker">PPL 的用法</div>
               <h3>验收口径</h3>
               <p class="small muted mb0">本节的 PPL 只是诊断例子。验收规则在实测页。</p>
-              <span class="more">看口径 →</span>
+              <span class="more">查看口径 →</span>
             </a>
           </div>
         </section>

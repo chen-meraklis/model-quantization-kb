@@ -105,7 +105,7 @@
             <tr><td><a href="#algo-m-w8a8s">W8A8 静态</a></td><td>INT8 per-channel</td><td>INT8 per-tensor</td><td>均静态</td><td>常用起步方案</td></tr>
             <tr><td><a href="#algo-m-w8a8d">W8A8 动态</a></td><td>INT8 per-channel / per-group</td><td>INT8 per-token</td><td>权重静态 · 激活动态</td><td>免校准，分布自适应</td></tr>
             <tr><td><a href="#algo-m-w8a16">W8A16 静态</a></td><td>INT8 per-channel / per-group</td><td>FP16（不量化）</td><td>权重静态</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td><a href="#algo-m-w4a16">W4A16</a></td><td>INT4</td><td>FP16（不量化）</td><td>权重静态</td><td>只压权重。精度<a href="algorithms.html#algo-m-w4a16">知识库尚未给出统一数值</a>。不要套用 W8A16 的引擎结论</td></tr>
+            <tr><td><a href="#algo-m-w4a16">W4A16</a></td><td>INT4</td><td>FP16（不量化）</td><td>权重静态</td><td>只压权重。精度<a href="algorithms.html#algo-m-w4a16">知识库尚未给出统一数值</a>。不宜套用 W8A16 的引擎结论</td></tr>
             <tr><td><a href="#algo-m-nvfp4">NVFP4</a></td><td>位分配见<a href="glossary.html?q=NVFP4">术语</a></td><td>知识库尚未给出统一数值</td><td>全局 scale 需校准</td><td>精度与芯片<a href="algorithms.html#algo-m-nvfp4">知识库尚未给出统一数值</a></td></tr>
             <tr><td><a href="#algo-m-w4a8">W4A8 动态</a></td><td>INT4</td><td>INT8 per-token</td><td>激活动态</td><td>权重压缩至 4bit</td></tr>
             <tr><td><a href="#algo-m-w4a4">W4A4 动态</a></td><td>INT4 per-channel / per-group</td><td>INT4 per-token</td><td>激活动态</td><td>压缩率最高，精度风险最高</td></tr>
@@ -293,7 +293,7 @@
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>选型前需确认的硬约束</b>
-          <p>C8、稀疏、PD-Mix 与 W8A16 的引擎范围以 <a href="hardware.html#h-gate">硬件页约束表</a> 为准。W8A16 含已验证的 MindIE 路径和 transformers 通用适配器，不要把「仅 MindIE」套到 W8A16 上。选型时先确认引擎，再评估收益。</p>
+          <p>C8、稀疏、PD-Mix 与 W8A16 的引擎范围以 <a href="hardware.html#h-gate">硬件页约束表</a> 为准。W8A16 含已验证的 MindIE 路径和 transformers 通用适配器，不宜将「仅 MindIE」套用于 W8A16。选型时先确认引擎，再评估收益。</p>
         </div>
       </div>
     </section>
