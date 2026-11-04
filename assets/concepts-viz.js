@@ -23,6 +23,10 @@
     if (Math.abs(v) < Math.pow(10, -(d == null ? 4 : d)) / 2) return '0';
     return (v > 0 ? '+' : MINUS) + Math.abs(v).toFixed(d == null ? 4 : d);
   }
+  function fmtLevel(v, d) {
+    if (Object.is(v, -0)) return MINUS + (0).toFixed(d == null ? 5 : d);
+    return fmt(v, d);
+  }
   function pct(v, d) { return (v * 100).toFixed(d == null ? 1 : d) + '%'; }
   function makeRand(seed) {
     var s = seed;
@@ -402,12 +406,11 @@
   /* ======================================================================
      02 位实验室
      ====================================================================== */
-  var INT_SCALE = 1 / 127;
-  var E2M1 = [0, 0.5, 1, 1.5, 2, 3, 4, 6];
+  var BC = global.BitCodes;
   var FP8_FIELDS = ['sign', 'exp', 'exp', 'exp', 'exp', 'man', 'man', 'man'];
   var INT8_FIELDS = ['sign', 'int', 'int', 'int', 'int', 'int', 'int', 'int'];
   var FP4_FIELDS = ['sign', 'exp', 'exp', 'man'];
-  var NV_BLOCK_SCALES = [0.0625, 0.078125, 0.09375, 0.109375, 0.125, 0.140625, 0.15625, 0.1875, 0.25];
+  var NV_BLOCK_SCALES = BC ? BC.NV_BLOCK_SCALES : [];
 
   function intBits(u, n) {
     var out = [];
@@ -418,17 +421,6 @@
     var u = 0;
     bits.forEach(function (b) { u = (u << 1) | b; });
     return u;
-  }
-  function fp8Value(u) {
-    var s = (u >> 7) & 1, e = (u >> 3) & 15, m = u & 7;
-    if (e === 15 && m === 7) return NaN;
-    var v = e === 0 ? (m / 8) * Math.pow(2, -6) : (1 + m / 8) * Math.pow(2, e - 7);
-    return s ? -v : v;
-  }
-  function e2m1Value(u) {
-    var s = (u >> 3) & 1, e = (u >> 1) & 3, m = u & 1;
-    var v = e === 0 ? m / 2 : (1 + m / 2) * Math.pow(2, e - 1);
-    return s ? -v : v;
   }
 
   function bitConfig(key) {
@@ -467,42 +459,19 @@
     };
   }
 
+  function bitOpt(state) {
+    return { auxExp: state.auxExp, blockScale: state.blockScale };
+  }
+
   function bitCodebook(state) {
     var cfg = bitConfig(state.fmt);
-    var mult = 1;
-    if (cfg.aux === 'e8m0') {
-      var be = state.auxExp;
-      if (be >= 255) return [];
-      mult = Math.pow(2, be - 127);
-    } else if (cfg.aux === 'fp8scale') {
-      mult = state.blockScale;
-    }
-    var out = [];
-    var max = Math.pow(2, cfg.bits);
-    for (var u = 0; u < max; u++) {
-      var v;
-      if (cfg.key === 'int8') {
-        var code = u < 128 ? u : u - 256;
-        v = code * INT_SCALE;
-      } else if (cfg.key === 'fp8' || cfg.key === 'mxfp8') {
-        v = fp8Value(u);
-      } else {
-        v = e2m1Value(u);
-      }
-      if (!isFinite(v)) continue;
-      v *= mult;
-      out.push({ u: u, bits: intBits(u, cfg.bits), value: v });
-    }
-    return out;
+    return BC.codebook(state.fmt, bitOpt(state)).map(function (e) {
+      return { u: e.u, bits: intBits(e.u, cfg.bits), value: e.value, raw: e.raw };
+    });
   }
 
   function nearestCode(book, w) {
-    var best = book[0], dist = Infinity;
-    book.forEach(function (e) {
-      var d = Math.abs(e.value - w);
-      if (d < dist) { dist = d; best = e; }
-    });
-    return best;
+    return BC.nearest(book, w);
   }
 
   function bits(root) {
@@ -531,16 +500,9 @@
     }
 
     function decodeCurrent() {
-      var cfg = bitConfig(state.fmt);
       var u = bitsToU(state.bits);
-      var mult = 1;
-      if (cfg.aux === 'e8m0') mult = Math.pow(2, state.auxExp - 127);
-      else if (cfg.aux === 'fp8scale') mult = state.blockScale;
-      var raw;
-      if (cfg.key === 'int8') raw = (u < 128 ? u : u - 256) * INT_SCALE;
-      else if (cfg.key === 'fp8' || cfg.key === 'mxfp8') raw = fp8Value(u);
-      else raw = e2m1Value(u);
-      return { u: u, value: raw * mult, raw: raw, nan: !isFinite(raw) };
+      var d = BC.decode(state.fmt, u, bitOpt(state));
+      return { u: u, value: d.value, raw: d.raw, nan: d.nan };
     }
 
     function renderCells() {
@@ -648,11 +610,18 @@
       });
       axisHost.appendChild(svg);
 
-      var dom = state.fmt === 'mxfp4' ? 1.6 : 1.2;
+      var maxAbs = 0;
+      book.forEach(function (e) {
+        var a = Math.abs(e.value);
+        if (a > maxAbs) maxAbs = a;
+      });
+      var dom = (state.fmt === 'mxfp4' || state.fmt === 'nvfp4') && maxAbs > 0 ? maxAbs * 1.08 : 1.2;
       var x = d3.scaleLinear().domain([-dom, dom]).range([X0, X1]);
+      var labels = dom > 2 ? [-6, -3, 0, 3, 6] : [-1, -0.5, 0, 0.5, 1];
 
       svg.appendChild(svgEl('line', { x1: X0, x2: X1, y1: AX, y2: AX, stroke: '#d0d5dd' }));
-      [-1, -0.5, 0, 0.5, 1].forEach(function (v) {
+      labels.forEach(function (v) {
+        if (v < -dom || v > dom) return;
         svg.appendChild(svgEl('line', { x1: x(v), x2: x(v), y1: AX - 4, y2: AX + 4, stroke: '#98a2b3' }));
         svg.appendChild(svgEl('text', {
           x: x(v), y: AX + 20, 'text-anchor': 'middle', 'font-size': 10, fill: '#98a2b3'
@@ -710,7 +679,7 @@
           code.textContent = '0x' + cur.u.toString(16).toUpperCase() + ' · ' + cur.u;
         }
       }
-      if (deq) deq.textContent = cur.nan ? 'NaN' : fmt(cur.value, 5);
+      if (deq) deq.textContent = cur.nan ? 'NaN' : fmtLevel(cur.value, 5);
       if (errOut) {
         errOut.textContent = cur.nan ? '—' : sign(err, 5);
         errOut.classList.toggle('is-bad', Math.abs(err) > 1e-9);
@@ -731,7 +700,7 @@
       if (!compareHost) return;
       var keys = ['int8', 'fp8', 'nvfp4', 'mxfp8', 'mxfp4'];
       var items = keys.map(function (k) {
-        var auxExp = state.fmt === k ? state.auxExp : (k === 'mxfp4' ? 125 : 127);
+        var auxExp = state.fmt === k ? state.auxExp : 127;
         var s = { fmt: k, w: state.w, auxExp: auxExp, blockScale: state.blockScale };
         var book = bitCodebook(s);
         var hit = book.length ? nearestCode(book, state.w) : null;
@@ -742,7 +711,7 @@
         var w = Math.max(2, Math.round(Math.abs(d.err) / maxErr * 100));
         return '<div class="bit-cmp' + (d.k === state.fmt ? ' is-current' : '') + '">' +
           '<span class="k">' + bitConfig(d.k).name + '</span>' +
-          '<b>' + (isFinite(d.deq) ? fmt(d.deq, 5) : 'NaN') + '</b>' +
+          '<b>' + (isFinite(d.deq) ? fmtLevel(d.deq, 5) : 'NaN') + '</b>' +
           '<div class="bar"><i style="width:' + w + '%"></i></div>' +
           '</div>';
       }).join('');
@@ -763,8 +732,7 @@
         btn.classList.add('on');
         btn.setAttribute('aria-pressed', 'true');
         state.fmt = btn.getAttribute('data-bit-fmt');
-        if (state.fmt === 'mxfp4') state.auxExp = 125;
-        else state.auxExp = 127;
+        state.auxExp = 127;
         encodeFromW();
         renderAux();
         render();
