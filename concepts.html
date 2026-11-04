@@ -6,7 +6,7 @@
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
 <link rel="stylesheet" href="assets/site.css?v=21">
-<link rel="stylesheet" href="assets/concepts.css?v=5">
+<link rel="stylesheet" href="assets/concepts.css?v=6">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -153,15 +153,14 @@
         <section class="block" id="c2">
           <h2><span class="num">02</span>数值表示：位分配决定动态范围与精度</h2>
           <p>
-            8 bit 并不是一种格式。符号、指数、尾数如何分配，决定了<strong>动态范围</strong>与<strong>精度</strong>。
-            点击任意位可翻转编码，拖动探针可观察同一权重在不同格式下的吸附结果。
+            8 bit 并不是一种格式。符号、指数、尾数如何分配，决定了格点怎么排。量化还要再乘一次 scale，把这段实际范围对齐到格点上。
           </p>
 
           <figure class="qv qv-bits" data-viz="bits" aria-labelledby="bitTitle">
             <div class="qv-head">
               <div>
-                <b id="bitTitle">位分配与量化误差：点击位、拖动探针</b>
-                <small>点击任意位翻转编码；拖动探针改变原始值，观察该格式最近的格点</small>
+                <b id="bitTitle">位分配与量化误差：实际范围、scale、格点</b>
+                <small>先填实际最小和最大。滑块在这段里取值，对称 minmax 算出 scale</small>
               </div>
               <div class="qseg" role="group" aria-label="选择数值格式">
                 <button type="button" data-bit-fmt="int8" class="on" aria-pressed="true">INT8</button>
@@ -177,6 +176,11 @@
                 <div class="bit-legend" data-bit-legend></div>
                 <div class="bit-cells" data-bit-cells></div>
                 <div class="bit-aux" data-bit-aux></div>
+                <div class="bit-bounds">
+                  <label>实际最小<input id="bitMin" type="number" step="any" value="-1" data-bit-min></label>
+                  <label>实际最大<input id="bitMax" type="number" step="any" value="1" data-bit-max></label>
+                </div>
+                <p class="bit-map" data-bit-map></p>
                 <div class="bit-axis" data-bit-axis></div>
                 <div class="bit-probe">
                   <label for="bitW">原始值 w</label>
@@ -188,17 +192,17 @@
 
               <div class="bit-side">
                 <div class="bit-read"><span>当前编码</span><b data-bit-code>—</b></div>
+                <div class="bit-read"><span>量化值 q</span><b data-bit-q>—</b></div>
+                <div class="bit-read"><span>张量 scale</span><b data-bit-scale>—</b></div>
                 <div class="bit-read"><span>还原值 ŵ</span><b data-bit-deq>—</b></div>
                 <div class="bit-read"><span>误差 ŵ − w</span><b data-bit-err>—</b></div>
-                <div class="bit-read"><span>可表示值</span><b data-bit-count>—</b></div>
-                <div class="bit-read"><span>动态范围</span><b data-bit-range>—</b></div>
               </div>
             </div>
 
             <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
 
             <figcaption>
-              图 2 · <b>同样的位宽，位分配决定可表示范围</b>。INT8 是均匀格点，FP8 按指数分布，MXFP / NVFP4 再加一层共享块尺度。
+              图 2 · <b>同样的位宽，格点形状不同</b>。对称 minmax 用 scale 把实际范围对齐到 qmax，还原值是 q × scale。MX / NVFP4 的块 scale 是里面另外一层。
             </figcaption>
           </figure>
 
@@ -618,8 +622,8 @@
 <script src="assets/data.js?v=5"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=3"></script>
-<script src="assets/bitcodes.js?v=2"></script>
-<script src="assets/concepts-viz.js?v=5"></script>
+<script src="assets/bitcodes.js?v=3"></script>
+<script src="assets/concepts-viz.js?v=6"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>

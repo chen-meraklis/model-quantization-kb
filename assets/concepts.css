@@ -160,6 +160,16 @@
 .bit-aux b { font-family: var(--mono); color: var(--brand); font-size: 11.5px; }
 .bit-aux .sub { color: var(--ink-4); }
 .bit-aux input[type="range"] { width: 92px; accent-color: var(--brand); }
+.bit-bounds { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 10px; }
+.bit-bounds label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--ink-2);
+}
+.bit-bounds input {
+  width: 96px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px;
+  background: #fff; font-family: var(--mono); font-size: 13px; color: var(--ink);
+}
+.bit-map { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
 
 .bit-axis { margin-top: 12px; }
 .bit-axis svg { display: block; width: 100%; height: auto; }
