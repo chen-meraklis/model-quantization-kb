@@ -32,6 +32,30 @@
 }
 .fm-pop[data-side="below"]::before { top: -6px; transform: rotate(45deg); }
 .fm-pop[data-side="above"]::before { bottom: -6px; transform: rotate(225deg); }
+
+/* 这一页只有一张图：横向用满版心，纵向用掉第一屏里页头以下的高度 */
+body[data-page="runtime"] { --max: 100%; }
+body[data-page="runtime"] main { padding-bottom: 20px; }
+body[data-page="runtime"] .page-head { padding: 18px 0 8px; }
+body[data-page="runtime"] #r1 { margin: 0; }
+body[data-page="runtime"] .view-tabs { margin-bottom: 8px; }
+body[data-page="runtime"] .flowmap,
+body[data-page="runtime"] .archmap { margin: 0; }
+body[data-page="runtime"] .flowmap[hidden],
+body[data-page="runtime"] .archmap[hidden] { display: none !important; }
+body[data-page="runtime"] .flowmap-canvas,
+body[data-page="runtime"] .arch-embed {
+  height: calc(100vh - 420px);
+  min-height: 520px;
+}
+body[data-page="runtime"] .flowmap-canvas svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+@media (max-width: 760px) {
+  body[data-page="runtime"] .flowmap-canvas { height: auto; min-height: 0; overflow-x: auto; }
+  body[data-page="runtime"] .flowmap-canvas svg { position: static; width: 100%; height: auto; min-width: 860px; }
+  body[data-page="runtime"] .arch-embed { height: clamp(520px, 82vh, 640px); min-height: 0; }
+}
 </style>
 </head>
 <body data-page="runtime" data-crumb="运行链路">
@@ -48,20 +72,7 @@
         一次推理从输入文本走到下一个 token。下面按数据流向把算子排开：谁连着谁、出现在哪一步，都画在图上。点一块，看它做什么。
       </p></div>
 
-    <div class="split">
-      <aside class="toc" id="toc">
-        <div class="t">本页目录</div>
-        <a href="#r1">推理链路</a>
-      </aside>
-
-      <div>
-        <!-- 01 -->
-        <section class="block" id="r1">
-          <h2><span class="num">01</span>推理链路</h2>
-          <p>
-            实线是每个 token 都要走过的数据。虚线是两处旁路：Engram 插在查表之后，MoE 在稀疏模型里换掉 SwiGLU。
-            橙色块是量化会碰到的张量。反量化不单独占一块，它发生在这些 GEMM 里面。步骤号标在块上。点一块，说明贴在旁边。
-          </p>
+    <section class="block" id="r1">
           <span id="r2"></span>
           <span id="r3"></span>
           <span id="r4"></span>
@@ -73,7 +84,7 @@
 
           <figure class="flowmap" id="flowmap">
             <div class="flowmap-bar">
-              <span class="lab"><i class="dot"></i>从左到右是数据方向 · 点一块看作用</span>
+              <span class="lab"><i class="dot"></i>实线是主路，虚线是 Engram 与 MoE。橙色是量化会碰到的张量。点一块看作用。</span>
               <div class="flowmap-tools">
                 <button class="mbtn" data-act="in" type="button" aria-label="放大">＋</button>
                 <button class="mbtn" data-act="out" type="button" aria-label="缩小">－</button>
@@ -82,7 +93,7 @@
               </div>
             </div>
             <div class="flowmap-canvas">
-              <svg id="flowSvg" viewBox="0 0 1280 630" role="img" aria-label="推理全链路：分词、Embedding、单层内的注意力与 SwiGLU 或 MoE、LM Head 与采样，箭头表示数据方向">
+              <svg id="flowSvg" viewBox="0 0 1280 630" preserveAspectRatio="xMidYMid meet" role="img" aria-label="推理全链路：分词、Embedding、单层内的注意力与 SwiGLU 或 MoE、LM Head 与采样，箭头表示数据方向">
                 <defs>
                   <marker id="rtAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                     <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
@@ -111,9 +122,7 @@
             <figcaption class="figure-cap">图 1 · 三维剖面用真实模型把这条链路立起来。点一块模块，相机会推近，这一侧画面上方写出它的规模。底部「量化剖面」按落点着色。</figcaption>
           </figure>
 
-        </section>
-      </div>
-    </div>
+    </section>
   </div>
 </main>
 
