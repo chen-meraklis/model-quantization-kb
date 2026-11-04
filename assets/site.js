@@ -11,7 +11,7 @@
     { k: 'concepts', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
     { k: 'runtime', href: 'runtime.html', label: '运行链路', d: '一次推理的执行步骤与量化落点' },
     { k: 'methods', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
-    { k: 'algorithms', href: 'algorithms.html', label: '条目索引', d: '全部结构化条目，按对象、目的、产物、资源、证据检索' },
+    { k: 'algorithms', href: 'algorithms.html', label: '条目索引', d: '全部条目，按对象、目的、产物、资源、证据检索' },
     { k: 'modes', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
     { k: 'practices', href: 'practices.html', label: '工程实践', d: '校准、显存、精度回归与常见故障处理' },
     { k: 'pipeline', href: 'pipeline.html', label: '端到端流程', d: '从模型分析到部署交付的流程与产物' },
@@ -413,11 +413,11 @@
     if (!sel || !window.RAW) return;
     var cur = algoState.axis || sel.value || 'all';
     var c = counts();
-    var html = '<option value="all">全部轴 · ' + window.RAW.length + '</option>';
+    var html = '<option value="all">全部轴</option>';
     axisList().forEach(function (a) {
       var n = c.byAxis[a.name] || 0;
       if (!n) return;
-      html += '<option value="' + esc(a.name) + '">' + esc(a.name) + ' · ' + n + '</option>';
+      html += '<option value="' + esc(a.name) + '">' + esc(a.name) + '</option>';
     });
     sel.innerHTML = html;
     sel.value = html.indexOf('value="' + cur + '"') >= 0 ? cur : 'all';
@@ -438,7 +438,7 @@
         var n = window.RAW.filter(function (r) { return r.axis === a.name && r.cat === k.name; }).length;
         if (!n) return;
         if (k.name === cur) curOk = true;
-        opts += '<option value="' + esc(k.name) + '">' + esc(a.name) + ' · ' + esc(k.name) + ' · ' + n + '</option>';
+        opts += '<option value="' + esc(k.name) + '">' + esc(a.name) + ' · ' + esc(k.name) + '</option>';
       });
       if (opts) html += '<optgroup label="' + esc(a.name) + '">' + opts + '</optgroup>';
     });
@@ -461,10 +461,6 @@
   }
 
   function pageBlurb(p) {
-    var c = counts();
-    if (p.k === 'algorithms') return c.entries + ' 条结构化条目，' + c.axes + ' 条分类轴';
-    if (p.k === 'modes') return c.modes + ' 条量化模式的配置、收益与约束';
-    if (p.k === 'glossary') return c.terms + ' 条术语，' + c.termGroups + ' 组';
     return p.d;
   }
 
@@ -562,7 +558,7 @@
         esc(kindLabel(o)) + ' · ' + esc(o.name) + '</a>';
     }).join('');
     return '<div class="flexrow" style="margin-top:10px"><span class="badge cat">同一技术的另一类登记</span>' + links + '</div>' +
-      '<p class="small muted" style="margin:6px 0 0">模式写位宽和动静态配置，算法写方法。这些登记都保留；条目总数按登记条数计，不合并。</p>';
+      '<p class="small muted" style="margin:6px 0 0">模式写位宽和动静态配置，算法写方法。</p>';
   }
 
   function algoMatches(r) {
@@ -602,15 +598,13 @@
       if (algoState.sort === 'cat' && r.axis !== lastAxis) {
         lastAxis = r.axis;
         lastCat = '';
-        var nAxis = list.filter(function (x) { return x.axis === r.axis; }).length;
         html += '<div class="group-head axis"><span class="dot" style="background:' + axisColor(r.axis) + '"></span>' +
-          '<b>' + esc(r.axis) + '</b><span class="muted small">' + nAxis + ' 条</span></div>';
+          '<b>' + esc(r.axis) + '</b></div>';
       }
       if (algoState.sort === 'cat' && r.cat !== lastCat) {
         lastCat = r.cat;
-        var n = list.filter(function (x) { return x.axis === r.axis && x.cat === r.cat; }).length;
         html += '<div class="group-head kind"><span class="dot" style="background:' + kindColor(r.axis, r.cat) + '"></span>' +
-          '<b>' + esc(r.cat) + '</b><span class="muted small">' + n + ' 条</span></div>';
+          '<b>' + esc(r.cat) + '</b></div>';
       }
       html += '<details class="algo" id="algo-' + esc(r.id) + '">' +
         '<summary>' +

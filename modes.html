@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化模式 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化模式全量清单：线性层、KVCache 与注意力量化模式，以及组合约束与取舍决策。">
-<link rel="stylesheet" href="assets/site.css?v=21">
+<link rel="stylesheet" href="assets/site.css?v=22">
 </head>
 <body data-page="modes" data-crumb="量化模式">
 
@@ -21,13 +21,7 @@
         一个模式名通常涉及作用结构、量化张量、参数获取方式与目标位宽。
         本页按<strong>量化对象</strong>拆分模式，并说明组合约束与取舍依据。
       </p>
-      <div class="page-facts" aria-label="量化模式规模">
-        <div class="pf"><b data-count="modes">24</b><span>量化模式条目</span></div>
-        <div class="pf"><b data-count="modeLinear">13</b><span>线性层位宽</span></div>
-        <div class="pf"><b data-count="modeSparse">3</b><span>稀疏与低秩</span></div>
-        <div class="pf"><b data-count="modeKv">1</b><span>KVCache</span></div>
-        <div class="pf"><b data-count="modeFa">7</b><span>FA 组合</span></div>
-      </div></div>
+      </div>
 
     <section class="block">
       <h2><span class="num">01</span>模式的构成要素</h2>
@@ -100,7 +94,6 @@
       <h2><span class="num">02</span>量化模式全量清单</h2>
       <p>
         按<strong>作用对象</strong>分为线性层、KVCache 与 FA 三组。
-        数据层共 <b data-count="modes">24</b> 条：线性层位宽 <b data-count="modeLinear">13</b>、稀疏与低秩 <b data-count="modeSparse">3</b>、KVCache <b data-count="modeKv">1</b>、FA <b data-count="modeFa">7</b>。
         同一名称在不同组中的含义并不通用，横向比较时应先确认其所属组别。
       </p>
 
@@ -671,6 +664,6 @@
 </footer>
 
 <script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=12"></script>
+<script src="assets/site.js?v=13"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>术语表 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化知识库术语表：数值格式、量化粒度、参数获取方式、量化模式、算法机制与工程术语的准确定义与对照。">
-<link rel="stylesheet" href="assets/site.css?v=21">
+<link rel="stylesheet" href="assets/site.css?v=22">
 </head>
 <body data-page="glossary" data-crumb="术语表">
 
@@ -20,17 +20,14 @@
       <p class="lead">
         量化争议多来自同名不同义：<strong>“动态”</strong>指参数获取方式，<strong>“per-token”</strong>指统计粒度。
       </p>
-      <div class="page-facts" aria-label="术语规模">
-        <div class="pf"><b data-count="terms">50</b><span>术语，与检索区词条一致</span></div>
-        <div class="pf"><b data-count="termGroups">5</b><span>分组：数值、粒度、模式、算法、工程</span></div>
-      </div></div>
+      </div>
 
     <section class="block">
       <h2><span class="num">01</span>术语在知识体系中的位置</h2>
       <p>
         术语按检索区的五组排列：数值表示、粒度与参数获取、模式与结构、算法与机制、工程与评测。
-        前四步仍是层层收敛：先确定数值怎么存，再确定多少元素共享参数，然后组成模式，最后由工程与评测决定能不能用。
-        算法与机制是并列的第五组，不是地图外面的附注。
+        前四步层层收敛：先确定数值怎么存，再确定多少元素共享参数，然后组成模式，最后由工程与评测决定能不能用。
+        算法与机制是并列的第五组。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
@@ -108,7 +105,7 @@
 
       <div id="termList">
 
-        <div class="group-head"><span class="dot" style="background:#0b4a7a"></span><b>数值表示</b><span class="muted small"><span data-count="term:数值表示">11</span> 条</span></div>
+        <div class="group-head"><span class="dot" style="background:#0b4a7a"></span><b>数值表示</b></div>
         <div class="term-grid">
           <div class="term">
             <b>INT8</b><span class="en">8-bit Integer</span>
@@ -273,7 +270,7 @@
           <figcaption>图 2 · <b>格式的差别不是「先进与否」</b>，而是把位宽分给指数还是尾数、要不要额外分组 scale。</figcaption>
         </figure>
 
-        <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b><span class="muted small"><span data-count="term:粒度与参数获取">8</span> 条</span></div>
+        <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b></div>
         <div class="term-grid">
           <div class="term">
             <b>per-tensor</b><span class="en">Per-Tensor Quantization</span>
@@ -516,7 +513,7 @@
           <figcaption>图 4 · 同一激活张量，静态一组 scale 管全程，动态逐 token 现算</figcaption>
         </figure>
 
-        <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b><span class="muted small"><span data-count="term:模式与结构">11</span> 条</span></div>
+        <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b></div>
         <div class="term-grid">
           <div class="term">
             <b>量化模式</b><span class="en">Quantization Mode</span>
@@ -575,7 +572,7 @@
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b><span class="muted small"><span data-count="term:算法与机制">12</span> 条</span></div>
+        <div class="group-head"><span class="dot" style="background:#6b4c9a"></span><b>算法与机制</b></div>
         <div class="term-grid">
           <div class="term">
             <b>RTN</b><span class="en">Round-to-Nearest</span>
@@ -639,7 +636,7 @@
           </div>
         </div>
 
-        <div class="group-head"><span class="dot" style="background:#b26a00"></span><b>工程与评测</b><span class="muted small"><span data-count="term:工程与评测">8</span> 条</span></div>
+        <div class="group-head"><span class="dot" style="background:#b26a00"></span><b>工程与评测</b></div>
         <div class="term-grid">
           <div class="term">
             <b>校准集</b><span class="en">Calibration Dataset</span>
@@ -777,7 +774,7 @@
 </footer>
 
 <script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=12"></script>
+<script src="assets/site.js?v=13"></script>
 </body>
 </html>
 
