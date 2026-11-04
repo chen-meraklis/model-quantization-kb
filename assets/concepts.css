@@ -259,22 +259,57 @@
 .tm-caption { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-3); }
 .tm-caption b { color: var(--ink-3); }
 
-/* ---------- 06 离群裁剪 ---------- */
-.clip-canvas { padding: 4px 18px 0; }
-.clip-canvas svg { display: block; width: 100%; height: auto; }
-.clip-control { display: flex; align-items: center; gap: 10px; padding: 6px 18px 0; flex-wrap: wrap; }
-.clip-control label { font-size: 10.5px; color: var(--ink-4); white-space: nowrap; }
-.clip-control input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--brand); }
-.clip-control output {
-  font-family: var(--mono); font-size: 12px; color: var(--ink);
-  font-variant-numeric: tabular-nums; min-width: 74px;
+/* ---------- 06 离群值：16 格 ---------- */
+.out-stage { padding: 12px 18px 0; }
+.out-control {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 12px; flex-wrap: wrap;
 }
-.clip-legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 18px 0; font-size: 13.5px; color: var(--ink-2); }
-.clip-legend span { display: inline-flex; align-items: center; gap: 4px; }
-.clip-legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-.clip-legend i.is-body { background: #a9cbe3; }
-.clip-legend i.is-tail { background: #e97d74; }
-.clip-legend i.is-line { background: #0b4a7a; }
+.out-control label { font-size: 14.5px; color: var(--ink-2); white-space: nowrap; }
+.out-control input[type="range"] { flex: 1; min-width: 160px; accent-color: var(--brand); }
+.out-control output {
+  font-family: var(--mono); font-size: 15px; color: var(--ink);
+  font-variant-numeric: tabular-nums; min-width: 52px;
+}
+.out-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.out-col h3 { margin: 0 0 8px; font-size: 15px; font-weight: 650; color: var(--ink); }
+.out-col h3 span { font-weight: 500; color: var(--ink-3); margin-left: 6px; }
+.out-bins {
+  display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px;
+}
+.out-bin { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.out-bin em {
+  font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+  height: 16px; line-height: 16px; font-variant-numeric: tabular-nums;
+}
+.out-bar {
+  width: 100%; height: 112px; display: flex; flex-direction: column; justify-content: flex-end;
+  background: var(--surface-2); border-radius: 4px 4px 0 0; overflow: hidden;
+}
+.out-bar i { display: block; width: 100%; }
+.out-bar i.is-body { background: var(--brand); }
+.out-bar i.is-hot { background: var(--red); }
+.out-bin span {
+  margin-top: 4px; font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.out-curve { margin-top: 12px; }
+.out-curve svg { display: block; width: 100%; height: auto; }
+.out-line {
+  margin: 0; padding: 2px 18px 0; font-size: 15.5px; line-height: 1.6; color: var(--ink-2);
+}
+.out-chans { display: grid; gap: 5px; }
+.out-chan {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) 52px; gap: 8px; align-items: center;
+}
+.out-chan span { font-family: var(--mono); font-size: 12px; color: var(--ink-3); text-align: right; }
+.out-chan b {
+  font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--ink);
+  text-align: right; font-variant-numeric: tabular-nums;
+}
+.out-track { height: 12px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+.out-track i { display: block; height: 100%; border-radius: 99px; background: var(--brand); }
+.out-track i.is-hot { background: var(--red); }
+.qv-out .qv-live { margin-top: 12px; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1080px) {
@@ -294,8 +329,9 @@
   .bit-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tm-compare { grid-template-columns: minmax(0, 1fr); }
   .table-wrap table { min-width: 640px; }
-  .bit-axis, .clip-canvas { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .bit-axis svg, .clip-canvas svg { min-width: 540px; }
+  .out-cols { grid-template-columns: minmax(0, 1fr); }
+  .bit-axis, .out-bins-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bit-axis svg, .out-bins { min-width: 480px; }
   .qv[data-viz="axis"] .qv-canvas svg { min-width: 520px; }
   .qv[data-viz="matrix"] .qv-canvas svg { min-width: 720px; }
   .scroll-hint { display: block; }

@@ -6,7 +6,7 @@
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
 <link rel="stylesheet" href="assets/site.css?v=21">
-<link rel="stylesheet" href="assets/concepts.css?v=6">
+<link rel="stylesheet" href="assets/concepts.css?v=7">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -381,65 +381,28 @@
         <section class="block" id="c6">
           <h2><span class="num">06</span>离群值：重新分配有效码点</h2>
           <p>
-            离群值会撑大 scale，使主体分布落入过少的码点。同一张张量上小权重被压成 0 的过程，见 <a href="#c3">量化粒度</a>。抑制的目标不是删除大值，而是<strong>重新分配有效位</strong>；
-            裁剪阈值是最直观的一种权衡。
+            64 个权重里，60 个在 ±1 以内，4 个在 ±8 到 ±10。INT4 有 16 个格子。离群值会把格子撑开，主体挤在一起。裁剪、平滑、旋转都可以亲手试。
           </p>
 
-          <figure class="qv qv-clip" data-viz="clip" aria-labelledby="clipTitle">
+          <figure class="qv qv-out" data-viz="outlier" aria-labelledby="outTitle">
             <div class="qv-head">
               <div>
-                <b id="clipTitle">裁剪阈值：主体误差与尾部误差的权衡</b>
-                <small>调整阈值，观察两类误差的此消彼长</small>
+                <b id="outTitle">64 个数，16 个格子</b>
+                <small>同一组权重。蓝是主体，红是离群值</small>
               </div>
-              <div class="qseg" role="group" aria-label="选择目标精度">
-                <button type="button" data-clip-bits="8" class="on" aria-pressed="true">INT8</button>
-                <button type="button" data-clip-bits="4" aria-pressed="false">INT4</button>
+              <div class="qseg" role="tablist" aria-label="离群值处理">
+                <button type="button" role="tab" data-out-tab="direct" class="on" aria-pressed="true">直接量化</button>
+                <button type="button" role="tab" data-out-tab="clip" aria-pressed="false">裁剪</button>
+                <button type="button" role="tab" data-out-tab="smooth" aria-pressed="false">平滑</button>
+                <button type="button" role="tab" data-out-tab="rotate" aria-pressed="false">旋转</button>
               </div>
             </div>
-            <div class="clip-canvas" data-clip-canvas></div>
-            <div class="clip-control">
-              <label for="clipT">裁剪阈值 T</label>
-              <input id="clipT" type="range" min="1.5" max="11" step="0.1" value="5" data-clip-slider>
-              <output data-clip-t>5.0</output>
-            </div>
-            <div class="clip-legend">
-              <span><i class="is-body"></i>主体（未裁剪）</span>
-              <span><i class="is-tail"></i>尾部（被裁剪）</span>
-              <span><i class="is-line"></i>阈值线</span>
-            </div>
-            <p class="scroll-hint">窄屏可左右滑动图表</p>
-            <div class="qv-live" data-clip-live>
-              <div><span>主体 RMSE</span><b data-l="body">—</b></div>
-              <div><span>尾部最大误差</span><b data-l="tail">—</b></div>
-              <div><span>当前 scale</span><b data-l="scale">—</b></div>
-              <div><span>被裁元素</span><b data-l="count">—</b></div>
-            </div>
-            <figcaption>
-              图 6 · <b>裁剪存在明确代价</b>：阈值降低，主体误差下降、尾部误差上升；阈值升高，scale 被离群值撑大，主体误差上升。
-              没有唯一最优，取决于业务对主体误差与尾部误差的偏好。
-            </figcaption>
+            <div class="out-stage" data-out-stage></div>
+            <p class="out-line" data-out-line></p>
+            <figcaption>图 6 · 格子上的数字是落进这一格的权重个数。</figcaption>
           </figure>
 
-          <h3 class="sub">常见抑制路径</h3>
-          <div class="grid cols-2">
-            <div class="card tight">
-              <strong>平滑（Smoothing）</strong>
-              <p class="small muted mb0">按通道把激活幅值迁到权重。如 SmoothQuant、Iterative Smooth、Flex Smooth Quant。</p>
-            </div>
-            <div class="card tight">
-              <strong>旋转（Rotation）</strong>
-              <p class="small muted mb0">正交变换把离群能量摊平到各维度。代表：QuaRot、Adapt Rotation。</p>
-            </div>
-            <div class="card tight">
-              <strong>更细粒度</strong>
-              <p class="small muted mb0">per-tensor → per-token / per-group，缩小共享范围。</p>
-            </div>
-            <div class="card tight">
-              <strong>回退与混精</strong>
-              <p class="small muted mb0">高敏感层排除，或提高位宽，以少量体积换取精度。</p>
-            </div>
-          </div>
-          <p class="small muted mt16">相关：<a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-iterative-smooth">Iterative Smooth</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-o-awq">AWQ</a></p>
+          <p class="small muted mt16">相关：<a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-iterative-smooth">Iterative Smooth</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-o-awq">AWQ</a> · <a href="#c3">量化粒度</a></p>
         </section>
 
         <!-- 07 -->
@@ -623,7 +586,7 @@
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=3"></script>
 <script src="assets/bitcodes.js?v=3"></script>
-<script src="assets/concepts-viz.js?v=6"></script>
+<script src="assets/concepts-viz.js?v=8"></script>
 <script src="assets/site.js?v=12"></script>
 </body>
 </html>
