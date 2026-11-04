@@ -159,12 +159,97 @@
     return { lo: lo, hi: hi, book: book };
   }
 
-  /* t = 0 与 t = steps 精确落在码本两端，中间线性插值后再吸附。 */
+  /* t = 0 与 t = steps 精确落在给定区间两端。页面把这个区间设成张量实际范围，不是格点端点。 */
   function sliderWeight(t, lo, hi, steps) {
     var n = steps == null ? SLIDER_STEPS : steps;
+    if (!(hi > lo)) return lo;
     if (t <= 0) return lo;
     if (t >= n) return hi;
     return lo + (hi - lo) * (t / n);
+  }
+
+  /* 对称 minmax 用的格点。INT8 只用 −127…127，−128 留给手动翻位。q 是 ŵ = q × scale 里的 q。 */
+  function quantGrid(fmt, opt, amin, amax) {
+    var src = codebook(fmt, opt);
+    var levels = [];
+    for (var i = 0; i < src.length; i++) {
+      var e = src[i];
+      if (fmt === 'int8') {
+        if (e.u === 128) continue;
+        levels.push({ u: e.u, q: e.u < 128 ? e.u : e.u - 256, raw: e.raw });
+      } else {
+        levels.push({ u: e.u, q: e.value, raw: e.raw });
+      }
+    }
+    var qmax = 0;
+    var gap = 0;
+    var qs = [];
+    for (var j = 0; j < levels.length; j++) {
+      var aq = Math.abs(levels[j].q);
+      if (aq > qmax) qmax = aq;
+      qs.push(levels[j].q);
+    }
+    qs.sort(function (a, b) { return a - b; });
+    for (var k = 1; k < qs.length; k++) {
+      var g = qs[k] - qs[k - 1];
+      if (g > gap) gap = g;
+    }
+    var a = Math.max(Math.abs(amin), Math.abs(amax));
+    var scale = qmax > 0 ? a / qmax : 0;
+    var symmetric = amin < 0 && amax > 0 &&
+      Math.abs(Math.abs(amin) - Math.abs(amax)) <= 1e-9 * Math.max(1, a);
+    for (var n = 0; n < levels.length; n++) levels[n].real = levels[n].q * scale;
+    return {
+      levels: levels,
+      qmax: qmax,
+      scale: scale,
+      gap: gap,
+      symmetric: symmetric,
+      amax: a,
+      block: multiplier(fmt, opt)
+    };
+  }
+
+  function quantize(fmt, opt, w, amin, amax) {
+    var grid = quantGrid(fmt, opt, amin, amax);
+    var levels = grid.levels;
+    if (!levels.length || !(grid.scale > 0) || !isFinite(w)) {
+      return {
+        q: 0, u: 0, raw: 0, scale: grid.scale, dequant: 0, qmax: grid.qmax,
+        gap: grid.gap, symmetric: grid.symmetric, amax: grid.amax, block: grid.block, err: -w
+      };
+    }
+    var target = w / grid.scale;
+    var best = levels[0];
+    var dist = Math.abs(levels[0].q - target);
+    var wantNeg = target < 0 || Object.is(target, -0);
+    for (var i = 1; i < levels.length; i++) {
+      var e = levels[i];
+      var d = Math.abs(e.q - target);
+      if (d < dist - 1e-9) {
+        best = e;
+        dist = d;
+      } else if (d <= dist + 1e-9) {
+        var eNeg = e.q < 0 || Object.is(e.q, -0);
+        var bNeg = best.q < 0 || Object.is(best.q, -0);
+        if (wantNeg && eNeg && !bNeg) best = e;
+        if (!wantNeg && !eNeg && bNeg) best = e;
+      }
+    }
+    var dequant = best.q * grid.scale;
+    return {
+      q: best.q,
+      u: best.u,
+      raw: best.raw,
+      scale: grid.scale,
+      dequant: dequant,
+      qmax: grid.qmax,
+      gap: grid.gap,
+      symmetric: grid.symmetric,
+      amax: grid.amax,
+      block: grid.block,
+      err: dequant - w
+    };
   }
 
   function keyOf(v) {
@@ -379,6 +464,56 @@
     if (formatCode('fp8', 0xB4).text !== '1 0110 100 · 0xB4') fail('fp8 label');
     if (formatCode('int8', 0x80).text !== '1 0000000 · 0x80 · q=-128') fail('int8 label');
 
+    function checkRange(fmt, opt, amin, amax) {
+      var grid = quantGrid(fmt, opt, amin, amax);
+      var a = Math.max(Math.abs(amin), Math.abs(amax));
+      var expectScale = grid.qmax > 0 ? a / grid.qmax : 0;
+      if (Math.abs(grid.scale - expectScale) > 1e-12 * Math.max(1, Math.abs(expectScale))) {
+        fail(fmt + ' scale ' + grid.scale + ' != ' + expectScale);
+      }
+      var bound = 0.5 * (grid.gap > 0 ? grid.gap : 1) * grid.scale + 1e-8;
+      var big = Math.abs(amax) >= Math.abs(amin) ? amax : amin;
+      var end = quantize(fmt, opt, big, amin, amax);
+      var sign = big < 0 ? -1 : 1;
+      if (Math.abs(end.q - sign * grid.qmax) > 1e-8) fail(fmt + ' larger end q ' + end.q + ' qmax ' + grid.qmax);
+      if (Math.abs(end.dequant - end.q * end.scale) > 1e-9) fail(fmt + ' dequant identity');
+      if (grid.symmetric) {
+        var lo = quantize(fmt, opt, amin, amin, amax);
+        var hi = quantize(fmt, opt, amax, amin, amax);
+        if (Math.abs(lo.q + grid.qmax) > 1e-8) fail(fmt + ' min should hit -qmax, got ' + lo.q);
+        if (Math.abs(hi.q - grid.qmax) > 1e-8) fail(fmt + ' max should hit qmax, got ' + hi.q);
+      }
+      for (var t = 0; t <= 200; t++) {
+        var w = amin + (amax - amin) * (t / 200);
+        var hit = quantize(fmt, opt, w, amin, amax);
+        if (Math.abs(hit.dequant - hit.q * hit.scale) > 1e-9) fail(fmt + ' ŵ = q × scale');
+        var err = Math.abs(hit.dequant - w);
+        if (err > bound) fail(fmt + ' error ' + err + ' > half bin ' + bound + ' at ' + w);
+        if (fmt === 'int8' && err > 0.5 * hit.scale + 1e-8) fail('int8 error exceeds 0.5 × scale');
+      }
+    }
+    [
+      ['int8', {}],
+      ['fp8', {}],
+      ['mxfp8', { auxExp: 127 }],
+      ['nvfp4', { blockScale: 0.15625 }],
+      ['mxfp4', { auxExp: 127 }]
+    ].forEach(function (pair) {
+      checkRange(pair[0], pair[1], -1, 1);
+      checkRange(pair[0], pair[1], -0.743, 2.1);
+    });
+    var asym = quantize('mxfp4', { auxExp: 127 }, -0.743, -0.743, 2.1);
+    if (!(asym.q > -6)) fail('asymmetric min must not be forced to -qmax');
+    if (asym.symmetric) fail('asymmetric range flagged symmetric');
+    var sym = quantize('mxfp4', { auxExp: 127 }, -1, -1, 1);
+    if (sym.q !== -6 || !sym.symmetric) fail('symmetric -1 → -6');
+    var nv = quantize('nvfp4', { blockScale: 0.15625 }, 0.5, -1, 1);
+    if (Math.abs(nv.q - nv.raw * 0.15625) > 1e-9) fail('nvfp4 q is element × block scale');
+    if (Math.abs(nv.dequant - nv.q * nv.scale) > 1e-9) fail('nvfp4 ŵ = q × tensor scale');
+    var mx = quantGrid('mxfp4', { auxExp: 125 }, -1, 1);
+    if (Math.abs(mx.qmax - 1.5) > 1e-9) fail('mxfp4 block 2^-2 qmax');
+    if (Math.abs(mx.scale - 1 / 1.5) > 1e-9) fail('tensor scale retargets after block scale');
+
     if (errors.length) {
       throw new Error(errors.length + ' bitcodes checks failed:\n' + errors.join('\n'));
     }
@@ -423,6 +558,8 @@
     formatCode: formatCode,
     spanOf: spanOf,
     sliderWeight: sliderWeight,
+    quantGrid: quantGrid,
+    quantize: quantize,
     check: check,
     printTables: printTables
   };

@@ -27,6 +27,13 @@
     if (Object.is(v, -0)) return MINUS + (0).toFixed(d == null ? 5 : d);
     return fmt(v, d);
   }
+  function fmtQ(v) {
+    if (Object.is(v, -0)) return MINUS + '0';
+    if (typeof v !== 'number' || !isFinite(v)) return 'NaN';
+    var neg = v < 0;
+    var t = Math.abs(v).toFixed(6).replace(/\.?0+$/, '');
+    return (neg ? MINUS : '') + t;
+  }
   function pct(v, d) { return (v * 100).toFixed(d == null ? 1 : d) + '%'; }
   function makeRand(seed) {
     var s = seed;
@@ -463,17 +470,6 @@
     return { auxExp: state.auxExp, blockScale: state.blockScale };
   }
 
-  function bitCodebook(state) {
-    var cfg = bitConfig(state.fmt);
-    return BC.codebook(state.fmt, bitOpt(state)).map(function (e) {
-      return { u: e.u, bits: intBits(e.u, cfg.bits), value: e.value, raw: e.raw };
-    });
-  }
-
-  function nearestCode(book, w) {
-    return BC.nearest(book, w);
-  }
-
   function bits(root) {
     var cellsHost = $('[data-bit-cells]', root);
     var legendHost = $('[data-bit-legend]', root);
@@ -484,21 +480,30 @@
     var compareHost = $('[data-bit-compare]', root);
     if (!cellsHost || !axisHost) return;
 
+    var minIn = $('[data-bit-min]', root);
+    var maxIn = $('[data-bit-max]', root);
+    var mapNote = $('[data-bit-map]', root);
     var state = {
       fmt: 'int8',
       w: 0.1173,
       bits: [],
       auxExp: 127,
       blockScale: 0.15625,
+      amin: -1,
+      amax: 1,
       span: { lo: -1, hi: 1 }
     };
 
     function syncSlider() {
+      if (state.amin > state.amax) {
+        var swap = state.amin;
+        state.amin = state.amax;
+        state.amax = swap;
+      }
+      state.span = { lo: state.amin, hi: state.amax };
+      if (state.w < state.amin) state.w = state.amin;
+      if (state.w > state.amax) state.w = state.amax;
       if (!slider) return;
-      var span = BC.spanOf(state.fmt, bitOpt(state));
-      state.span = span;
-      if (state.w < span.lo) state.w = span.lo;
-      if (state.w > span.hi) state.w = span.hi;
       slider.min = '0';
       slider.max = String(BC.SLIDER_STEPS);
       slider.step = '1';
@@ -513,16 +518,17 @@
     }
 
     function encodeFromW() {
-      var book = bitCodebook(state);
-      if (!book.length) { state.bits = []; return; }
-      var hit = nearestCode(book, state.w);
-      state.bits = hit.bits.slice();
+      var hit = BC.quantize(state.fmt, bitOpt(state), state.w, state.amin, state.amax);
+      state.bits = intBits(hit.u, bitConfig(state.fmt).bits);
     }
 
-    function decodeCurrent() {
+    function viewModel() {
+      var grid = BC.quantGrid(state.fmt, bitOpt(state), state.amin, state.amax);
       var u = bitsToU(state.bits);
       var d = BC.decode(state.fmt, u, bitOpt(state));
-      return { u: u, value: d.value, raw: d.raw, nan: d.nan };
+      var q = state.fmt === 'int8' ? (u < 128 ? u : u - 256) : d.value;
+      var dequant = d.nan ? NaN : q * grid.scale;
+      return { grid: grid, u: u, q: q, raw: d.raw, nan: d.nan, dequant: dequant, err: d.nan ? NaN : dequant - state.w };
     }
 
     function renderCells() {
@@ -565,7 +571,7 @@
       auxHost.innerHTML = '';
       if (cfg.aux === 'e8m0') {
         var label = document.createElement('span');
-        label.innerHTML = '共享块指数 E8M0 <span class="sub">× 1 / 32 元素</span>';
+        label.innerHTML = '块指数 E8M0 <span class="sub">第二层 · × 1 / 32 元素</span>';
         auxHost.appendChild(label);
         var wrap = document.createElement('div');
         wrap.className = 'bit-cells';
@@ -580,7 +586,6 @@
           (function (bit) {
             b.addEventListener('click', function () {
               state.auxExp = state.auxExp ^ (1 << bit);
-              syncSlider();
               encodeFromW();
               renderAux();
               render();
@@ -595,7 +600,7 @@
         auxHost.appendChild(out);
       } else if (cfg.aux === 'fp8scale') {
         var lab = document.createElement('span');
-        lab.innerHTML = '块 scale（FP8 E4M3）<span class="sub">× 1 / 16 元素</span>';
+        lab.innerHTML = '块 scale（FP8 E4M3）<span class="sub">第二层 · × 1 / 16 元素</span>';
         auxHost.appendChild(lab);
         var input = document.createElement('input');
         input.type = 'range';
@@ -606,7 +611,6 @@
         input.setAttribute('aria-label', 'NVFP4 块 scale');
         input.addEventListener('input', function () {
           state.blockScale = NV_BLOCK_SCALES[Number(input.value)];
-          syncSlider();
           encodeFromW();
           auxOut.textContent = state.blockScale.toFixed(5);
           render();
@@ -622,48 +626,64 @@
 
     function renderAxis() {
       var cfg = bitConfig(state.fmt);
-      var cur = decodeCurrent();
-      var book = bitCodebook(state);
+      var vm = viewModel();
       var W = 620, H = 150, X0 = 26, X1 = 596, AX = 92;
       axisHost.innerHTML = '';
       var svg = svgEl('svg', {
         viewBox: '0 0 ' + W + ' ' + H, role: 'img',
-        'aria-label': cfg.name + ' 的可表示格点与当前权重吸附位置'
+        'aria-label': cfg.name + ' 在张量 scale 下的格点，以及当前权重的吸附位置'
       });
       axisHost.appendChild(svg);
 
-      var maxAbs = 0;
-      book.forEach(function (e) {
-        var a = Math.abs(e.value);
-        if (a > maxAbs) maxAbs = a;
-      });
-      var dom = (state.fmt === 'mxfp4' || state.fmt === 'nvfp4') && maxAbs > 0 ? maxAbs * 1.08 : 1.2;
+      var reach = Math.max(vm.grid.amax, Math.abs(state.w), isFinite(vm.dequant) ? Math.abs(vm.dequant) : 0);
+      if (!(reach > 0)) reach = 1;
+      var dom = reach * 1.08;
       var x = d3.scaleLinear().domain([-dom, dom]).range([X0, X1]);
-      var labels = dom > 2 ? [-6, -3, 0, 3, 6] : [-1, -0.5, 0, 0.5, 1];
+      var labels = [-vm.grid.amax, 0, vm.grid.amax];
 
+      var x0 = x(clamp(state.amin, -dom, dom));
+      var x1 = x(clamp(state.amax, -dom, dom));
+      svg.appendChild(svgEl('rect', {
+        x: Math.min(x0, x1), y: AX - 16, width: Math.max(1, Math.abs(x1 - x0)), height: 32,
+        fill: '#e7f3f4'
+      }));
       svg.appendChild(svgEl('line', { x1: X0, x2: X1, y1: AX, y2: AX, stroke: '#d0d5dd' }));
       labels.forEach(function (v) {
         if (v < -dom || v > dom) return;
         svg.appendChild(svgEl('line', { x1: x(v), x2: x(v), y1: AX - 4, y2: AX + 4, stroke: '#98a2b3' }));
         svg.appendChild(svgEl('text', {
           x: x(v), y: AX + 20, 'text-anchor': 'middle', 'font-size': 10, fill: '#98a2b3'
-        }, v === 0 ? '0' : String(v)));
+        }, v === 0 ? '0' : fmtQ(v)));
       });
 
-      var tickOpacity = state.fmt === 'int8' ? 0.28 : 0.42;
-      book.forEach(function (e) {
-        if (e.value < -dom || e.value > dom) return;
+      var tickOpacity = state.fmt === 'int8' ? 0.28 : 0.55;
+      vm.grid.levels.forEach(function (e) {
+        if (e.real < -dom || e.real > dom) return;
         svg.appendChild(svgEl('line', {
-          x1: x(e.value), x2: x(e.value), y1: AX - 8, y2: AX + 8,
+          x1: x(e.real), x2: x(e.real), y1: AX - 8, y2: AX + 8,
           stroke: '#0e7c86', 'stroke-width': 1, opacity: tickOpacity
         }));
       });
 
-      svg.appendChild(svgEl('text', { x: X0, y: 18, 'font-size': 10.5, fill: '#6b7889' }, '刻度表示该格式可表示的数值；格点越密，量化误差越小'));
+      var reals = vm.grid.levels.map(function (e) { return e.real; }).sort(function (a, b) { return a - b; });
+      var minStep = Infinity;
+      var maxStep = 0;
+      for (var si = 1; si < reals.length; si++) {
+        var gap = reals[si] - reals[si - 1];
+        if (gap > 1e-12 && gap < minStep) minStep = gap;
+        if (gap > maxStep) maxStep = gap;
+      }
+      var stepNote = !(maxStep > 0) ? '' : (Math.abs(maxStep - minStep) < 1e-8
+        ? '格距 ' + fmtQ(minStep)
+        : '格距 ' + fmtQ(minStep) + ' … ' + fmtQ(maxStep));
+      svg.appendChild(svgEl('text', {
+        x: X0, y: 18, 'font-size': 10.5, fill: '#6b7889'
+      }, 'q × scale 后的实际格点。' + stepNote + '。scale 变大，格距一起变大'));
       svg.appendChild(svgEl('text', { x: X1, y: 18, 'font-size': 10, fill: '#98a2b3', 'text-anchor': 'end' }, cfg.name));
 
       var xw = x(clamp(state.w, -dom, dom));
-      var xd = x(clamp(cur.value, -dom, dom));
+      var shown = isFinite(vm.dequant) ? vm.dequant : 0;
+      var xd = x(clamp(shown, -dom, dom));
       svg.appendChild(svgEl('line', {
         x1: xw, x2: xw, y1: 48, y2: AX, stroke: '#0b4a7a',
         'stroke-dasharray': '3 3', opacity: .55
@@ -683,46 +703,58 @@
       }));
     }
 
-    function renderReadouts() {
-      var cfg = bitConfig(state.fmt);
-      var cur = decodeCurrent();
-      var err = cur.value - state.w;
-      var code = $('[data-bit-code]', root);
-      var deq = $('[data-bit-deq]', root);
-      var errOut = $('[data-bit-err]', root);
-      var count = $('[data-bit-count]', root);
-      var range = $('[data-bit-range]', root);
-      if (wOut) wOut.textContent = fmt(state.w, 4);
-      if (code) {
-        var label = BC.formatCode(state.fmt, cur.u);
-        code.textContent = cur.nan ? label.text + ' · NaN' : label.text;
+    function qText(vm) {
+      if (vm.nan) return 'NaN';
+      if (state.fmt === 'int8') return fmtQ(vm.q);
+      if (vm.grid.block !== 1 && isFinite(vm.grid.block)) {
+        return fmtQ(vm.raw) + ' × ' + fmtQ(vm.grid.block) + ' = ' + fmtQ(vm.q);
       }
-      if (deq) deq.textContent = cur.nan ? 'NaN' : fmtLevel(cur.value, 5);
-      if (errOut) {
-        errOut.textContent = cur.nan ? '—' : sign(err, 5);
-        errOut.classList.toggle('is-bad', Math.abs(err) > 1e-9);
-      }
-      if (count) count.textContent = String(bitCodebook(state).length);
-      if (range) {
-        if (cfg.aux) {
-          var maxAbs = d3.max(bitCodebook(state), function (e) { return Math.abs(e.value); }) || 0;
-          range.textContent = '±' + fmt(maxAbs, maxAbs >= 10 ? 0 : 4).replace(MINUS, '');
-        } else {
-          range.textContent = cfg.range;
-        }
-      }
-      renderCompare(err);
+      return fmtQ(vm.q);
     }
 
-    function renderCompare(err) {
+    function mapText(grid) {
+      var qmax = fmtQ(grid.qmax);
+      var base = grid.symmetric
+        ? '对称 minmax：最小 → −qmax，最大 → +qmax。scale = |端点| / qmax（qmax = ' + qmax + '）。'
+        : '对称 minmax：按绝对值较大的一端对齐。scale = max(|最小|, |最大|) / qmax（qmax = ' + qmax + '）。较大的一端落到 ±qmax，较小的一端落不到相反端。';
+      if (state.fmt === 'nvfp4') {
+        base += ' 块 scale 是另一层：q = E2M1 × 块 scale，ŵ = q × 张量 scale。';
+      } else if (state.fmt === 'mxfp4' || state.fmt === 'mxfp8') {
+        base += ' 块指数是另一层：q = 元素 × 2^(E8M0−127)，ŵ = q × 张量 scale。';
+      }
+      return base;
+    }
+
+    function renderReadouts() {
+      var vm = viewModel();
+      var code = $('[data-bit-code]', root);
+      var qOut = $('[data-bit-q]', root);
+      var scaleOut = $('[data-bit-scale]', root);
+      var deq = $('[data-bit-deq]', root);
+      var errOut = $('[data-bit-err]', root);
+      if (wOut) wOut.textContent = fmt(state.w, 4);
+      if (code) {
+        var label = BC.formatCode(state.fmt, vm.u);
+        code.textContent = vm.nan ? label.text + ' · NaN' : label.text;
+      }
+      if (qOut) qOut.textContent = qText(vm);
+      if (scaleOut) scaleOut.textContent = fmtQ(vm.grid.scale);
+      if (deq) deq.textContent = vm.nan ? 'NaN' : fmtLevel(vm.dequant, 5);
+      if (errOut) {
+        errOut.textContent = vm.nan ? '—' : sign(vm.err, 5);
+        errOut.classList.toggle('is-bad', Math.abs(vm.err) > 1e-9);
+      }
+      if (mapNote) mapNote.textContent = mapText(vm.grid);
+      renderCompare();
+    }
+
+    function renderCompare() {
       if (!compareHost) return;
       var keys = ['int8', 'fp8', 'nvfp4', 'mxfp8', 'mxfp4'];
       var items = keys.map(function (k) {
         var auxExp = state.fmt === k ? state.auxExp : 127;
-        var s = { fmt: k, w: state.w, auxExp: auxExp, blockScale: state.blockScale };
-        var book = bitCodebook(s);
-        var hit = book.length ? nearestCode(book, state.w) : null;
-        return { k: k, deq: hit ? hit.value : NaN, err: hit ? hit.value - state.w : NaN };
+        var hit = BC.quantize(k, { auxExp: auxExp, blockScale: state.blockScale }, state.w, state.amin, state.amax);
+        return { k: k, deq: hit.dequant, err: hit.err };
       });
       var maxErr = d3.max(items, function (d) { return Math.abs(d.err) || 0; }) || 1e-9;
       compareHost.innerHTML = items.map(function (d) {
@@ -765,6 +797,23 @@
         render();
       });
     }
+
+    function onBounds() {
+      if (!minIn || !maxIn) return;
+      if (minIn.value === '' || maxIn.value === '') return;
+      var lo = Number(minIn.value);
+      var hi = Number(maxIn.value);
+      if (!isFinite(lo) || !isFinite(hi)) return;
+      state.amin = lo;
+      state.amax = hi;
+      syncSlider();
+      if (state.amin !== lo) minIn.value = String(state.amin);
+      if (state.amax !== hi) maxIn.value = String(state.amax);
+      encodeFromW();
+      render();
+    }
+    if (minIn) minIn.addEventListener('input', onBounds);
+    if (maxIn) maxIn.addEventListener('input', onBounds);
 
     var cfg0 = bitConfig(state.fmt);
     state.bits = intBits(0, cfg0.bits);
