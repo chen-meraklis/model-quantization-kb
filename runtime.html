@@ -51,10 +51,20 @@ body[data-page="runtime"] .arch-embed {
 body[data-page="runtime"] .flowmap-canvas svg {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
+.rt-model {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12.5px; color: var(--ink-3);
+}
+.rt-model select {
+  font: inherit; font-size: 12.5px; color: var(--ink-2); background: #fff;
+  border: 1px solid var(--line); border-radius: var(--pill);
+  padding: 6px 28px 6px 12px; min-height: 34px; cursor: pointer;
+}
 @media (max-width: 760px) {
   body[data-page="runtime"] .flowmap-canvas { height: auto; min-height: 0; overflow-x: auto; }
   body[data-page="runtime"] .flowmap-canvas svg { position: static; width: 100%; height: auto; min-width: 860px; }
   body[data-page="runtime"] .arch-embed { height: clamp(520px, 82vh, 640px); min-height: 0; }
+  .rt-model { margin-left: 0; }
 }
 </style>
 </head>
@@ -80,6 +90,12 @@ body[data-page="runtime"] .flowmap-canvas svg {
           <div class="view-tabs" id="viewTabs">
             <button class="view-tab on" data-view="flow" type="button">二维平铺</button>
             <button class="view-tab" data-view="stack" type="button">三维剖面</button>
+            <label class="rt-model">二维模型
+              <select id="modelPick" aria-label="二维平铺使用的模型">
+                <option value="generic">通用</option>
+                <option value="qwen38">Qwen3.8-Flash-Next</option>
+              </select>
+            </label>
           </div>
 
           <figure class="flowmap" id="flowmap">
@@ -223,17 +239,23 @@ body[data-page="runtime"] .flowmap-canvas svg {
   FRAMES.forEach(function (n) { byId[n.id] = n; });
 
   function box(n) {
-    var fill = n.alt ? '#fbf7fd' : (n.q ? '#fffaf2' : '#ffffff');
-    var stroke = n.alt ? '#d4c6e8' : (n.q ? '#e6c99a' : '#d5dee8');
-    var ink = n.alt ? '#5b3d86' : (n.q ? '#8a4b08' : '#101828');
-    var sub = n.q ? '#9a6a1f' : '#667085';
+    var fill = n.fill || (n.alt ? '#fbf7fd' : (n.q ? '#fffaf2' : '#ffffff'));
+    var stroke = n.stroke || (n.alt ? '#d4c6e8' : (n.q ? '#e6c99a' : '#d5dee8'));
+    var ink = n.ink || (n.alt ? '#5b3d86' : (n.q ? '#8a4b08' : '#101828'));
+    var sub = n.sub || (n.q ? '#9a6a1f' : '#667085');
     var badge = n.alt ? '#6b4c9a' : (n.q ? '#b26a00' : '#0b4a7a');
-    return '<g class="fm-node' + (n.q ? ' q' : '') + '" data-id="' + n.id + '" tabindex="0" role="button" aria-label="步骤 ' + n.step + ' ' + n.t + '">' +
-      '<rect class="fm-box" x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + H + '" rx="9" fill="' + fill + '" stroke="' + stroke + '"/>' +
+    var label = n.plain ? (n.t + (n.op ? '，' + n.op : '')) : ('步骤 ' + n.step + ' ' + n.t);
+    var head = n.plain ? '' :
       '<rect class="step" x="' + (n.x + 8) + '" y="' + (n.y + 14) + '" width="26" height="18" rx="5" fill="' + badge + '"/>' +
-      '<text x="' + (n.x + 21) + '" y="' + (n.y + 27) + '" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">' + n.step + '</text>' +
-      '<text x="' + (n.x + 40) + '" y="' + (n.y + 22) + '" font-size="12" font-weight="600" fill="' + ink + '">' + n.t + '</text>' +
-      '<text x="' + (n.x + 40) + '" y="' + (n.y + 38) + '" font-size="10.5" fill="' + sub + '">' + n.op + '</text>' +
+      '<text x="' + (n.x + 21) + '" y="' + (n.y + 27) + '" font-size="10" fill="#fff" text-anchor="middle" font-weight="700">' + n.step + '</text>';
+    var tx = n.plain ? (n.x + 14) : (n.x + 40);
+    var ty1 = n.plain ? 20 : 22;
+    var ty2 = n.plain ? 36 : 38;
+    return '<g class="fm-node' + (n.q ? ' q' : '') + '" data-id="' + n.id + '" tabindex="0" role="button" aria-label="' + label + '">' +
+      '<rect class="fm-box" x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + H + '" rx="9" fill="' + fill + '" stroke="' + stroke + '"/>' +
+      head +
+      '<text x="' + tx + '" y="' + (n.y + ty1) + '" font-size="12" font-weight="600" fill="' + ink + '">' + n.t + '</text>' +
+      '<text x="' + tx + '" y="' + (n.y + ty2) + '" font-size="10.5" fill="' + sub + '">' + n.op + '</text>' +
       '</g>';
   }
 
@@ -319,7 +341,6 @@ body[data-page="runtime"] .flowmap-canvas svg {
     s += NODES.map(box).join('');
     document.getElementById('flowVp').innerHTML = s;
   }
-  build();
 
   /* 交互：缩放、平移、节点选择、量化过滤 */
   var svg = document.getElementById('flowSvg');
@@ -439,8 +460,9 @@ body[data-page="runtime"] .flowmap-canvas svg {
     var badge = n.q
       ? '<span class="badge mid">量化会碰到</span>'
       : '<span class="badge ghost">保持浮点</span>';
+    var where = n.meta ? n.meta : ('步骤 ' + n.step);
     pop.innerHTML = '<div class="fm-pop-head">' + badge +
-      '<span class="rt-panel-op">步骤 ' + n.step + '</span>' +
+      '<span class="rt-panel-op">' + where + '</span>' +
       '<button type="button" class="fm-pop-x" aria-label="关闭">×</button></div>' +
       '<h4>' + (n.name || n.t) + '</h4>' +
       '<p>' + n.d + '</p>';
@@ -484,7 +506,331 @@ body[data-page="runtime"] .flowmap-canvas svg {
     });
   });
 
-  apply();
+  /* ---------- Qwen3.8：只接这一张。骨架是 spatial-qwen38.js 的块、边和重复框 ---------- */
+  var genericById = byId;
+  var qwenSpatial = null;
+  var currentModel = 'generic';
+  var qwenTicket = 0;
+  var labEl = document.querySelector('#flowmap .flowmap-bar .lab');
+  var capEl = document.querySelector('#flowmap figcaption');
+  var genericLab = labEl.innerHTML;
+  var genericCap = capEl.textContent;
+  var genericAria = svg.getAttribute('aria-label');
+
+  function setView(w, h) {
+    BASE_W = w;
+    BASE_H = h;
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  }
+
+  function repeatNum(label) {
+    var m = /^×(\d+)$/.exec(String(label).replace(/\s/g, ''));
+    if (!m) throw new Error('重复框不是 ×N');
+    return Number(m[1]);
+  }
+
+  function indexSpatial(spatial) {
+    var nodes = {}, frames = {}, edges = {};
+    (spatial.nodes || []).forEach(function (n) { nodes[n.id] = n; });
+    (spatial.frames || []).forEach(function (f) { frames[f.id] = f; });
+    (spatial.edges || []).forEach(function (e) { edges[e.id] = e; });
+    ['text_embedding', 'embedding', 'encoder_gdn0', 'encoder_gdn1', 'encoder_gdn2',
+      'encoder_moe_gdn0', 'encoder_moe_gdn1', 'encoder_moe_gdn2', 'encoder_qsa', 'encoder_moe_qsa',
+      'target_head', 'output', 'vision_encoder', 'vision_embedding', 'ngram', 'candidate_pool', 'mtp'
+    ].forEach(function (id) { if (!nodes[id]) throw new Error('缺块'); });
+    ['vision_input', 'text_in', 'res_in', 'gdn0', 'moe0', 'gdn1', 'moe1', 'gdn2', 'moe2',
+      'qsa', 'to_head', 'head_out', 'ngram_to_gdn', 'indexer_to_qsa', 'gr_loop', 'draft'
+    ].forEach(function (id) { if (!edges[id]) throw new Error('缺边'); });
+    ['hybrid_cell', 'gdn_triple', 'qsa_pair'].forEach(function (id) {
+      if (!frames[id] || !frames[id].label) throw new Error('缺重复框');
+    });
+    if (edges.vision_input.target !== 'embedding' || edges.text_in.target !== 'embedding') throw new Error('入口没有汇入门控残差');
+    if (edges.ngram_to_gdn.target.indexOf('gdn') < 0) throw new Error('n-gram 没有接在 GDN');
+    if (edges.indexer_to_qsa.target !== 'encoder_qsa') throw new Error('索引器没有接在 QSA');
+    if (edges.draft.target !== 'mtp' || edges.gr_loop.target !== 'embedding') throw new Error('旁路接错了');
+    return { nodes: nodes, frames: frames, edges: edges };
+  }
+
+  function buildQwen(spatial) {
+    var sk = indexSpatial(spatial);
+    var n12 = repeatNum(sk.frames.hybrid_cell.label);
+    var n3 = repeatNum(sk.frames.gdn_triple.label);
+    var n1 = repeatNum(sk.frames.qsa_pair.label);
+    var total = n12 * (n3 + n1);
+    var every = n3 + n1;
+    var layerNo = sk.nodes.ngram.module_layers && sk.nodes.ngram.module_layers[0];
+    if (layerNo == null) throw new Error('n-gram 没有层号');
+    var sizeM = /([\d.]+B)/i.exec(sk.nodes.ngram.label || '');
+    if (!sizeM) throw new Error('n-gram 没有容量');
+    var sizeTxt = sizeM[1];
+    var x12Label = sk.frames.hybrid_cell.label;
+    var x3Label = sk.frames.gdn_triple.label;
+    var x1Label = sk.frames.qsa_pair.label;
+
+    byId = {};
+    var ops = [];
+    function add(n) {
+      n.plain = true;
+      byId[n.id] = n;
+      ops.push(n);
+      return n;
+    }
+    function addFrame(n) {
+      byId[n.id] = n;
+      return n;
+    }
+    function bot(n) { return n.y + (n.h || H); }
+    function mx(n) { return n.x + n.w / 2; }
+
+    var moeD = '这一层是 MoE，跟在 GDN 或 QSA 后面，不是稠密 SwiGLU。512 个路由专家取 10 个，另有 1 个共享，专家中间维 640。';
+    var routerD = '一次小 GEMM 打分再取 top-10。选错会被专家放大，通常不量化。';
+    var expertD = '被选中的 10 个专家各自做升维、门控、降维，共享专家始终算。scale 按专家分开。';
+
+    var enc = add({
+      id: 'vision_encoder', x: 28, y: 8, w: 186, alt: 1, q: 1, meta: '视觉旁路',
+      t: '视觉编码器', op: '图像打成 patch',
+      d: '视觉塔先把图像打成 patch。权重可做 W8A8。它不进文本的 GDN。'
+    });
+    var proj = add({
+      id: 'vision_projector', x: 218, y: 8, w: 200, alt: 1, q: 1, meta: '视觉旁路',
+      t: '视觉投影', op: '映到 2,560 维',
+      d: '两层投影，把视觉特征映到 2,560 维文本空间，再汇入门控残差。误差会改对齐，校准偏保守。'
+    });
+    var ngram = add({
+      id: 'ngram', x: 590, y: 8, w: 236, alt: 1, q: 1, meta: 'n-gram',
+      t: 'n-gram', op: sizeTxt + ' · 第 ' + layerNo + ' 层',
+      d: sizeTxt + ' 的 n-gram 表，挂在第 ' + layerNo + ' 层，可放到主机内存。按组合查表，没有 GEMM。虚线只进 GDN 这一组，不进每一层。'
+    });
+    var textN = add({
+      id: 'text_embedding', x: 28, y: 112, w: 186, q: 1, meta: '文本嵌入',
+      t: '文本嵌入', op: '查表 · 248,320',
+      d: '按 token id 查表，隐藏维 2,560，词表 248,320。是查表，不是 GEMM。'
+    });
+    var gr = addFrame({
+      id: 'embedding', x: 218, y: 74, w: 456, h: 104, t: '门控残差', name: '门控残差',
+      fill: '#fdf7f8', stroke: '#e7c9d4', ink: '#9d174d', meta: '这一层 · 门控残差',
+      d: '入口是四支门控残差，不是单流相加。rank 320。一组走完会回到这里，共 ' + n12 + ' 组。'
+    });
+    var streams = add({
+      id: 'gr_streams', x: 230, y: 112, w: 206, meta: '门控残差',
+      t: '四支残差', op: '并行，留浮点',
+      d: '四条残差并行。相加和搬运保持浮点。'
+    });
+    var mix = add({
+      id: 'gr_mix', x: 448, y: 112, w: 212, meta: '门控残差',
+      t: '门控混合', op: 'rank 320',
+      d: '用 rank 320 的门控把四支混在一起。矩阵很小，仍留浮点。'
+    });
+
+    var x12 = addFrame({
+      id: 'hybrid_cell', x: 16, y: 196, w: 1328, h: 430, t: x12Label, name: x12Label,
+      fill: '#f8fafc', stroke: '#d5dee8', ink: '#344054', meta: '重复',
+      d: '外面这一框重复 ' + n12 + ' 次，不是共享权重。里面每次是 ' + x3Label + ' 的 GDN+MoE，再加 ' + x1Label + ' 的 QSA+MoE，合起来 ' + total + ' 层。'
+    });
+    var x3 = addFrame({
+      id: 'gdn_triple', x: 30, y: 224, w: 1300, h: 156, t: x3Label, name: x3Label,
+      fill: '#fff8f5', stroke: '#f0c2a8', ink: '#9a3412', dash: sk.frames.gdn_triple.dashed ? 1 : 0,
+      meta: '重复',
+      d: '一组里 GDN 然后 MoE 重复 ' + n3 + ' 次。图上只画一份，次数标在框上。'
+    });
+    var gdn = addFrame({
+      id: 'gdn', x: 42, y: 250, w: 792, h: 116, t: 'GDN', name: 'GDN', q: 1,
+      fill: '#fff6f1', stroke: '#e8b89a', ink: '#9a3412', meta: '这一层 · GDN',
+      d: '这一层是 Gated DeltaNet，线性注意力。没有 QKᵀ，也没有 RoPE 之后的打分。24 个 Q、2 个 KV。一组里这样的层有 ' + n3 + ' 个。'
+    });
+    var gy = 294;
+    var gProj = add({
+      id: 'gdn_proj', x: 54, y: gy, w: 176, q: 1, meta: 'GDN 模板',
+      t: '投影', op: '24 Q · 2 KV',
+      d: 'Q 投影出 24 头，K/V 只有 2 头。量化落在这些投影权重上，不落在后面的递推里。'
+    });
+    var gGate = add({
+      id: 'gdn_gate', x: 242, y: gy, w: 120, meta: 'GDN 模板',
+      t: '门控', op: '逐元素',
+      d: '输出前的门控，逐元素。没有大矩阵，留浮点。'
+    });
+    var gState = add({
+      id: 'gdn_state', x: 374, y: gy, w: 210, meta: 'GDN 模板',
+      t: '递推状态', op: '固定大小的状态',
+      d: '用固定大小的状态做增量更新，不保存整段 K/V，也不乘出 S×S 的分数。'
+    });
+    var gOut = add({
+      id: 'gdn_out', x: 596, y: gy, w: 224, q: 1, meta: 'GDN 模板',
+      t: '输出投影', op: '一次 GEMM',
+      d: '把状态读回隐藏维的一次 GEMM。低精度到此为止，不再做第二次注意力 GEMM。'
+    });
+    var moeG = addFrame({
+      id: 'moe_gdn', x: 850, y: 250, w: 464, h: 116, t: 'MoE', name: 'MoE', q: 1,
+      fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', meta: '这一层 · MoE', d: moeD
+    });
+    var r1 = add({
+      id: 'moe_gdn_router', x: 862, y: gy, w: 200, meta: 'MoE 模板',
+      t: '路由', op: '打分再取 10', d: routerD
+    });
+    var e1 = add({
+      id: 'moe_gdn_expert', x: 1074, y: gy, w: 226, q: 1, meta: 'MoE 模板',
+      t: '专家 GEMM', op: '10 + 1 共享', d: expertD
+    });
+
+    var x1 = addFrame({
+      id: 'qsa_pair', x: 30, y: 396, w: 1300, h: 210, t: x1Label, name: x1Label,
+      fill: '#f5f9fc', stroke: '#b7d0e6', ink: '#0b4a7a', dash: sk.frames.qsa_pair.dashed ? 1 : 0,
+      meta: '重复',
+      d: '一组里 QSA 然后 MoE 只出现 ' + n1 + ' 次，也就是每 ' + every + ' 层的那一次。'
+    });
+    var qsa = addFrame({
+      id: 'qsa', x: 42, y: 422, w: 792, h: 116, t: 'QSA', name: 'QSA', q: 1,
+      fill: '#f3f8fc', stroke: '#b7d0e6', ink: '#0b4a7a', meta: '这一层 · QSA',
+      d: '这一层是 QSA，每 ' + every + ' 层出现一次。索引器只取预算内的块，不是满上下文的 QKᵀ。'
+    });
+    var qy = 466;
+    var qProj = add({
+      id: 'qsa_proj', x: 54, y: qy, w: 168, q: 1, meta: 'QSA 模板',
+      t: '投影', op: '先投成查询',
+      d: '先把隐藏状态投成查询。权重可量化。后面的打分只覆盖被选中的块。'
+    });
+    var qScore = add({
+      id: 'qsa_score', x: 234, y: qy, w: 196, meta: 'QSA 模板',
+      t: '块内打分', op: '选中的块',
+      d: '只在索引器选中的块里打分。预算是 512 块或 2,048 token，不落整张 N×N。'
+    });
+    var qMix = add({
+      id: 'qsa_mix', x: 442, y: qy, w: 150, meta: 'QSA 模板',
+      t: '加权', op: '对应的 V',
+      d: '用这些块的权重去加对应的 V。上下文变长时，读的是选中块，不是全部历史。'
+    });
+    var qOut = add({
+      id: 'qsa_out', x: 604, y: qy, w: 216, q: 1, meta: 'QSA 模板',
+      t: '输出投影', op: '一次 GEMM',
+      d: '投回隐藏维的 GEMM。量化主要在投影，不在打分。'
+    });
+    var moeQ = addFrame({
+      id: 'moe_qsa', x: 850, y: 422, w: 464, h: 116, t: 'MoE', name: 'MoE', q: 1,
+      fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', meta: '这一层 · MoE', d: moeD
+    });
+    var r2 = add({
+      id: 'moe_qsa_router', x: 862, y: qy, w: 200, meta: 'MoE 模板',
+      t: '路由', op: '打分再取 10', d: routerD
+    });
+    var e2 = add({
+      id: 'moe_qsa_expert', x: 1074, y: qy, w: 226, q: 1, meta: 'MoE 模板',
+      t: '专家 GEMM', op: '10 + 1 共享', d: expertD
+    });
+    var indexer = add({
+      id: 'candidate_pool', x: 234, y: 546, w: 196, q: 1, meta: '索引器',
+      t: '索引器', op: '预算 2,048',
+      d: 'QSA 的旁路。从候选里取出 top-k，候选池 16,384，选中不超过 2,048 token。接到块内打分，不进 GDN。'
+    });
+
+    var lm = add({
+      id: 'target_head', x: 42, y: 648, w: 230, q: 1, meta: 'LM Head',
+      t: 'LM Head', op: '词表 248,320',
+      d: n12 + ' 组之后的一次 GEMM，词表 248,320。只算一次。旁边的 MTP 不占这 ' + total + ' 层。'
+    });
+    var out = add({
+      id: 'output', x: 292, y: 648, w: 176, meta: '输出',
+      t: '输出', op: '拼回文本',
+      d: '草稿核对之后拼进文本。还没结束就回到文本嵌入，' + total + ' 层的权重继续复用。'
+    });
+    var mtp = add({
+      id: 'mtp', x: 520, y: 648, w: 200, q: 1, meta: 'MTP',
+      t: 'MTP', op: '1 层草稿',
+      d: '多出来的 1 层草稿，从输出头分出去。参与接受率，低比特要保守。不算进 ' + x12Label + '。'
+    });
+
+    var s = '';
+    [x12, x3, x1, gr, gdn, moeG, qsa, moeQ].forEach(function (f) { s += frame(f); });
+
+    s += seg('M' + rtSafe(enc) + ',' + midY(enc) + ' L' + proj.x + ',' + midY(proj), 0, 1);
+    s += seg('M' + mx(proj) + ',' + bot(proj) + ' L' + mx(proj) + ',' + (gr.y + 8), 0, 1);
+    s += hlink(textN, streams);
+    s += hlink(streams, mix);
+    var laneIn = x12.y - 8;
+    s += seg('M' + mx(mix) + ',' + bot(mix) + ' L' + mx(mix) + ',' + laneIn + ' L' + mx(gProj) + ',' + laneIn + ' L' + mx(gProj) + ',' + gProj.y);
+    s += hlink(gProj, gGate);
+    s += hlink(gGate, gState);
+    s += hlink(gState, gOut);
+    s += hlink(gOut, r1);
+    s += hlink(r1, e1);
+    var laneMid = (bot(x3) + x1.y) / 2;
+    s += seg('M' + mx(e1) + ',' + bot(e1) + ' L' + mx(e1) + ',' + laneMid + ' L' + mx(qProj) + ',' + laneMid + ' L' + mx(qProj) + ',' + qProj.y);
+    s += hlink(qProj, qScore);
+    s += hlink(qScore, qMix);
+    s += hlink(qMix, qOut);
+    s += hlink(qOut, r2);
+    s += hlink(r2, e2);
+    s += seg('M' + mx(indexer) + ',' + indexer.y + ' L' + mx(indexer) + ',' + bot(qScore), 0, 1);
+    s += seg('M' + mx(ngram) + ',' + bot(ngram) + ' L' + mx(ngram) + ',' + gdn.y, 0, 1);
+    s += tag(mx(ngram) + 8, (bot(ngram) + gdn.y) / 2, '第 ' + layerNo + ' 层', '#6b4c9a');
+
+    var loopY = bot(x12) - 14;
+    var backY = bot(textN) + 8;
+    s += seg('M' + mx(e2) + ',' + bot(e2) + ' L' + mx(e2) + ',' + loopY + ' L8,' + loopY + ' L8,' + backY + ' L' + (gr.x + 8) + ',' + backY, 0, 1);
+    s += tag(24, loopY - 8, n12 + ' 组', '#98a2b3');
+
+    var exitY = x12.y + x12.h + 14;
+    s += seg('M' + mx(e2) + ',' + bot(e2) + ' L' + mx(e2) + ',' + exitY + ' L' + mx(lm) + ',' + exitY + ' L' + mx(lm) + ',' + lm.y);
+    s += tag(mx(e2) - 220, exitY - 6, n12 + ' 组之后', '#98a2b3');
+    s += hlink(lm, out);
+    var under = bot(lm) + 16;
+    s += seg('M' + mx(lm) + ',' + bot(lm) + ' L' + mx(lm) + ',' + under + ' L' + mx(mtp) + ',' + under + ' L' + mx(mtp) + ',' + bot(mtp), 0, 1);
+
+    s += ops.map(box).join('');
+    vp.innerHTML = s;
+    svg.setAttribute('data-model', 'qwen38');
+    capEl.textContent = '图 1 · Qwen3.8 的一条混合层。' + x12Label + ' 里面是 ' + x3Label + ' 的 GDN+MoE 和 ' + x1Label + ' 的 QSA+MoE，' + total + ' 层不逐层展开。';
+  }
+
+  function rtSafe(n) { return n.x + n.w; }
+
+  function showModel(which) {
+    closePop();
+    view = { x: 0, y: 0, k: 1 };
+    currentModel = which;
+    if (which === 'qwen38') {
+      setView(1360, 740);
+      svg.setAttribute('aria-label', 'Qwen3.8 的混合层：门控残差，重复的 GDN 与 QSA，MoE，视觉，n-gram，索引器和 MTP');
+      labEl.innerHTML = '<i class="dot"></i>实线是这一组的数据。虚线是视觉、n-gram、索引器、MTP，以及回到入口。GDN 不是 QKᵀ。';
+      var ticket = ++qwenTicket;
+      if (qwenSpatial) {
+        try { buildQwen(qwenSpatial); } catch (err) { qwenFail('shape'); }
+        apply();
+        return;
+      }
+      vp.innerHTML = '<text x="36" y="84" font-size="14" fill="#667085">正在读取 Qwen3.8 的骨架…</text>';
+      apply();
+      import('./3d/models/spatial-qwen38.js').then(function (mod) {
+        if (ticket !== qwenTicket || currentModel !== 'qwen38') return;
+        qwenSpatial = mod.qwen38Spatial;
+        try { buildQwen(qwenSpatial); } catch (err) { qwenFail('shape'); }
+        apply();
+      }).catch(function () {
+        if (ticket !== qwenTicket || currentModel !== 'qwen38') return;
+        qwenFail('load');
+        apply();
+      });
+      return;
+    }
+    byId = genericById;
+    setView(1280, 630);
+    svg.setAttribute('aria-label', genericAria);
+    svg.setAttribute('data-model', 'generic');
+    labEl.innerHTML = genericLab;
+    capEl.textContent = genericCap;
+    build();
+    apply();
+  }
+
+  function qwenFail(kind) {
+    byId = {};
+    var msg = kind === 'shape' ? 'Qwen3.8 的骨架对不上。' : 'Qwen3.8 的骨架没有载入。';
+    vp.innerHTML = '<text x="36" y="84" font-size="14" fill="#b42318">' + msg + '</text>';
+  }
+
+  document.getElementById('modelPick').addEventListener('change', function (e) {
+    showModel(e.target.value);
+  });
+  showModel('generic');
 })();
 </script>
 </body>
