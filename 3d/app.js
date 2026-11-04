@@ -62,7 +62,7 @@ function updateLayoutUI(){
  b.setAttribute('aria-pressed',on?'true':'false');
  b.querySelector('.icon').innerHTML=on?'<path d="M6 4h12v16H6z"/>':'<path d="M4 4h7v16H4zM13 4h7v16h-7z"/>';
  b.querySelector('span').textContent=on?'单模型':'对照';
- const text=on?'当前只显示一个模型，点击恢复双模型对照':'当前为双模型对照，点击只看一个模型';
+ const text=on?'当前仅显示一个模型，点击后恢复双模型对照':'当前为双模型对照，点击后仅显示一个模型';
  b.title=text;b.setAttribute('aria-label',text);
  b.disabled=story.active;
 }

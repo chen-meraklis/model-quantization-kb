@@ -460,12 +460,12 @@
               <text x="634" y="73.5" font-size="10.5" fill="#fff" text-anchor="middle">3</text>
               <text x="650" y="66" font-size="11.5" font-weight="600" fill="#0b4a7a">冻结并复用</text>
               <text x="650" y="82" font-size="10.5" fill="#5b7185">全序列同一组参数</text>
-              <text x="650" y="96" font-size="10.5" fill="#98a2b3">不再看当前输入</text>
+              <text x="650" y="96" font-size="10.5" fill="#98a2b3">不再依赖当前输入</text>
             </g>
 
             <rect x="836" y="48" width="204" height="56" rx="8" fill="#fdf4e6" stroke="#f2e0c2"/>
             <text x="850" y="72" font-size="11" fill="#b42318">分布漂移 → 误差被放大</text>
-            <text x="850" y="90" font-size="10.5" fill="#7a4a00">一次校准管整条序列</text>
+            <text x="850" y="90" font-size="10.5" fill="#7a4a00">一次校准覆盖整条序列</text>
 
             <rect x="24" y="146" width="124" height="62" rx="8" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="38" y="170" font-size="12.5" font-weight="600" fill="#0e7c86">动态</text>
@@ -501,16 +501,16 @@
               <text x="634" y="175.5" font-size="10.5" fill="#fff" text-anchor="middle">3</text>
               <text x="650" y="168" font-size="11.5" font-weight="600" fill="#0e7c86">即时 scale</text>
               <text x="650" y="184" font-size="10.5" fill="#5b7185">量化完即丢弃</text>
-              <text x="650" y="198" font-size="10.5" fill="#98a2b3">尺度跟着 token 走</text>
+              <text x="650" y="198" font-size="10.5" fill="#98a2b3">尺度随 token 变化</text>
             </g>
 
             <rect x="836" y="150" width="204" height="56" rx="8" fill="#f2f7f4" stroke="#cfe8da"/>
             <text x="850" y="174" font-size="11" fill="#1d7a4c">每步多一次规约</text>
             <text x="850" y="192" font-size="10.5" fill="#175c3a">免校准，尺度随 token 变</text>
 
-            <text x="530" y="228" font-size="10.5" fill="#98a2b3" text-anchor="middle">同一个激活张量：静态用一组 scale 覆盖全部 token，动态每个 token 现算一组。</text>
+            <text x="530" y="228" font-size="10.5" fill="#98a2b3" text-anchor="middle">同一激活张量：静态以一组 scale 覆盖全部 token，动态为每个 token 即时计算一组。</text>
           </svg>
-          <figcaption>图 4 · 同一激活张量，静态一组 scale 管全程，动态逐 token 现算</figcaption>
+          <figcaption>图 4 · 同一激活张量：静态以一组 scale 覆盖全程，动态按 token 即时计算</figcaption>
         </figure>
 
         <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b></div>
@@ -743,7 +743,7 @@
           <div class="card-ico-row"><span class="ic sm amber" data-icon="cpu"></span><span class="kicker">引擎范围</span></div>
           <h3>C8、稀疏、W8A16</h3>
           <p class="small muted mb0">谁支持这些模式，看硬件页。</p>
-          <span class="more">看约束表 →</span>
+          <span class="more">查看约束表 →</span>
         </a>
         <a class="card" href="index.html#memory">
           <div class="card-ico-row"><span class="ic sm teal" data-icon="book"></span><span class="kicker">显存</span></div>
