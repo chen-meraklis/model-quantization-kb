@@ -489,8 +489,28 @@
       w: 0.1173,
       bits: [],
       auxExp: 127,
-      blockScale: 0.15625
+      blockScale: 0.15625,
+      span: { lo: -1, hi: 1 }
     };
+
+    function syncSlider() {
+      if (!slider) return;
+      var span = BC.spanOf(state.fmt, bitOpt(state));
+      state.span = span;
+      if (state.w < span.lo) state.w = span.lo;
+      if (state.w > span.hi) state.w = span.hi;
+      slider.min = '0';
+      slider.max = String(BC.SLIDER_STEPS);
+      slider.step = '1';
+      slider.value = String(sliderFromW(state.w));
+    }
+
+    function sliderFromW(w) {
+      var lo = state.span.lo, hi = state.span.hi;
+      if (w <= lo) return 0;
+      if (w >= hi) return BC.SLIDER_STEPS;
+      return Math.round((w - lo) / (hi - lo) * BC.SLIDER_STEPS);
+    }
 
     function encodeFromW() {
       var book = bitCodebook(state);
@@ -560,6 +580,7 @@
           (function (bit) {
             b.addEventListener('click', function () {
               state.auxExp = state.auxExp ^ (1 << bit);
+              syncSlider();
               encodeFromW();
               renderAux();
               render();
@@ -585,6 +606,7 @@
         input.setAttribute('aria-label', 'NVFP4 块 scale');
         input.addEventListener('input', function () {
           state.blockScale = NV_BLOCK_SCALES[Number(input.value)];
+          syncSlider();
           encodeFromW();
           auxOut.textContent = state.blockScale.toFixed(5);
           render();
@@ -672,12 +694,8 @@
       var range = $('[data-bit-range]', root);
       if (wOut) wOut.textContent = fmt(state.w, 4);
       if (code) {
-        if (cur.nan) code.textContent = 'NaN';
-        else if (state.fmt === 'int8') {
-          code.textContent = 'q = ' + (cur.u < 128 ? cur.u : cur.u - 256) + ' · 0x' + cur.u.toString(16).toUpperCase();
-        } else {
-          code.textContent = '0x' + cur.u.toString(16).toUpperCase() + ' · ' + cur.u;
-        }
+        var label = BC.formatCode(state.fmt, cur.u);
+        code.textContent = cur.nan ? label.text + ' · NaN' : label.text;
       }
       if (deq) deq.textContent = cur.nan ? 'NaN' : fmtLevel(cur.value, 5);
       if (errOut) {
@@ -733,6 +751,7 @@
         btn.setAttribute('aria-pressed', 'true');
         state.fmt = btn.getAttribute('data-bit-fmt');
         state.auxExp = 127;
+        syncSlider();
         encodeFromW();
         renderAux();
         render();
@@ -741,7 +760,7 @@
 
     if (slider) {
       slider.addEventListener('input', function () {
-        state.w = Number(slider.value) / 1000;
+        state.w = BC.sliderWeight(Number(slider.value), state.span.lo, state.span.hi);
         encodeFromW();
         render();
       });
@@ -749,6 +768,7 @@
 
     var cfg0 = bitConfig(state.fmt);
     state.bits = intBits(0, cfg0.bits);
+    syncSlider();
     encodeFromW();
     renderAux();
     render();

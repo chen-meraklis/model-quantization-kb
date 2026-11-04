@@ -9,7 +9,7 @@
     if (require.main === module) {
       try {
         api.check();
-        api.printSets();
+        api.printTables();
       } catch (err) {
         console.error(err && err.stack ? err.stack : err);
         process.exit(1);
@@ -106,6 +106,65 @@
       }
     }
     return best;
+  }
+
+  var SLIDER_STEPS = 10000;
+
+  function fieldsOf(fmt) {
+    if (fmt === 'int8') return ['sign', 'int', 'int', 'int', 'int', 'int', 'int', 'int'];
+    if (fmt === 'fp8' || fmt === 'mxfp8') return ['sign', 'exp', 'exp', 'exp', 'exp', 'man', 'man', 'man'];
+    return ['sign', 'exp', 'exp', 'man'];
+  }
+
+  function bitsOf(u, n) {
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) out.push((u >> i) & 1);
+    return out;
+  }
+
+  /* 当前编码：按符号 / 指数 / 尾数分组的二进制，再写补零的十六进制。最高位是符号。 */
+  function formatCode(fmt, u) {
+    var fields = fieldsOf(fmt);
+    var bits = bitsOf(u, fields.length);
+    var groups = [];
+    var cur = '';
+    var prev = null;
+    for (var i = 0; i < bits.length; i++) {
+      if (prev !== null && fields[i] !== prev) {
+        groups.push(cur);
+        cur = '';
+      }
+      cur += String(bits[i]);
+      prev = fields[i];
+    }
+    groups.push(cur);
+    var hex = u.toString(16).toUpperCase();
+    var hexWidth = Math.ceil(fields.length / 4);
+    while (hex.length < hexWidth) hex = '0' + hex;
+    var text = groups.join(' ') + ' · 0x' + hex;
+    if (fmt === 'int8') text += ' · q=' + (u < 128 ? u : u - 256);
+    return { text: text, bits: bits, groups: groups, hex: '0x' + hex, sign: bits[0] };
+  }
+
+  function spanOf(fmt, opt) {
+    var book = codebook(fmt, opt);
+    var lo = Infinity;
+    var hi = -Infinity;
+    for (var i = 0; i < book.length; i++) {
+      var v = book[i].value;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    if (!(hi > lo)) return { lo: -1, hi: 1, book: book };
+    return { lo: lo, hi: hi, book: book };
+  }
+
+  /* t = 0 与 t = steps 精确落在码本两端，中间线性插值后再吸附。 */
+  function sliderWeight(t, lo, hi, steps) {
+    var n = steps == null ? SLIDER_STEPS : steps;
+    if (t <= 0) return lo;
+    if (t >= n) return hi;
+    return lo + (hi - lo) * (t / n);
   }
 
   function keyOf(v) {
@@ -261,37 +320,92 @@
     var intPos = nearest(codebook('int8'), 0.1173);
     if (!intPos || intPos.u !== 15 || intPos.value !== 15 / 127) fail('int8 positive probe');
 
+    var formats = [
+      ['int8', {}],
+      ['fp8', {}],
+      ['mxfp8', { auxExp: 127 }],
+      ['nvfp4', { blockScale: 0.15625 }],
+      ['mxfp4', { auxExp: 127 }]
+    ];
+    formats.forEach(function (pair) {
+      var fmt = pair[0];
+      var opt = pair[1];
+      var n = 1 << width(fmt);
+      var signMask = fmt === 'int8' || fmt === 'fp8' || fmt === 'mxfp8' ? 0x80 : 0x8;
+      var book = codebook(fmt, opt);
+      var span = spanOf(fmt, opt);
+      for (var u = 0; u < n; u++) {
+        var d = decode(fmt, u, opt);
+        var label = formatCode(fmt, u);
+        if (label.sign !== ((u & signMask) ? 1 : 0)) fail(fmt + ' sign bit display ' + label.text);
+        if (label.bits.join('') !== bitsOf(u, width(fmt)).join('')) fail(fmt + ' bits ' + u);
+        if (!d.nan) {
+          var neg = d.value < 0 || Object.is(d.value, -0);
+          if (label.sign !== (neg ? 1 : 0)) fail(fmt + ' sign/value ' + label.text + ' ' + keyOf(d.value));
+          var hit = nearest(book, d.value);
+          if (!hit || !Object.is(hit.value, d.value)) fail(fmt + ' snap ' + keyOf(d.value));
+          if ((hit.u & signMask) !== (u & signMask)) fail(fmt + ' snap sign ' + u + '→' + hit.u);
+        }
+        if (fmt !== 'int8') {
+          var pairU = u ^ signMask;
+          var lowMask = signMask - 1;
+          if ((pairU & lowMask) !== (u & lowMask)) fail(fmt + ' pair bits ' + u);
+          var a = element(fmt, u);
+          var b = element(fmt, pairU);
+          if (isNaN(a) || isNaN(b)) {
+            if (!(isNaN(a) && isNaN(b))) fail(fmt + ' nan pair ' + u);
+          } else if (!Object.is(a, -b)) {
+            fail(fmt + ' negate ' + u);
+          }
+        }
+      }
+      var atMin = nearest(book, sliderWeight(0, span.lo, span.hi));
+      var atMax = nearest(book, sliderWeight(SLIDER_STEPS, span.lo, span.hi));
+      if (!atMin || !Object.is(atMin.value, span.lo)) fail(fmt + ' slider min ' + (atMin && keyOf(atMin.value)));
+      if (!atMax || !Object.is(atMax.value, span.hi)) fail(fmt + ' slider max ' + (atMax && keyOf(atMax.value)));
+      if (atMin && formatCode(fmt, atMin.u).sign !== 1 && span.lo < 0) fail(fmt + ' min sign');
+      if (atMax && formatCode(fmt, atMax.u).sign !== 0 && span.hi > 0) fail(fmt + ' max sign');
+    });
+    var mxSpan = spanOf('mxfp4', { auxExp: 127 });
+    if (mxSpan.lo !== -6 || mxSpan.hi !== 6) fail('mxfp4 span ' + mxSpan.lo + ' ' + mxSpan.hi);
+    var mxMin = nearest(mxSpan.book, sliderWeight(0, mxSpan.lo, mxSpan.hi));
+    var mxMax = nearest(mxSpan.book, sliderWeight(SLIDER_STEPS, mxSpan.lo, mxSpan.hi));
+    if (!mxMin || mxMin.u !== 0xF || mxMin.value !== -6) fail('mxfp4 slider cannot reach -6');
+    if (!mxMax || mxMax.u !== 0x7 || mxMax.value !== 6) fail('mxfp4 slider cannot reach +6');
+    if (formatCode('mxfp4', 0xF).text !== '1 11 1 · 0xF') fail('mxfp4 -6 label');
+    if (formatCode('mxfp4', 0x7).text !== '0 11 1 · 0x7') fail('mxfp4 +6 label');
+    if (formatCode('mxfp4', 0xD).text !== '1 10 1 · 0xD') fail('mxfp4 -3 label');
+    if (formatCode('mxfp4', 0x8).text !== '1 00 0 · 0x8') fail('mxfp4 -0 label');
+    if (formatCode('fp8', 0xB4).text !== '1 0110 100 · 0xB4') fail('fp8 label');
+    if (formatCode('int8', 0x80).text !== '1 0000000 · 0x80 · q=-128') fail('int8 label');
+
     if (errors.length) {
       throw new Error(errors.length + ' bitcodes checks failed:\n' + errors.join('\n'));
     }
   }
 
-  function uniqueSorted(values) {
-    var seen = {};
-    var out = [];
-    values.forEach(function (v) {
-      var k = keyOf(v);
-      if (seen[k]) return;
-      seen[k] = true;
-      out.push(v);
+  function printTables() {
+    var formats = [
+      ['INT8', 'int8', {}],
+      ['FP8 E4M3', 'fp8', {}],
+      ['MXFP8 × 2^0', 'mxfp8', { auxExp: 127 }],
+      ['NVFP4 × 0.15625', 'nvfp4', { blockScale: 0.15625 }],
+      ['MXFP4 × 2^0', 'mxfp4', { auxExp: 127 }]
+    ];
+    formats.forEach(function (row) {
+      var title = row[0], fmt = row[1], opt = row[2];
+      var n = 1 << width(fmt);
+      var span = spanOf(fmt, opt);
+      console.log('## ' + title + '  span ' + keyOf(span.lo) + ' .. ' + keyOf(span.hi));
+      for (var u = 0; u < n; u++) {
+        var d = decode(fmt, u, opt);
+        var label = formatCode(fmt, u);
+        var shown = d.nan ? 'NaN' : keyOf(d.value);
+        var raw = keyOf(d.raw);
+        var extra = raw === shown ? '' : '  element ' + raw;
+        console.log(label.text + '  ' + shown + extra);
+      }
     });
-    out.sort(function (a, b) {
-      if (Object.is(a, b)) return 0;
-      if (a === 0 && b === 0) return Object.is(a, -0) ? -1 : 1;
-      return a - b;
-    });
-    return out;
-  }
-
-  function printSets() {
-    function line(title, values) {
-      console.log(title + ': ' + uniqueSorted(values).map(keyOf).join(', '));
-    }
-    line('E2M1 / MXFP4 scale 1', finiteValues('mxfp4', { auxExp: 127 }));
-    line('NVFP4 × 0.15625', finiteValues('nvfp4', { blockScale: 0.15625 }));
-    line('FP8 E4M3 finite', finiteValues('fp8'));
-    line('MXFP8 scale 1 finite', finiteValues('mxfp8', { auxExp: 127 }));
-    line('INT8', finiteValues('int8'));
     console.log('bitcodes check ok');
   }
 
@@ -299,13 +413,17 @@
     E2M1_MAG: E2M1_MAG,
     E2M1_CODES: E2M1_CODES,
     NV_BLOCK_SCALES: NV_BLOCK_SCALES,
+    SLIDER_STEPS: SLIDER_STEPS,
     e2m1: e2m1,
     fp8: fp8,
     int8: int8,
     decode: decode,
     codebook: codebook,
     nearest: nearest,
+    formatCode: formatCode,
+    spanOf: spanOf,
+    sliderWeight: sliderWeight,
     check: check,
-    printSets: printSets
+    printTables: printTables
   };
 });
