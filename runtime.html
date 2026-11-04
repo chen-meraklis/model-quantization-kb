@@ -582,9 +582,30 @@ body[data-page="runtime"] .flowmap-canvas svg {
     function bot(n) { return n.y + (n.h || H); }
     function mx(n) { return n.x + n.w / 2; }
 
-    var moeD = '这一层是 MoE，位于 GDN 或 QSA 之后，不是稠密 SwiGLU。512 个路由专家中选取 10 个，另有 1 个共享专家，专家中间维 640。';
-    var routerD = '一次小规模 GEMM 打分后取 top-10。选择错误会被后续专家放大，通常不量化。';
-    var expertD = '被选中的 10 个专家各自完成升维、门控与降维，共享专家始终参与计算。scale 按专家分别统计。';
+    var moeD = '这一层是 MoE，不是稠密 SwiGLU。512 个路由专家中选取 10 个，另有 1 个始终计算的共享专家，中间维 640。两类专家量化策略不同，gate_proj、up_proj、down_proj 在框内各自成块。';
+    var routerD = '一次小规模 GEMM 打分后取 top-10，只决定哪些路由专家参与。mlp.gate 与 shared_expert_gate 保持 BF16，不与专家投影使用同一量化。';
+    var routedCopy = {
+      gate: '路由专家的门控升维，与 up_proj 并行读取隐藏状态。低比特配方通常与 up_proj 同一分组，但不与共享专家的 gate_proj 使用同一策略。',
+      up: '与 gate_proj 并行的升维，乘积进入 down_proj。分组常与 gate_proj 相同；down_proj 因行宽为 640，可以另选码本。',
+      down: '将门控结果投回隐藏维。行宽为专家中间维 640，与 gate_proj、up_proj 不同，部分配方因此对 down_proj 单独选用码本。'
+    };
+    var sharedCopy = {
+      gate: '共享专家始终计算，其 gate_proj 不经过 top-k。以路由专家为量化对象的配方将它保持更高精度，不套用路由专家 gate_proj 的低比特。',
+      up: '共享专家与自身 gate_proj 并行的升维。精度与该共享专家的其余投影相同，不套用路由专家 up_proj 的低比特。',
+      down: '共享专家投回隐藏维的投影。与路由专家的 down_proj 不同，不以路由专家的低比特码本量化。'
+    };
+    function trio(prefix, x, y, quant, copy, who) {
+      function one(suffix, yy, dx, w, name, text) {
+        var n = { id: prefix + suffix, x: x + dx, y: yy, w: w, meta: who, t: name, op: who, d: text };
+        if (quant) n.q = 1;
+        return add(n);
+      }
+      return {
+        gate: one('_gate', y, 0, 186, 'gate_proj', copy.gate),
+        up: one('_up', y + 56, 0, 186, 'up_proj', copy.up),
+        down: one('_down', y + 28, 198, 200, 'down_proj', copy.down)
+      };
+    }
 
     var enc = add({
       id: 'vision_encoder', x: 28, y: 8, w: 186, alt: 1, q: 1, meta: '视觉旁路',
@@ -623,127 +644,123 @@ body[data-page="runtime"] .flowmap-canvas svg {
     });
 
     var x12 = addFrame({
-      id: 'hybrid_cell', x: 16, y: 196, w: 1328, h: 430, t: x12Label, name: x12Label,
+      id: 'hybrid_cell', x: 16, y: 196, w: 1328, h: 670, t: x12Label, name: x12Label,
       fill: '#f8fafc', stroke: '#d5dee8', ink: '#344054', meta: '重复',
       d: '外框重复 ' + n12 + ' 次，不是共享权重。每次包含 ' + x3Label + ' 的 GDN+MoE，以及 ' + x1Label + ' 的 QSA+MoE，合计 ' + total + ' 层。'
     });
     var x3 = addFrame({
-      id: 'gdn_triple', x: 30, y: 224, w: 1300, h: 156, t: x3Label, name: x3Label,
+      id: 'gdn_triple', x: 30, y: 224, w: 1300, h: 298, t: x3Label, name: x3Label,
       fill: '#fff8f5', stroke: '#f0c2a8', ink: '#9a3412', dash: sk.frames.gdn_triple.dashed ? 1 : 0,
       meta: '重复',
       d: '一组内 GDN 与 MoE 重复 ' + n3 + ' 次。图中只绘制一份，次数标在框上。'
     });
     var gdn = addFrame({
-      id: 'gdn', x: 42, y: 250, w: 792, h: 116, t: 'GDN', name: 'GDN', q: 1,
+      id: 'gdn', x: 42, y: 250, w: 648, h: 256, t: 'GDN', name: 'GDN', q: 1,
       fill: '#fff6f1', stroke: '#e8b89a', ink: '#9a3412', meta: '这一层 · GDN',
       d: '这一层是 Gated DeltaNet，属线性注意力。没有 QKᵀ，也没有 RoPE 之后的打分。24 个 Q、2 个 KV。一组内共 ' + n3 + ' 层。'
     });
-    var gy = 294;
+    var gy = 302;
     var gProj = add({
-      id: 'gdn_proj', x: 54, y: gy, w: 176, q: 1, meta: 'GDN 模板',
-      t: '投影', op: '24 Q · 2 KV',
-      d: 'Q 投影为 24 头，K/V 为 2 头。量化作用于这些投影权重，不作用于后续递推。'
+      id: 'gdn_proj', x: 54, y: gy, w: 156, q: 1, meta: 'GDN',
+      t: 'QKV 投影', op: 'in_proj_qkv',
+      d: 'Q、K、V 由 in_proj_qkv 一次给出，24 个 Q、2 个 KV。该投影与 out_proj 使用同一精度，量化不作用于后面的递推状态。'
     });
     var gGate = add({
-      id: 'gdn_gate', x: 242, y: gy, w: 120, meta: 'GDN 模板',
+      id: 'gdn_gate', x: 222, y: gy, w: 100, meta: 'GDN',
       t: '门控', op: '逐元素',
-      d: '输出前的逐元素门控。没有大矩阵，保持浮点。'
+      d: '输出前的逐元素门控。没有大矩阵，保持浮点，不与 in_proj_qkv、out_proj 一并量化。'
     });
     var gState = add({
-      id: 'gdn_state', x: 374, y: gy, w: 210, meta: 'GDN 模板',
+      id: 'gdn_state', x: 334, y: gy, w: 156, meta: 'GDN',
       t: '递推状态', op: '固定大小的状态',
-      d: '以固定大小的状态做增量更新，不保存整段 K/V，也不计算 S×S 分数矩阵。'
+      d: '以固定大小的状态做增量更新，不保存整段 K/V，也不计算 S×S 分数矩阵。状态不是权重，不与两侧投影使用同一量化。'
     });
     var gOut = add({
-      id: 'gdn_out', x: 596, y: gy, w: 224, q: 1, meta: 'GDN 模板',
-      t: '输出投影', op: '一次 GEMM',
-      d: '将状态读回隐藏维的一次 GEMM。低精度仅止于此次 GEMM，不再进行第二次注意力 GEMM。'
+      id: 'gdn_out', x: 502, y: gy, w: 160, q: 1, meta: 'GDN',
+      t: '输出投影', op: 'out_proj',
+      d: 'out_proj 将状态投回隐藏维，与 in_proj_qkv 使用同一精度。此后不再做第二次注意力 GEMM，也不进入专家的低比特投影。'
     });
     var moeG = addFrame({
-      id: 'moe_gdn', x: 850, y: 250, w: 464, h: 116, t: 'MoE', name: 'MoE', q: 1,
+      id: 'moe_gdn', x: 700, y: 250, w: 620, h: 256, t: 'MoE', name: 'MoE', q: 1,
       fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', meta: '这一层 · MoE', d: moeD
     });
     var r1 = add({
-      id: 'moe_gdn_router', x: 862, y: gy, w: 200, meta: 'MoE 模板',
+      id: 'moe_gdn_router', x: 714, y: 302, w: 120, meta: 'MoE',
       t: '路由', op: '打分再取 10', d: routerD
     });
-    var e1 = add({
-      id: 'moe_gdn_expert', x: 1074, y: gy, w: 226, q: 1, meta: 'MoE 模板',
-      t: '专家 GEMM', op: '10 + 1 共享', d: expertD
-    });
+    var gRouted = trio('moe_gdn_r', 846, 274, true, routedCopy, '路由专家');
+    var gShared = trio('moe_gdn_s', 846, 392, false, sharedCopy, '共享专家');
 
     var x1 = addFrame({
-      id: 'qsa_pair', x: 30, y: 396, w: 1300, h: 210, t: x1Label, name: x1Label,
+      id: 'qsa_pair', x: 30, y: 536, w: 1300, h: 296, t: x1Label, name: x1Label,
       fill: '#f5f9fc', stroke: '#b7d0e6', ink: '#0b4a7a', dash: sk.frames.qsa_pair.dashed ? 1 : 0,
       meta: '重复',
       d: '一组内 QSA 与 MoE 出现 ' + n1 + ' 次，即每 ' + every + ' 层出现一次。'
     });
     var qsa = addFrame({
-      id: 'qsa', x: 42, y: 422, w: 792, h: 116, t: 'QSA', name: 'QSA', q: 1,
+      id: 'qsa', x: 42, y: 560, w: 648, h: 256, t: 'QSA', name: 'QSA', q: 1,
       fill: '#f3f8fc', stroke: '#b7d0e6', ink: '#0b4a7a', meta: '这一层 · QSA',
       d: '这一层是 QSA，每 ' + every + ' 层出现一次。索引器只选取预算内的块，不是满上下文的 QKᵀ。'
     });
-    var qy = 466;
+    var qy = 612;
     var qProj = add({
-      id: 'qsa_proj', x: 54, y: qy, w: 168, q: 1, meta: 'QSA 模板',
-      t: '投影', op: '先投成查询',
-      d: '先将隐藏状态投影为查询。权重可量化。后续打分只覆盖被选中的块。'
+      id: 'qsa_proj', x: 54, y: qy, w: 150, q: 1, meta: 'QSA',
+      t: 'QKV 投影', op: 'q · k · v',
+      d: 'q_proj、k_proj 与 v_proj 在已发布配方中使用同一精度。索引器不随它们进入低比特。'
     });
     var qScore = add({
-      id: 'qsa_score', x: 234, y: qy, w: 196, meta: 'QSA 模板',
+      id: 'qsa_score', x: 216, y: qy, w: 150, meta: 'QSA',
       t: '块内打分', op: '选中的块',
-      d: '只在索引器选中的块内打分。预算为 512 块或 2,048 token，不形成整张 N×N 矩阵。'
+      d: '只在索引器选中的块内打分。预算为 512 块或 2,048 token，不形成整张 N×N 矩阵。打分保持浮点，不与 q、k、v 的权重量化使用同一策略。'
     });
     var qMix = add({
-      id: 'qsa_mix', x: 442, y: qy, w: 150, meta: 'QSA 模板',
+      id: 'qsa_mix', x: 378, y: qy, w: 112, meta: 'QSA',
       t: '加权', op: '对应的 V',
-      d: '以这些块的权重对对应 V 加权求和。上下文变长时，读取的是选中块，不是全部历史。'
+      d: '以这些块的权重对对应 V 加权求和。上下文变长时，读取的是选中块，不是全部历史。加权保持浮点。'
     });
     var qOut = add({
-      id: 'qsa_out', x: 604, y: qy, w: 216, q: 1, meta: 'QSA 模板',
-      t: '输出投影', op: '一次 GEMM',
-      d: '投影回隐藏维的 GEMM。量化主要作用于投影，不作用于打分。'
+      id: 'qsa_out', x: 502, y: qy, w: 160, q: 1, meta: 'QSA',
+      t: '输出投影', op: 'o_proj',
+      d: 'o_proj 将注意力输出投回隐藏维。与 q、k、v 在同一配方中同精度，低比特不作用于块内打分。'
     });
     var moeQ = addFrame({
-      id: 'moe_qsa', x: 850, y: 422, w: 464, h: 116, t: 'MoE', name: 'MoE', q: 1,
+      id: 'moe_qsa', x: 700, y: 560, w: 620, h: 256, t: 'MoE', name: 'MoE', q: 1,
       fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', meta: '这一层 · MoE', d: moeD
     });
     var r2 = add({
-      id: 'moe_qsa_router', x: 862, y: qy, w: 200, meta: 'MoE 模板',
+      id: 'moe_qsa_router', x: 714, y: 612, w: 120, meta: 'MoE',
       t: '路由', op: '打分再取 10', d: routerD
     });
-    var e2 = add({
-      id: 'moe_qsa_expert', x: 1074, y: qy, w: 226, q: 1, meta: 'MoE 模板',
-      t: '专家 GEMM', op: '10 + 1 共享', d: expertD
-    });
+    var qRouted = trio('moe_qsa_r', 846, 584, true, routedCopy, '路由专家');
+    var qShared = trio('moe_qsa_s', 846, 702, false, sharedCopy, '共享专家');
     var indexer = add({
-      id: 'candidate_pool', x: 234, y: 546, w: 196, q: 1, meta: '索引器',
+      id: 'candidate_pool', x: 216, y: 674, w: 150, meta: '索引器',
       t: '索引器', op: '预算 2,048',
-      d: 'QSA 的旁路。从候选中取出 top-k，候选池 16,384，选中不超过 2,048 token。接入块内打分，不进入 GDN。'
+      d: '从候选中取出 top-k，候选池 16,384，选中不超过 2,048 token。已发布配方将索引器保持 BF16，不与 QSA 的 q、k、v、o 投影一并做低比特。'
     });
 
     var lm = add({
-      id: 'target_head', x: 28, y: 656, w: 188, q: 1, meta: 'LM Head',
+      id: 'target_head', x: 28, y: 894, w: 188, q: 1, meta: 'LM Head',
       t: 'LM Head', op: '当前 token 的分布',
       d: n12 + ' 组之后的一次 GEMM，词表 248,320，给出当前 token 的分布。同一位置的主头隐藏状态另送入 MTP；MTP 不计入这 ' + total + ' 层。'
     });
     var cur = add({
-      id: 'mtp_cur', x: 316, y: 656, w: 176, meta: '当前 token',
+      id: 'mtp_cur', x: 316, y: 894, w: 176, meta: '当前 token',
       t: '当前 token', op: '由主头分布采样',
       d: '由主头分布采样得到当前 token。该 token 作为已接受 token 进入 MTP，并送入采样与接受。'
     });
     var acc = add({
-      id: 'mtp_accept', x: 860, y: 656, w: 188, meta: '采样与接受',
+      id: 'mtp_accept', x: 860, y: 894, w: 188, meta: '采样与接受',
       t: '采样与接受', op: '保留通过的前缀',
       d: '核对主头给出的当前 token，以及 MTP 预测的其后第 2 至第 4 个 token。接受的前缀送入输出，未接受的后缀在此截断。'
     });
     var out = add({
-      id: 'output', x: 1128, y: 656, w: 200, meta: '输出',
+      id: 'output', x: 1128, y: 894, w: 200, meta: '输出',
       t: '输出', op: '并入已接受 token',
       d: '接受的 token 并入文本。生成未结束时回到文本嵌入，' + total + ' 层的权重继续复用。'
     });
     var mtp = add({
-      id: 'mtp', x: 90, y: 748, w: 430, q: 1, meta: 'MTP',
+      id: 'mtp', x: 90, y: 986, w: 430, q: 1, meta: 'MTP',
       t: 'MTP', op: '1 层 · 第 2 至第 4 个',
       d: '输入为主头隐藏状态与已接受的当前 token，先给出第 2 个 token 的分布；其后两步改以新预测的 token 为条件，给出第 3、第 4 个 token。三步复用 QSA 的 top-k 索引，分布送回采样与接受；该层不计入 ' + x12Label + '。'
     });
@@ -761,25 +778,45 @@ body[data-page="runtime"] .flowmap-canvas svg {
     s += hlink(gGate, gState);
     s += hlink(gState, gOut);
     s += hlink(gOut, r1);
-    s += hlink(r1, e1);
+    s += hlink(r1, gRouted.gate);
+    s += hlink(r1, gRouted.up);
+    s += hlink(gRouted.gate, gRouted.down);
+    s += hlink(gRouted.up, gRouted.down);
+    s += seg('M' + rtSafe(gOut) + ',' + bot(gOut) + ' L' + rtSafe(gOut) + ',' + midY(gShared.up));
+    s += seg('M' + rtSafe(gOut) + ',' + midY(gShared.gate) + ' L' + gShared.gate.x + ',' + midY(gShared.gate));
+    s += seg('M' + rtSafe(gOut) + ',' + midY(gShared.up) + ' L' + gShared.up.x + ',' + midY(gShared.up));
+    s += tag(rtSafe(gOut) + 4, midY(gShared.gate) - 8, '始终计算', '#9a5b00');
+    s += hlink(gShared.gate, gShared.down);
+    s += hlink(gShared.up, gShared.down);
+    s += seg('M' + mx(gRouted.down) + ',' + bot(gRouted.down) + ' L' + mx(gRouted.down) + ',' + gShared.down.y);
     var laneMid = (bot(x3) + x1.y) / 2;
-    s += seg('M' + mx(e1) + ',' + bot(e1) + ' L' + mx(e1) + ',' + laneMid + ' L' + mx(qProj) + ',' + laneMid + ' L' + mx(qProj) + ',' + qProj.y);
+    s += seg('M' + mx(gShared.down) + ',' + bot(gShared.down) + ' L' + mx(gShared.down) + ',' + laneMid + ' L' + mx(qProj) + ',' + laneMid + ' L' + mx(qProj) + ',' + qProj.y);
     s += hlink(qProj, qScore);
     s += hlink(qScore, qMix);
     s += hlink(qMix, qOut);
     s += hlink(qOut, r2);
-    s += hlink(r2, e2);
+    s += hlink(r2, qRouted.gate);
+    s += hlink(r2, qRouted.up);
+    s += hlink(qRouted.gate, qRouted.down);
+    s += hlink(qRouted.up, qRouted.down);
+    s += seg('M' + rtSafe(qOut) + ',' + bot(qOut) + ' L' + rtSafe(qOut) + ',' + midY(qShared.up));
+    s += seg('M' + rtSafe(qOut) + ',' + midY(qShared.gate) + ' L' + qShared.gate.x + ',' + midY(qShared.gate));
+    s += seg('M' + rtSafe(qOut) + ',' + midY(qShared.up) + ' L' + qShared.up.x + ',' + midY(qShared.up));
+    s += tag(rtSafe(qOut) + 4, midY(qShared.gate) - 8, '始终计算', '#9a5b00');
+    s += hlink(qShared.gate, qShared.down);
+    s += hlink(qShared.up, qShared.down);
+    s += seg('M' + mx(qRouted.down) + ',' + bot(qRouted.down) + ' L' + mx(qRouted.down) + ',' + qShared.down.y);
     s += seg('M' + mx(indexer) + ',' + indexer.y + ' L' + mx(indexer) + ',' + bot(qScore), 0, 1);
     s += seg('M' + mx(ngram) + ',' + bot(ngram) + ' L' + mx(ngram) + ',' + gdn.y, 0, 1);
     s += tag(mx(ngram) + 8, (bot(ngram) + gdn.y) / 2, '第 ' + layerNo + ' 层', '#6b4c9a');
 
     var loopY = bot(x12) - 14;
     var backY = bot(textN) + 8;
-    s += seg('M' + mx(e2) + ',' + bot(e2) + ' L' + mx(e2) + ',' + loopY + ' L8,' + loopY + ' L8,' + backY + ' L' + (gr.x + 8) + ',' + backY, 0, 1);
+    s += seg('M' + mx(qShared.down) + ',' + bot(qShared.down) + ' L' + mx(qShared.down) + ',' + loopY + ' L8,' + loopY + ' L8,' + backY + ' L' + (gr.x + 8) + ',' + backY, 0, 1);
     s += tag(24, loopY - 8, n12 + ' 组', '#98a2b3');
 
     var exitY = x12.y + x12.h + 14;
-    s += seg('M' + mx(e2) + ',' + bot(e2) + ' L' + mx(e2) + ',' + exitY + ' L' + mx(lm) + ',' + exitY + ' L' + mx(lm) + ',' + lm.y);
+    s += seg('M' + mx(qShared.down) + ',' + bot(qShared.down) + ' L' + mx(qShared.down) + ',' + exitY + ' L' + mx(lm) + ',' + exitY + ' L' + mx(lm) + ',' + lm.y);
     s += tag(rtSafe(cur) + 70, exitY - 14, n12 + ' 组之后', '#98a2b3');
     s += hlink(lm, cur);
     s += tag(rtSafe(lm) + 6, midY(lm) - 8, '当前 token 分布', '#344054');
@@ -797,7 +834,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
     s += ops.map(box).join('');
     vp.innerHTML = s;
     svg.setAttribute('data-model', 'qwen38');
-    capEl.textContent = '图 1 · Qwen3.8 的一条混合层。' + x12Label + ' 里面是 ' + x3Label + ' 的 GDN+MoE 和 ' + x1Label + ' 的 QSA+MoE，' + total + ' 层不逐层展开。主头给出当前 token 的分布后，MTP 预测其后 3 个 token，再进入采样与接受。';
+    capEl.textContent = '图 1 · Qwen3.8 的一条混合层。' + x12Label + ' 里面是 ' + x3Label + ' 的 GDN+MoE 和 ' + x1Label + ' 的 QSA+MoE，' + total + ' 层不逐层展开。MoE 将路由专家与共享专家分开，gate_proj、up_proj、down_proj 各自成块。';
   }
 
   function rtSafe(n) { return n.x + n.w; }
@@ -807,7 +844,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
     view = { x: 0, y: 0, k: 1 };
     currentModel = which;
     if (which === 'qwen38') {
-      setView(1360, 820);
+      setView(1360, 1052);
       svg.setAttribute('aria-label', 'Qwen3.8 的混合层：门控残差，重复的 GDN 与 QSA，MoE，视觉，n-gram，索引器，以及从主头经 MTP 到采样与接受');
       labEl.innerHTML = '<i class="dot"></i>实线表示本组数据流，包括主头、MTP 与采样接受。虚线表示视觉、n-gram、索引器以及回到入口。GDN 不使用 QKᵀ。';
       var ticket = ++qwenTicket;
