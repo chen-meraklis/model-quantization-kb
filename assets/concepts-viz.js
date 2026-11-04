@@ -35,14 +35,6 @@
     return (neg ? MINUS : '') + t;
   }
   function pct(v, d) { return (v * 100).toFixed(d == null ? 1 : d) + '%'; }
-  function makeRand(seed) {
-    var s = seed;
-    return function () {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
-  }
-  function gauss(rand) { return (rand() + rand() + rand() + rand() - 2) / 2; }
   function svgEl(tag, attrs, text) {
     var n = document.createElementNS(NS, tag);
     if (attrs) {
@@ -906,200 +898,397 @@
   }
 
   /* ======================================================================
-     06 离群值裁剪
+     06 离群值：16 个 INT4 格子
+     同一组 64 个权重：60 个在 ±1 内，4 个在 ±8～10。
      ====================================================================== */
-  function clip(root) {
-    var host = $('[data-clip-canvas]', root);
-    var slider = $('[data-clip-slider]', root);
-    var tOut = $('[data-clip-t]', root);
-    if (!host) return;
+  var QMAX = 7;
 
-    var state = { bits: 8, T: 5 };
-    var rand = makeRand(20261103);
-    var vals = [];
-    for (var i = 0; i < 320; i++) vals.push(Math.abs(gauss(rand) * 0.78));
-    vals = vals.map(function (v) { return Math.min(v, 3.6); });
-    vals.push(4.6, 5.3, 6.4, 9.2, 10.4);
-
-    function metrics(T) {
-      var qmax = Math.pow(2, state.bits - 1) - 1;
-      var scale = T / qmax;
-      var errs = vals.map(function (v) {
-        var clipped = Math.min(v, T);
-        var code = Math.round(clipped / scale);
-        var deq = code * scale;
-        return { v: v, deq: deq, err: deq - v, clipped: v > T };
-      });
-      var body = errs.filter(function (e) { return !e.clipped; });
-      var tail = errs.filter(function (e) { return e.clipped; });
-      function rmse(arr) {
-        if (!arr.length) return 0;
-        return Math.sqrt(d3.sum(arr, function (e) { return e.err * e.err; }) / arr.length);
-      }
-      return {
-        errs: errs, scale: scale, body: rmse(body), tailRMSE: rmse(tail),
-        tailMax: d3.max(tail, function (e) { return Math.abs(e.err); }) || 0,
-        count: tail.length
-      };
-    }
-
-    function draw() {
-      var m = metrics(state.T);
-      var W = 700, H = 322;
-      var BODY_X0 = 46, BODY_X1 = 432, TAIL_X0 = 474, TAIL_X1 = 676;
-      var TOP = 30, BOT = 148, CURVE_TOP = 192, CURVE_BOT = 276;
-
-      host.innerHTML = '';
-      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '离群值裁剪阈值与主体 / 尾部误差的权衡' });
-      host.appendChild(svg);
-
-      var bodyBin = 34;
-      var bodyW = (BODY_X1 - BODY_X0) / bodyBin;
-      var bodyCounts = new Array(bodyBin).fill(0);
-      vals.forEach(function (v) {
-        if (v <= 4.2) {
-          var bi = Math.min(bodyBin - 1, Math.floor(v / 4.2 * bodyBin));
-          bodyCounts[bi]++;
-        }
-      });
-      var yBody = d3.scaleLinear().domain([0, d3.max(bodyCounts) || 1]).range([BOT, TOP]);
-      var bodyX = d3.scaleLinear().domain([0, 4.2]).range([BODY_X0, BODY_X1]);
-      var tailX = d3.scaleLinear().domain([4.2, 11]).range([TAIL_X0, TAIL_X1]);
-
-      /* 被裁剪区域底色 */
-      if (state.T <= 4.2) {
-        svg.appendChild(svgEl('rect', {
-          x: bodyX(state.T), y: TOP - 4, width: BODY_X1 - bodyX(state.T), height: BOT - TOP + 4,
-          fill: '#fef3f2', opacity: .7
-        }));
-        svg.appendChild(svgEl('rect', {
-          x: TAIL_X0, y: TOP - 4, width: TAIL_X1 - TAIL_X0, height: BOT - TOP + 4,
-          fill: '#fef3f2', opacity: .7
-        }));
-      } else {
-        svg.appendChild(svgEl('rect', {
-          x: tailX(state.T), y: TOP - 4, width: TAIL_X1 - tailX(state.T), height: BOT - TOP + 4,
-          fill: '#fef3f2', opacity: .7
-        }));
-      }
-
-      bodyCounts.forEach(function (n, i) {
-        var x0 = BODY_X0 + i * bodyW;
-        var center = (i + 0.5) / bodyBin * 4.2;
-        svg.appendChild(svgEl('rect', {
-          x: x0 + 1, y: yBody(n), width: Math.max(1, bodyW - 2), height: BOT - yBody(n),
-          rx: 2, fill: center > state.T ? '#e97d74' : '#a9cbe3'
-        }));
-      });
-
-      /* 尾部元素用点阵单独纵轴，避免被主体数量淹没 */
-      var tailVals = vals.filter(function (v) { return v > 4.2; }).sort(function (a, b) { return b - a; });
-      svg.appendChild(svgEl('line', { x1: TAIL_X0, x2: TAIL_X1, y1: BOT, y2: BOT, stroke: '#d0d5dd' }));
-      tailVals.forEach(function (v, i) {
-        var level = i % 5;
-        var x = tailX(v);
-        var y = BOT - 10 - level * 13;
-        svg.appendChild(svgEl('line', {
-          x1: x, x2: x, y1: BOT, y2: y, stroke: '#e97d74', 'stroke-width': 1, opacity: .45
-        }));
-        svg.appendChild(svgEl('circle', {
-          cx: x, cy: y, r: 4, fill: v > state.T ? '#b42318' : '#e97d74',
-          stroke: '#fff', 'stroke-width': 1.2
-        }));
-      });
-      svg.appendChild(svgEl('text', {
-        x: TAIL_X1, y: TOP + 8, 'text-anchor': 'end', 'font-size': 9, fill: '#98a2b3'
-      }, '尾部单独纵轴 · 每个点 = 1 个元素'));
-
-      svg.appendChild(svgEl('line', { x1: BODY_X0, x2: BODY_X1, y1: BOT, y2: BOT, stroke: '#d0d5dd' }));
-      [0, 1, 2, 3, 4].forEach(function (v) {
-        svg.appendChild(svgEl('text', { x: bodyX(v), y: BOT + 16, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#98a2b3' }, String(v)));
-      });
-      [4, 6, 8, 10].forEach(function (v) {
-        svg.appendChild(svgEl('text', { x: tailX(v), y: BOT + 16, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#98a2b3' }, String(v)));
-      });
-      svg.appendChild(svgEl('text', { x: (BODY_X0 + BODY_X1) / 2, y: BOT + 32, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#98a2b3' }, '主体分布'));
-      svg.appendChild(svgEl('text', { x: (TAIL_X0 + TAIL_X1) / 2, y: BOT + 32, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#98a2b3' }, '尾部离群值'));
-
-      svg.appendChild(svgEl('path', {
-        d: 'M' + (BODY_X1 + 4) + ',84 l12,-12 M' + (BODY_X1 + 4) + ',84 l12,12 M' + (TAIL_X0 - 4) + ',84 l-12,-12 M' + (TAIL_X0 - 4) + ',84 l-12,12',
-        stroke: '#98a2b3', fill: 'none', 'stroke-width': 1.2
-      }));
-
-      var tx = state.T <= 4.2 ? bodyX(state.T) : tailX(state.T);
-      svg.appendChild(svgEl('line', {
-        x1: tx, x2: tx, y1: TOP - 4, y2: BOT, stroke: '#0b4a7a',
-        'stroke-width': 1.4, 'stroke-dasharray': '4 3'
-      }));
-      svg.appendChild(svgEl('text', {
-        x: tx, y: TOP - 12, 'text-anchor': 'middle', 'font-size': 10, fill: '#0b4a7a'
-      }, 'T = ' + state.T.toFixed(1)));
-
-      /* 两条权衡曲线：各自归一化，只看趋势 */
-      var samples = d3.range(1.5, 11.001, 0.1).map(function (T) {
-        var mm = metrics(T);
-        return { T: T, body: mm.body, tail: mm.tailMax };
-      });
-      var bodyMax = d3.max(samples, function (d) { return d.body; }) || 1;
-      var tailMax = d3.max(samples, function (d) { return d.tail; }) || 1;
-      var cx = d3.scaleLinear().domain([1.5, 11]).range([BODY_X0, TAIL_X1]);
-      var cy = d3.scaleLinear().domain([0, 1]).range([CURVE_BOT, CURVE_TOP]);
-      var bodyLine = d3.line().x(function (d) { return cx(d.T); }).y(function (d) { return cy(d.body / bodyMax); });
-      var tailLine = d3.line().x(function (d) { return cx(d.T); }).y(function (d) { return cy(d.tail / tailMax); });
-
-      svg.appendChild(svgEl('line', { x1: BODY_X0, x2: TAIL_X1, y1: CURVE_BOT, y2: CURVE_BOT, stroke: '#eef1f6' }));
-      svg.appendChild(svgEl('path', { d: bodyLine(samples), fill: 'none', stroke: '#0b4a7a', 'stroke-width': 1.6 }));
-      svg.appendChild(svgEl('path', { d: tailLine(samples), fill: 'none', stroke: '#b42318', 'stroke-width': 1.6 }));
-
-      var crossing = samples.reduce(function (a, b) {
-        return Math.abs(b.body / bodyMax - b.tail / tailMax) < Math.abs(a.body / bodyMax - a.tail / tailMax) ? b : a;
-      });
-      var crossY = (crossing.body / bodyMax + crossing.tail / tailMax) / 2;
-      svg.appendChild(svgEl('circle', { cx: cx(crossing.T), cy: cy(crossY), r: 3.2, fill: '#1d7a4c' }));
-      svg.appendChild(svgEl('text', {
-        x: cx(crossing.T) + 6, y: cy(crossY) - 6, 'font-size': 9.5, fill: '#1d7a4c'
-      }, '平衡点 ≈ ' + crossing.T.toFixed(1)));
-
-      var current = samples.reduce(function (a, b) {
-        return Math.abs(b.T - state.T) < Math.abs(a.T - state.T) ? b : a;
-      });
-      svg.appendChild(svgEl('line', {
-        x1: cx(state.T), x2: cx(state.T), y1: CURVE_TOP - 6, y2: CURVE_BOT,
-        stroke: '#0b4a7a', 'stroke-width': 1, 'stroke-dasharray': '3 3', opacity: .55
-      }));
-      svg.appendChild(svgEl('circle', {
-        cx: cx(state.T), cy: cy(current.body / bodyMax), r: 3.2, fill: '#0b4a7a'
-      }));
-      svg.appendChild(svgEl('circle', {
-        cx: cx(state.T), cy: cy(current.tail / tailMax), r: 3.2, fill: '#b42318'
-      }));
-
-      svg.appendChild(svgEl('text', { x: BODY_X0, y: CURVE_TOP - 8, 'font-size': 9.5, fill: '#0b4a7a' }, '主体 RMSE'));
-      svg.appendChild(svgEl('text', { x: BODY_X0 + 74, y: CURVE_TOP - 8, 'font-size': 9.5, fill: '#b42318' }, '尾部最大误差'));
-      svg.appendChild(svgEl('text', { x: TAIL_X1, y: CURVE_TOP - 8, 'text-anchor': 'end', 'font-size': 9, fill: '#98a2b3' }, '各自归一化 · 只看趋势'));
-      svg.appendChild(svgEl('text', { x: TAIL_X1, y: CURVE_BOT + 14, 'text-anchor': 'end', 'font-size': 9.5, fill: '#98a2b3' }, '阈值 T'));
-
-      var live = $('[data-clip-live]', root);
-      if (live) {
-        live.querySelector('[data-l="body"]').textContent = m.body.toFixed(4);
-        live.querySelector('[data-l="tail"]').textContent = m.tailMax.toFixed(4);
-        live.querySelector('[data-l="scale"]').textContent = m.scale.toFixed(5);
-        live.querySelector('[data-l="count"]').textContent = m.count + ' / ' + vals.length;
-      }
-      if (tOut) tOut.textContent = state.T.toFixed(1);
-    }
-
-    if (slider) {
-      slider.addEventListener('input', function () {
-        state.T = Number(slider.value);
-        draw();
-      });
-    }
-    bindGroup(root, 'data-clip-bits', function (b) {
-      state.bits = Number(b);
-      draw();
+  function weightFixture() {
+    var act = [0.55, 9.4, 0.40, 8.6, 0.70, 10, 8.2, 0.50];
+    var small = [];
+    var i;
+    for (i = 0; i < 50; i++) small.push(-0.55 + 1.10 * (i / 49));
+    [0.82, -0.82, 0.9, -0.9, 0.96, -0.96, 1, -1, 0.88, -0.88].forEach(function (v) {
+      small.push(v);
     });
-    draw();
+    var at = { 2: 8.4, 18: -8.8, 35: 9.2, 60: -10 };
+    var w = new Array(64);
+    var si = 0;
+    for (i = 0; i < 64; i++) {
+      if (at[i] != null) w[i] = at[i];
+      else w[i] = small[si++];
+    }
+    return { w: w, act: act };
+  }
+
+  function maxAbs(arr) {
+    var m = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var a = Math.abs(arr[i]);
+      if (a > m) m = a;
+    }
+    return m;
+  }
+
+  function quantize(values, hot, amaxOverride, clipAbs) {
+    var used = new Array(values.length);
+    var clipped = 0;
+    for (var i = 0; i < values.length; i++) {
+      var v = values[i];
+      if (clipAbs != null && Math.abs(v) > clipAbs) {
+        used[i] = v < 0 ? -clipAbs : clipAbs;
+        clipped++;
+      } else {
+        used[i] = v;
+      }
+    }
+    var amax = amaxOverride != null ? amaxOverride : maxAbs(used);
+    var scale = amax > 0 ? amax / QMAX : 0;
+    var body = new Array(16).fill(0);
+    var hotBins = new Array(16).fill(0);
+    var bodySq = 0;
+    var bodyN = 0;
+    var tailMax = 0;
+    var allSq = 0;
+    for (i = 0; i < values.length; i++) {
+      var q = scale > 0 ? Math.round(used[i] / scale) : 0;
+      if (q > QMAX) q = QMAX;
+      if (q < -QMAX) q = -QMAX;
+      var slot = q + 8;
+      if (hot && hot[i]) hotBins[slot]++;
+      else body[slot]++;
+      var err = q * scale - values[i];
+      allSq += err * err;
+      if (clipAbs != null && Math.abs(values[i]) > clipAbs) {
+        var ae = Math.abs(err);
+        if (ae > tailMax) tailMax = ae;
+      } else {
+        bodySq += err * err;
+        bodyN++;
+      }
+    }
+    return {
+      scale: scale,
+      amax: amax,
+      body: body,
+      hot: hotBins,
+      clipped: clipped,
+      bodyRmse: bodyN ? Math.sqrt(bodySq / bodyN) : 0,
+      tailMax: tailMax,
+      rmse: Math.sqrt(allSq / values.length)
+    };
+  }
+
+  function emptyBins(result) {
+    var n = 0;
+    for (var i = 0; i < 16; i++) {
+      if (result.body[i] + result.hot[i] === 0) n++;
+    }
+    return n;
+  }
+
+  function binCount(result, q) {
+    return result.body[q + 8] + result.hot[q + 8];
+  }
+
+  function fwht(v) {
+    var a = v.slice();
+    var n = a.length;
+    var len, i, j, x, y;
+    for (len = 1; len < n; len <<= 1) {
+      for (i = 0; i < n; i += len * 2) {
+        for (j = 0; j < len; j++) {
+          x = a[i + j];
+          y = a[i + j + len];
+          a[i + j] = x + y;
+          a[i + j + len] = x - y;
+        }
+      }
+    }
+    var s = Math.sqrt(n);
+    for (i = 0; i < n; i++) a[i] /= s;
+    return a;
+  }
+
+  /* t = 0 是原向量，t = 1 是归一化 Hadamard。中间走二者张成的平面，长度不变。 */
+  function rotateValues(v, t) {
+    if (t <= 0) return v.slice();
+    var y = fwht(v);
+    if (t >= 1) return y;
+    var n2 = 0;
+    var dot = 0;
+    var i;
+    for (i = 0; i < v.length; i++) {
+      n2 += v[i] * v[i];
+      dot += v[i] * y[i];
+    }
+    var n = Math.sqrt(n2);
+    var proj = dot / n;
+    var u1 = new Array(v.length);
+    var perp = new Array(v.length);
+    var p2 = 0;
+    for (i = 0; i < v.length; i++) {
+      u1[i] = v[i] / n;
+      perp[i] = y[i] - proj * u1[i];
+      p2 += perp[i] * perp[i];
+    }
+    var p = Math.sqrt(p2) || 1;
+    var phi = Math.atan2(p, proj);
+    var c = Math.cos(t * phi);
+    var s = Math.sin(t * phi);
+    var out = new Array(v.length);
+    for (i = 0; i < v.length; i++) out[i] = n * (c * u1[i] + s * (perp[i] / p));
+    return out;
+  }
+
+  function channelMax(w) {
+    var maxW = [];
+    for (var c = 0; c < 8; c++) {
+      var m = 0;
+      for (var i = 0; i < 8; i++) m = Math.max(m, Math.abs(w[c * 8 + i]));
+      maxW.push(m);
+    }
+    return maxW;
+  }
+
+  function smoothShift(w, act, alpha) {
+    var maxW = channelMax(w);
+    var s = [];
+    var c, i;
+    for (c = 0; c < 8; c++) {
+      s.push(Math.pow(act[c], alpha) / Math.pow(maxW[c], 1 - alpha));
+    }
+    var xPeak = [];
+    var wPeak = [];
+    for (c = 0; c < 8; c++) {
+      xPeak.push(act[c] / s[c]);
+      wPeak.push(maxW[c] * s[c]);
+    }
+    var shifted = new Array(w.length);
+    for (i = 0; i < w.length; i++) shifted[i] = w[i] * s[Math.floor(i / 8)];
+    return { xPeak: xPeak, wPeak: wPeak, w: shifted };
+  }
+
+  function hotFlags(values, line) {
+    return values.map(function (v) { return Math.abs(v) > line; });
+  }
+
+  function outlier(root) {
+    var stage = $('[data-out-stage]', root);
+    var line = $('[data-out-line]', root);
+    if (!stage) return;
+
+    var fix = weightFixture();
+    var baseHot = hotFlags(fix.w, 1);
+    var direct = quantize(fix.w, baseHot, null, null);
+    var bodyScale = quantize(fix.w, baseHot, 1, null);
+    var balance = smoothShift(fix.w, fix.act, 0.5);
+    var hotLine = Math.max(maxAbs(balance.xPeak), maxAbs(balance.wPeak));
+    var state = { tab: 'direct', T: 4, alpha: 0, turn: 0 };
+
+    function binsHtml(result, maxN, side) {
+      var html = '';
+      for (var q = -8; q <= 7; q++) {
+        var bi = result.body[q + 8];
+        var hi = result.hot[q + 8];
+        var n = bi + hi;
+        html += '<div class="out-bin" data-q="' + q + '" data-n="' + n + '" data-side="' + side + '">' +
+          '<em>' + (n ? String(n) : '') + '</em>' +
+          '<div class="out-bar">' +
+          '<i class="is-hot" style="height:' + (hi / maxN * 100).toFixed(2) + '%"></i>' +
+          '<i class="is-body" style="height:' + (bi / maxN * 100).toFixed(2) + '%"></i>' +
+          '</div><span>' + fmt(q, 0) + '</span></div>';
+      }
+      return '<div class="out-bins" data-out-bins="' + side + '">' + html + '</div>';
+    }
+
+    function col(title, sub, result, maxN, side) {
+      return '<div class="out-col"><h3>' + title + ' <span>' + sub + '</span></h3>' +
+        binsHtml(result, maxN, side) + '</div>';
+    }
+
+    function slider(id, label, min, max, step, value, k) {
+      return '<div class="out-control"><label for="' + id + '">' + label + '</label>' +
+        '<input id="' + id + '" type="range" min="' + min + '" max="' + max + '" step="' + step +
+        '" value="' + value + '" data-out-slider="' + k + '">' +
+        '<output data-out-readout="' + k + '"></output></div>';
+    }
+
+    function stats(items) {
+      return '<div class="qv-live">' + items.map(function (it) {
+        return '<div><span>' + it[0] + '</span><b data-k="' + it[2] + '">' + it[1] + '</b></div>';
+      }).join('') + '</div>';
+    }
+
+    function chans(peaks, side, axis) {
+      return '<div class="out-chans" data-out-chans="' + side + '">' + peaks.map(function (v, i) {
+        var hot = v > hotLine + 1e-6;
+        return '<div class="out-chan"><span>' + (i + 1) + '</span>' +
+          '<div class="out-track"><i class="' + (hot ? 'is-hot' : '') + '" style="width:' +
+          Math.min(100, v / axis * 100).toFixed(2) + '%"></i></div>' +
+          '<b data-ch="' + i + '">' + fmt(v, 2) + '</b></div>';
+      }).join('') + '</div>';
+    }
+
+    var clipSamples = [];
+    (function () {
+      for (var t = 1; t <= 10.0001; t += 0.1) {
+        var tv = Math.round(t * 10) / 10;
+        var m = quantize(fix.w, baseHot, null, tv);
+        clipSamples.push({ T: tv, body: m.bodyRmse, tail: m.tailMax });
+      }
+    })();
+    var clipBodyMax = 0;
+    var clipTailMax = 0;
+    clipSamples.forEach(function (d) {
+      if (d.body > clipBodyMax) clipBodyMax = d.body;
+      if (d.tail > clipTailMax) clipTailMax = d.tail;
+    });
+
+    function curve(T) {
+      function row(key, maxV, label, color, y0) {
+        var nearest = clipSamples[0];
+        clipSamples.forEach(function (d) {
+          if (Math.abs(d.T - T) < Math.abs(nearest.T - T)) nearest = d;
+        });
+        var xT = 36 + (T - 1) / 9 * 560;
+        var y = y0 + 8 + (1 - (maxV > 0 ? nearest[key] / maxV : 0)) * 36;
+        var d = clipSamples.map(function (s, i) {
+          var x = 36 + (s.T - 1) / 9 * 560;
+          var yy = y0 + 8 + (1 - (maxV > 0 ? s[key] / maxV : 0)) * 36;
+          return (i ? 'L' : 'M') + x.toFixed(1) + ',' + yy.toFixed(1);
+        }).join('');
+        return '<text x="8" y="' + (y0 + 22) + '" font-size="13" fill="#344054">' + label + '</text>' +
+          '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.8"/>' +
+          '<line x1="' + xT.toFixed(1) + '" x2="' + xT.toFixed(1) + '" y1="' + y0 + '" y2="' + (y0 + 48) +
+          '" stroke="#0b4a7a" stroke-dasharray="3 3" opacity="0.55"/>' +
+          '<circle cx="' + xT.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.2" fill="' + color + '"/>';
+      }
+      return '<div class="out-curve"><svg viewBox="0 0 620 108" role="img" aria-label="主体误差与尾部误差随阈值变化">' +
+        row('body', clipBodyMax, '主体', '#0b4a7a', 0) +
+        row('tail', clipTailMax, '尾部', '#b42318', 54) +
+        '</svg></div>';
+    }
+
+    function peakCount(result) {
+      var m = 1;
+      for (var i = 0; i < 16; i++) m = Math.max(m, result.body[i] + result.hot[i]);
+      return m;
+    }
+
+    function view() {
+      var html = '';
+      var note = '';
+      if (state.tab === 'direct') {
+        html = '<div class="out-cols">' +
+          col('处理前', 'scale 按 ±1', bodyScale, peakCount(bodyScale), 'before') +
+          col('处理后', '直接量化', direct, peakCount(direct), 'after') +
+          '</div>' +
+          stats([
+            ['直接 scale', fmt(direct.scale, 2), 'scale'],
+            ['0 这一格', String(binCount(direct, 0)), 'zero'],
+            ['空格子', String(emptyBins(direct)), 'empty'],
+            ['主体误差', fmt(direct.rmse, 2), 'rmse']
+          ]);
+        note = '直接量化的 scale 是 ' + fmt(direct.scale, 2) + '。' +
+          binCount(direct, 0) + ' 个权重落在 0 这一格，' + emptyBins(direct) + ' 个格子是空的。';
+      } else if (state.tab === 'clip') {
+        var clipped = quantize(fix.w, baseHot, null, state.T);
+        html = slider('outT', '阈值 T', 1, 10, 0.1, state.T, 'T') +
+          '<div class="out-cols">' +
+          col('处理前', '直接量化', direct, peakCount(direct), 'before') +
+          col('处理后', '裁到 ±' + fmt(state.T, 1), clipped, peakCount(clipped), 'after') +
+          '</div>' +
+          curve(state.T) +
+          stats([
+            ['裁掉', String(clipped.clipped), 'clipped'],
+            ['格距', fmt(clipped.scale, 2), 'scale'],
+            ['主体误差', fmt(clipped.bodyRmse, 2), 'body'],
+            ['尾部误差', fmt(clipped.tailMax, 2), 'tail']
+          ]);
+        note = '裁掉 ' + clipped.clipped + ' 个，格距 ' + fmt(clipped.scale, 2) +
+          '。主体误差 ' + fmt(clipped.bodyRmse, 2) + '，尾部误差 ' + fmt(clipped.tailMax, 2) + '。';
+      } else if (state.tab === 'smooth') {
+        var ends = smoothShift(fix.w, fix.act, 0);
+        var ends1 = smoothShift(fix.w, fix.act, 1);
+        var now = smoothShift(fix.w, fix.act, state.alpha);
+        var axis = Math.max(maxAbs(ends.xPeak), maxAbs(ends.wPeak), maxAbs(ends1.xPeak), maxAbs(ends1.wPeak), 1);
+        var hotW = hotFlags(now.w, hotLine);
+        var bins = quantize(now.w, hotW, null, null);
+        html = slider('outA', 'α', 0, 1, 0.01, state.alpha, 'alpha') +
+          '<div class="out-cols">' +
+          '<div class="out-col"><h3>激活通道 <span>幅值</span></h3>' + chans(now.xPeak, 'act', axis) + '</div>' +
+          '<div class="out-col"><h3>权重通道 <span>幅值</span></h3>' + chans(now.wPeak, 'weight', axis) + '</div>' +
+          '</div>' +
+          '<div class="out-col" style="margin-top:14px"><h3>权重落入的格子</h3>' +
+          binsHtml(bins, peakCount(bins), 'after') + '</div>' +
+          stats([
+            ['激活峰值', fmt(maxAbs(now.xPeak), 2), 'xpeak'],
+            ['权重峰值', fmt(maxAbs(now.wPeak), 2), 'wpeak'],
+            ['权重 scale', fmt(bins.scale, 2), 'scale'],
+            ['0 这一格', String(binCount(bins, 0)), 'zero']
+          ]);
+        var same = Math.abs(maxAbs(now.xPeak) - maxAbs(now.wPeak)) <= 1e-6 * Math.max(1, maxAbs(now.xPeak));
+        note = '激活峰值 ' + fmt(maxAbs(now.xPeak), 2) + '，权重峰值 ' + fmt(maxAbs(now.wPeak), 2) +
+          (same ? '。两侧一样高。' : '。');
+      } else {
+        var turned = rotateValues(fix.w, state.turn);
+        var before = quantize(fix.w, hotFlags(fix.w, hotLine), null, null);
+        var after = quantize(turned, hotFlags(turned, hotLine), null, null);
+        html = slider('outR', '旋转', 0, 1, 0.01, state.turn, 'turn') +
+          '<div class="out-cols">' +
+          col('处理前', '未旋转', before, peakCount(before), 'before') +
+          col('处理后', '当前角度', after, peakCount(after), 'after') +
+          '</div>' +
+          stats([
+            ['最大绝对值', fmt(maxAbs(turned), 2), 'amax'],
+            ['scale', fmt(after.scale, 2), 'scale'],
+            ['误差', fmt(after.rmse, 2), 'rmse'],
+            ['用到的格子', String(16 - emptyBins(after)), 'used']
+          ]);
+        note = '最大绝对值 ' + fmt(maxAbs(turned), 2) + '，scale ' + fmt(after.scale, 2) +
+          '，误差 ' + fmt(after.rmse, 2) + '。';
+      }
+      return { html: html, note: note };
+    }
+
+    function splitControl(html) {
+      if (state.tab === 'direct') return { control: '', rest: html };
+      var cut = html.indexOf('</div>') + 6;
+      return { control: html.slice(0, cut), rest: html.slice(cut) };
+    }
+
+    function render() {
+      var built = view();
+      var parts = splitControl(built.html);
+      stage.innerHTML = parts.control + '<div data-out-body></div>';
+      var body = $('[data-out-body]', stage);
+      var range = $('[data-out-slider]', stage);
+      var readout = $('[data-out-readout]', stage);
+      function paint(nextHtml, nextNote, readoutValue) {
+        body.innerHTML = nextHtml;
+        if (line) line.textContent = nextNote;
+        if (readout && readoutValue != null) readout.textContent = readoutValue;
+      }
+      paint(parts.rest, built.note, range ? (state.tab === 'clip' ? fmt(Number(range.value), 1) : fmt(Number(range.value), 2)) : null);
+      if (range) {
+        range.addEventListener('input', function () {
+          var v = Number(range.value);
+          if (state.tab === 'clip') state.T = v;
+          else if (state.tab === 'smooth') state.alpha = v;
+          else state.turn = v;
+          var again = view();
+          var againParts = splitControl(again.html);
+          paint(againParts.rest, again.note, state.tab === 'clip' ? fmt(v, 1) : fmt(v, 2));
+        });
+      }
+    }
+
+    bindGroup(root, 'data-out-tab', function (tab) {
+      state.tab = tab;
+      render();
+    });
+    render();
   }
 
   /* ======================================================================
@@ -1111,7 +1300,7 @@
       if (kind === 'scheme') scheme(root);
       else if (kind === 'bits') bits(root);
       else if (kind === 'timing') timing(root);
-      else if (kind === 'clip') clip(root);
+      else if (kind === 'outlier') outlier(root);
     });
   }
 
