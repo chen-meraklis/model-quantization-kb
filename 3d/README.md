@@ -82,7 +82,7 @@ node serve.mjs 8123
 
 ## 嵌入知识库
 
-运行链路页（`runtime.html`）通过二维 / 三维视图切换，以 `<iframe src="3d/?embed=1">` 嵌入本工具。`embed` 模式会隐藏顶部 header 与导览/主题/全景按钮，只保留三维场景、播放、速度、量化剖面与两个模型选择，场景高度铺满 iframe。直接访问 `3d/` 则保留完整界面。
+二维架构（`runtime.html`）与三维架构（`3d/`）是「基础理解」下的独立入口，二维页面通过普通链接跳转到三维工具，不再嵌入场景。供其他页面使用的 `3d/?embed=1` 嵌入模式仍可用，会隐藏顶部 header 与导览/主题/全景按钮；直接访问 `3d/` 保留完整界面。
 
 ## 支持的模型
 
@@ -120,7 +120,7 @@ node serve.mjs 8123
 - [MiniMax-M2.5](https://huggingface.co/MiniMaxAI/MiniMax-M2.5)
 - [Step-3.5-Flash](https://huggingface.co/stepfun-ai/Step-3.5-Flash) · [报告](https://arxiv.org/html/2602.10604)
 
-二维图的结构与量化证据说明见 [运行链路文档](../docs/runtime-explorer.md)。三维量化着色是教学方案，不能作为检查点实际量化的证据。
+二维图的结构与量化证据说明见 [二维架构文档](../docs/runtime-explorer.md)。三维量化着色是教学方案，不能作为检查点实际量化的证据。
 
 ### 渲染与交互 相关
 

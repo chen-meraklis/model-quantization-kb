@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
-import { createGraph, layoutGraph, routeEdge } from './graph.js';
+import { createGraph, layoutGraph, routeEdge, flowBoundaries } from './graph.js?v=2';
 import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
 
 const element = id => document.getElementById(id);
@@ -14,7 +14,7 @@ const state = {
   mode: ['structure', 'actual', 'preview'].includes(initial.get('mode')) ? initial.get('mode') : 'structure',
   preview: PREVIEWS[initial.get('scheme')] ? initial.get('scheme') : 'w4a16',
   phase: initial.get('phase') === 'prefill' ? 'prefill' : 'decode',
-  selected: null, focus: false, view: 'flow',
+  selected: null, focus: false,
 };
 let graph;
 let camera = { x: 0, y: 0, scale: 1 };
@@ -103,9 +103,9 @@ function renderGraph(resetCamera = true) {
   graph = layoutGraph(createGraph(state.model, state.level, state.layer, state.phase));
   narrowCanvas = canvas.clientWidth < 480;
   if (narrowCanvas) {
-    graph.nodes.forEach((node, index) => { node.column = 0; node.row = index; node.x = 30; node.y = 40 + index * 145; });
-    graph.width = 278;
-    graph.height = 80 + graph.nodes.length * 145;
+    graph.nodes.forEach((node, index) => { node.column = 0; node.row = index; node.x = 84; node.y = 88 + index * 145; });
+    graph.width = 386;
+    graph.height = 176 + graph.nodes.length * 145;
   }
   element('graphHint').textContent = narrowCanvas ? '上下拖动画布 · 适配查看全图' : '单击查看 · 双击展开 · 拖动平移';
   if (!graph.nodes.some(node => node.id === state.selected)) state.selected = null;
@@ -113,7 +113,8 @@ function renderGraph(resetCamera = true) {
     const route = routeEdge(edge, graph.nodes);
     return `<path class="rt-edge" data-edge="${escape(edge.id)}" data-role="${edge.role}" d="${route.path}"/>${edge.label ? `<text class="rt-edge-label" data-label="${escape(edge.id)}" x="${route.x}" y="${route.y}">${escape(edge.label)}</text>` : ''}`;
   }).join('');
-  viewport.innerHTML = edgeMarkup + graph.nodes.map(node => {
+  const boundaryMarkup = flowBoundaries(graph).map(boundary => `<g class="rt-boundary" data-direction="${boundary.direction}" role="img" aria-label="${escape(boundary.description)}">${boundary.paths.map(path => `<path class="${path.arrow ? 'rt-boundary-arrow' : 'rt-boundary-branch'}" d="${path.path}"/>`).join('')}<text x="${boundary.label.x}" y="${boundary.label.y}" text-anchor="${boundary.label.anchor}">${boundary.direction === 'input' ? '输入' : '输出'}</text></g>`).join('');
+  viewport.innerHTML = edgeMarkup + boundaryMarkup + graph.nodes.map(node => {
     const info = infoFor(node);
     const badge = state.mode === 'structure' ? node.kind === 'group' ? 'MODULE GROUP' : node.kind === 'cache' ? 'STATE / CACHE' : node.kind === 'linear' ? 'LINEAR' : 'OPERATOR' : node.kind === 'group' ? node.enter ? '展开查看内部配置' : '参数组 · 路径待核对' : quantLabel(info);
     return `<g class="rt-node" data-node="${escape(node.id)}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})"><rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/><text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text><text class="rt-node-badge" x="36" y="23">${escape(badge)}</text><text class="rt-node-title" x="16" y="50">${escape(node.title)}</text><text class="rt-node-subtitle" x="16" y="73">${escape(node.subtitle)}</text>${node.enter ? '<text class="rt-node-open" x="193" y="87">↗</text>' : ''}</g>`;
@@ -141,7 +142,7 @@ function fit(readable = false) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!width || !height) return;
-  const scale = Math.max(readable ? .82 : .12, Math.min(1.16, (width - 26) / graph.width, (height - 58) / graph.height));
+  const scale = Math.max(.12, Math.min(1.16, (width - 26) / graph.width, Math.max(readable ? .82 : .12, (height - 58) / graph.height)));
   camera = { scale, x: Math.max(8, (width - graph.width * scale) / 2), y: Math.max(8, (height - 42 - graph.height * scale) / 2) };
   fitted = true; applyCamera();
 }
@@ -234,16 +235,6 @@ document.querySelectorAll('[data-mode]').forEach(button => button.addEventListen
 document.querySelectorAll('[data-phase]').forEach(button => button.addEventListener('click', () => { state.phase = button.dataset.phase; renderGraph(false); }));
 element('previewPick').addEventListener('change', event => { state.preview = event.target.value; renderGraph(false); });
 element('quantFocus').addEventListener('change', event => { state.focus = event.target.checked; state.selected = null; renderSelection(); renderInspector(); });
-document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
-  state.view = button.dataset.view;
-  document.querySelectorAll('[data-view]').forEach(value => value.setAttribute('aria-pressed', String(value.dataset.view === state.view)));
-  element('flowView').hidden = state.view !== 'flow'; element('flowControls').hidden = state.view !== 'flow'; element('stackView').hidden = state.view !== 'stack';
-  element('modelPick').disabled = state.view === 'stack';
-  if (state.view === 'stack') {
-    const frame = element('stackFrame');
-    if (!frame.getAttribute('src')) frame.src = frame.dataset.src;
-  } else fit();
-}));
 element('fullscreenButton').addEventListener('click', async () => {
   try { if (document.fullscreenElement) await document.exitFullscreen(); else await element('explorer').requestFullscreen(); } catch { notify('当前浏览器未允许全屏，可使用浏览器全屏模式。'); }
 });
@@ -299,7 +290,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') { if (state.selected) select(null); else if (state.level !== 'overview') navigate(['attention', 'ffn'].includes(state.level) ? 'layer' : 'overview'); }
 });
 new ResizeObserver(() => {
-  if (!graph || state.view !== 'flow') return;
+  if (!graph) return;
   if ((canvas.clientWidth < 480) !== narrowCanvas) { renderGraph(); return; }
   if (fitted) fit(true); else applyCamera();
 }).observe(canvas);

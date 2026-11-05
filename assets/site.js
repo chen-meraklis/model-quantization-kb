@@ -9,7 +9,7 @@
   var PAGES = [
     { k: 'home', href: 'index.html', label: '首页', d: '站点导览：从概念、链路到实测的完整知识路径' },
     { k: 'concepts', group: 'basics', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
-    { k: 'runtime', group: 'basics', href: 'runtime.html', label: '运行链路', d: '一次推理的执行步骤与量化落点' },
+    { k: 'runtime', group: 'basics', href: 'runtime.html', label: '二维架构', d: '逐层探索模型结构、运行流程与量化落点' },
     { k: 'modes', group: 'selection', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
     { k: 'methods', group: 'selection', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
     { k: 'pipeline', group: 'delivery', href: 'pipeline.html', label: '端到端流程', d: '从模型分析到部署交付的流程与产物' },

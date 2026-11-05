@@ -174,7 +174,7 @@ function modelSources(m){
 function refreshSources(){
  const [a,b]=views.map(v=>v.model);
  if(a.id==='original'&&b.id==='deepseek') $('#source-content').innerHTML=sourceHTML;
- else $('#source-content').innerHTML=`<h3>对照的架构</h3><p>开面机箱沿用上游 Blender 构图（外壳、边框、电路条、线笼）；token 粒子只是示意，不代表真实推理时序。参数与层数取自下列模型卡与配置。</p>${modelSources(a)}${modelSources(b)}<h3>三维工具来源</h3><p>交互与三维实现参考 InfraTech 开源项目中的 3D Model Architecture Tool。本库另行维护模型目录与构图说明；Qwen3.8 的关键结构事实与二维工具共享。量化着色表示教学方案，检查点精度与证据请查看二维运行链路的实际配置和来源。</p>`;
+ else $('#source-content').innerHTML=`<h3>对照的架构</h3><p>开面机箱沿用上游 Blender 构图（外壳、边框、电路条、线笼）；token 粒子只是示意，不代表真实推理时序。参数与层数取自下列模型卡与配置。</p>${modelSources(a)}${modelSources(b)}<h3>三维工具来源</h3><p>交互与三维实现参考 InfraTech 开源项目中的 3D Model Architecture Tool。本库另行维护模型目录与构图说明；Qwen3.8 的关键结构事实与二维工具共享。量化着色表示教学方案，检查点精度与证据请查看二维架构的实际配置和来源。</p>`;
 }
 function updateChrome(){
  const [a,b]=views.map(v=>v.model);
