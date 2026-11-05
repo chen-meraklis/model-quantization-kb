@@ -20,7 +20,8 @@ function shape(...dimensions) {
 export function createGraph(model, level = 'overview', layer = 0, phase = 'decode') {
   const nodes = [];
   const edges = [];
-  const base = `model.layers.${layer}`;
+  const base = `${model.layerPrefix || 'model.layers'}.${layer}`;
+  const root = model.modelPrefix || 'model';
   const type = layerType(model, layer);
   const moe = isMoe(model, layer);
   const linearAttention = /GDN|线性|linear|KDA/i.test(type);
@@ -36,32 +37,62 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
   if (level === 'overview') {
     node('input', phase === 'prefill' ? '提示序列' : '新增 token', 'Tokenizer → token id', 0, 0);
     node('embed', 'Embedding', model.hidden ? `隐藏维度 ${model.hidden.toLocaleString()}` : '词表查表', 1, 0,
-      { kind: 'embedding', path: 'model.embed_tokens', shape: shape(model.vocab, model.hidden) });
+      { kind: 'embedding', path: `${root}.embed_tokens`, shape: shape(model.vocab, model.hidden) });
     node('stack', 'Decoder 层组', `${model.layers} 层 · ${model.illustrative ? '教学模板' : '独立权重'}`, 2, 0, { enter: 'layer', kind: 'group' });
-    node('norm', 'Final Norm', '最终隐藏状态', 2, 1, { kind: 'norm', path: 'model.norm', shape: shape(model.hidden) });
+    node('norm', model.family === 'qwen38' ? '输出流混合' : 'Final Norm', '最终隐藏状态', 2, 1, model.family === 'qwen38' ? { kind: 'group', path: `${root}.hyper_connection_mixer`, description: '源码以 hc_norm 与门控混合将多路残差流合成输出；不是普通单流 Final Norm。' } : { kind: 'norm', path: `${root}.norm`, shape: shape(model.hidden) });
     node('head', 'LM Head', model.vocab ? `词表 ${model.vocab.toLocaleString()}` : 'hidden → vocab', 1, 1,
       { kind: 'linear', path: 'lm_head', head: true, shape: shape(model.vocab, model.hidden) });
     node('sample', 'Sampling / 输出', phase === 'prefill' ? '生成首个 token' : '生成下一个 token', 0, 1);
     edge('input', 'embed'); edge('embed', 'stack'); edge('stack', 'norm'); edge('norm', 'head'); edge('head', 'sample');
-    if (model.family === 'qwen38') {
-      node('vision', 'Vision encoder', '有图像输入时启用', 0, 2, { description: '视觉分支编码图像并投影到文本隐藏空间。当前只显示分支概览，内部精度未声明。' });
-      node('ngram', 'N-gram memory', '层 2 · 条件查表', 1, 2, { kind: 'embedding', path: 'model.ngram', description: '仓库记录将 n-gram 挂在零起始层 2。此路径是语义标识，精确参数名需目标权重核对。' });
-      node('mtp', 'MTP 草稿分支', '可选 · 主干之外', 2, 2, { description: '草稿分支是可选推理策略。这里只表示可用路径，不模拟候选生成、验证或接受率。' });
-      edge('vision', 'embed', 'conditional'); edge('ngram', 'stack', 'conditional'); edge('stack', 'mtp', 'conditional');
-    } else if (model.family === 'glm53') {
-      node('mtp', 'MTP · 1 层', '可选 · 主干 78 层之外', 2, 2, { description: '沿用原架构记录。MTP 不计入主干层数；实际启用情况由推理引擎决定。' });
-      edge('stack', 'mtp', 'conditional');
+    if (model.mtpLayers > 0) {
+      node('mtp', `MTP · ${model.mtpLayers} 层`, 'hidden + 已接受 token', 2, 2, { enter: 'generation', kind: 'group', description: '从主干隐藏状态和已接受 token 的嵌入生成后续候选。展开查看预测、目标验证、接受与回退；实际调度取决于推理引擎。' });
+      node('draft', '草稿 token', '候选序列 · 仍待验证', 1, 2, { description: 'MTP 输出经词表投影与选词形成候选 token；候选不能直接作为已接受输出。' });
+      node('verify', '主模型验证', '接受前缀 / 拒绝后回退', 0, 2, { enter: 'generation', description: '目标主干复用自身权重验证候选。接受有效前缀，在首个拒绝点按目标分布修正，再将已接受结果送入下一轮。此处为引擎调度示意。' });
+      edge('stack', 'mtp', 'draft', '主干 hidden'); edge('sample', 'mtp', 'feedback', 'token 嵌入');
+      edge('mtp', 'draft', 'draft', '预测'); edge('draft', 'verify', 'verification', '候选'); edge('verify', 'sample', 'verification', '已接受 / 修正');
     }
+    if (model.family === 'qwen38') {
+      node('vision', 'Vision encoder', '有图像输入时启用', 0, 3, { description: '视觉分支编码图像并投影到文本隐藏空间。当前只显示分支概览，内部精度未声明。' });
+      const ple = model.pleLayers?.[0];
+      node('ngram', 'N-gram memory / PLE', ple == null ? '配置未声明挂载层' : `Layer ${ple} · 条件查表`, 1, 3, { kind: 'group', path: ple == null ? '' : `${root}.layers.${ple}.ple`, description: '官方 config 的 ple_layer_ids 从 1 起始，参数索引 layers 从 0 起始。内置模型的 [2] 对应 Layer 1；辅助分支单列，不代表每个重复块都有 PLE。' });
+      edge('vision', 'embed', 'conditional'); edge('ngram', 'stack', 'conditional');
+    }
+  } else if (level === 'generation') {
+    const qwen = model.family === 'qwen38';
+    const mtp = qwen ? 'mtp' : `${model.layerPrefix || 'model.layers'}.${model.layers}`;
+    node('target', '① 主干 Decode', '复用主模型权重', 0, 0, { kind: 'group', enter: 'layer', description: '主干产生当前位置隐藏状态和下一 token 的目标分布。验证阶段仍调用同一目标模型；不是复制一套权重。' });
+    node('token', '② 已接受 token', '查表得到 token embedding', 1, 0, { kind: 'embedding', path: `${root}.embed_tokens`, description: '主干正常采样或上一轮验证接受的 token，作为下一次 MTP 预测的 token 输入。' });
+    node('fusion', '③ MTP 输入融合', qwen ? 'norm → 双投影 → 融合' : '双 norm → concat → eh_proj', 2, 0, { kind: 'group', path: mtp, description: qwen ? '索引包含 pre_fc_norm_hidden / embedding 与 fc_hidden / embedding 参数。融合关系为架构示意，具体运算顺序需目标实现核对。' : '索引在额外的 MTP 层中包含 hnorm、enorm 与 eh_proj，表示隐藏状态和 token 嵌入的融合参数。' });
+    node('predict', '④ MTP 预测层', `${model.mtpLayers || 1} 层 · 主干层数之外`, 2, 1, { kind: 'group', path: qwen ? 'mtp.layers.0' : mtp, description: '权重索引证明预测层参数存在。展开层数与真实调用次数由推理引擎决定，不能仅凭 config 推导草稿长度。' });
+    node('draftHead', '⑤ 词表投影 / 选词', '预测 hidden → 候选 token', 1, 1, { description: '这里表示形成草稿所需的逻辑输出。独立 head、共享主 LM Head 或引擎融合实现须以目标代码为准；索引未出现独立权重不能单独证明共享。' });
+    node('candidates', '⑥ 草稿序列', '候选数由引擎决定', 0, 1, { description: '可迭代调用预测分支形成草稿。这里不模拟延迟、接受率或特定引擎的草稿策略。' });
+    node('verify', '⑦ 目标模型验证', '同一主干处理候选', 0, 2, { description: '对候选前缀运行目标模型并取得目标分布；验证算法、KV Cache 提交与回滚依赖推理引擎。' });
+    node('accept', '⑧ 接受 / 修正', '接受前缀 · 拒绝处回退', 1, 2, { description: '按引擎的验证算法接受候选前缀；首个拒绝点使用目标分布修正并丢弃后续候选。未提供引擎，不能将该示意视为执行跟踪。' });
+    node('output', '⑨ 已确认输出', '提交 token 与缓存状态', 2, 2, { description: '只将确认后的 token 输出给用户。最新 token 与对应目标 hidden 回到下一轮；预测分支本身没有绕过验证的最终输出。' });
+    edge('target', 'token', 'flow', '目标采样'); edge('target', 'fusion', 'draft', '主干 hidden'); edge('token', 'fusion', 'draft', 'embedding');
+    edge('fusion', 'predict', 'draft'); edge('predict', 'draftHead', 'draft'); edge('draftHead', 'candidates', 'draft');
+    edge('candidates', 'verify', 'verification'); edge('verify', 'accept', 'verification', '目标分布'); edge('accept', 'output', 'verification', '确认结果');
+    edge('output', 'target', 'feedback', '下一轮 token + 状态');
   } else if (level === 'layer') {
     node('hidden', '层输入', `Layer ${layer} · 隐藏状态`, 0, 0, { description: '归一化之前的隐藏状态作为残差旁路，归一化后的张量进入注意力。' });
-    node('norm', 'Input Norm', `层 ${layer} · pre-norm`, 1, 0, { kind: 'norm', path: `${base}.input_layernorm`, shape: shape(model.hidden) });
-    node('attention', type, linearAttention ? '投影 → 状态更新 → 输出' : '投影 → 注意力 → 输出', 2, 0, { enter: 'attention', kind: 'group', path: `${base}.self_attn` });
+    node('norm', model.family === 'qwen38' ? 'Attention 输入混合' : 'Input Norm', `层 ${layer} · 输入准备`, 1, 0, model.family === 'qwen38' ? { kind: 'group', path: `${base}.attn_hyper_connection`, description: '包含 hc_norm 和门控混合投影，将多路残差流混合成 Attention 输入，同时保留各流作为注入旁路。' } : { kind: 'norm', path: `${base}.input_layernorm`, shape: shape(model.hidden) });
+    node('attention', type, linearAttention ? '投影 → 状态更新 → 输出' : '投影 → 注意力 → 输出', 2, 0, { enter: 'attention', kind: 'group', path: `${base}.${linearAttention ? 'linear_attn' : 'self_attn'}` });
     node('add1', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', '注意力输出 + 主干', 2, 1, { description: descriptions.residual });
-    node('norm2', 'Post-attention Norm', '前馈输入归一化', 1, 1, { kind: 'norm', path: `${base}.post_attention_layernorm`, shape: shape(model.hidden), description: descriptions.norm });
+    node('norm2', model.family === 'qwen38' ? 'MLP 输入混合' : 'Post-attention Norm', '前馈输入准备', 1, 1, model.family === 'qwen38' ? { kind: 'group', path: `${base}.mlp_hyper_connection`, description: '对 Attention 注入后的残差流进行归一化与门控混合，再进入 MLP；MLP 输出按注入权重返回各残差流。' } : { kind: 'norm', path: `${base}.post_attention_layernorm`, shape: shape(model.hidden), description: descriptions.norm });
     node('ffn', moe ? 'Mixture of Experts' : 'Dense MLP', moe ? `${model.active || '?'} / ${model.experts} 路由专家` : '门控前馈', 0, 1, { enter: 'ffn', kind: 'group', path: `${base}.mlp` });
-    node('add2', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', layer + 1 < model.layers ? `进入层 ${layer + 1}` : '进入 Final Norm', 0, 2, { description: descriptions.residual });
+    node('add2', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', layer + 1 < model.layers ? `进入层 ${layer + 1}` : model.family === 'qwen38' ? '进入输出流混合' : '进入 Final Norm', 0, 2, { description: descriptions.residual });
     edge('hidden', 'norm'); edge('norm', 'attention'); edge('attention', 'add1'); edge('add1', 'norm2'); edge('norm2', 'ffn'); edge('ffn', 'add2');
     edge('hidden', 'add1', 'residual', 'Norm 前输入'); edge('add1', 'add2', 'residual', '残差旁路');
+    if (model.pleLayers?.includes(layer)) {
+      node('ple', 'PLE / N-gram 注入', `仅 Layer ${layer} · 辅助分支`, 1, 0, { kind: 'group', path: `${base}.ple`, description: '按原始 token id 查 n-gram 嵌入，经过投影、门控和卷积后注入多路残差流；此特殊分支不随主干模式重复。' });
+      const positions = { norm: [2, 0], attention: [2, 1], add1: [1, 1], norm2: [0, 1], ffn: [0, 2], add2: [1, 2] };
+      for (const value of nodes) if (positions[value.id]) [value.column, value.row] = positions[value.id];
+      const connection = edges.find(value => value.source === 'hidden' && value.target === 'norm');
+      connection.source = 'ple'; connection.id = 'ple-norm';
+      const residual = edges.find(value => value.source === 'hidden' && value.target === 'add1');
+      residual.source = 'ple'; residual.id = 'ple-add1';
+      edge('hidden', 'ple');
+    }
     if (model.family === 'unknown') {
       nodes.forEach(value => { value.enter = null; value.description = '尚无该模型的专用适配器。模块和连线仅作通用概览，需根据模型 forward 核对。'; value.evidence = '通用结构假设 · 待验证'; });
     }
@@ -69,7 +100,7 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
     if (linearAttention) {
       node('in', '输入投影组', 'Q / K / V · 门控', 0, 0, { kind: 'group', path: `${base}.linear_attn`, description: '线性注意力的输入投影与门控。精确的融合参数名取决于模型实现；不将语义组当成单个 Linear 量化。' });
       node('core', '递归 / 分块状态更新', 'GDN · 不形成 QKᵀ', 1, 0, { description: 'Gated DeltaNet 更新固定维度状态，不套用标准 Softmax Attention 的 QKᵀ → Softmax → PV 图。' });
-      node('out', '输出投影组', '回到隐藏维度', 2, 0, { kind: 'group', path: `${base}.linear_attn`, description: '线性注意力输出投影。精确路径待权重或模块清单确认。' });
+      node('out', 'out_proj', '回到隐藏维度', 2, 0, { kind: 'linear', path: `${base}.linear_attn.out_proj`, description: '线性注意力输出投影；内置模型参数名已用官方权重索引核对。' });
       node('state', '递归状态', phase === 'prefill' ? '分块建立状态' : '读取并更新状态', 1, 1, { kind: 'cache', path: `${base}.linear_attn.state`, description: '线性注意力维护递归状态，不等同于逐 token 增长的标准 KV Cache。当前没有声明状态精度。' });
       edge('in', 'core'); edge('core', 'out'); edge('core', 'state', 'state', '更新'); edge('state', 'core', 'state', '读取');
     } else if (mla) {
@@ -112,16 +143,16 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
     edge(moe ? 'hidden' : 'input', 'gate'); edge(moe ? 'hidden' : 'input', 'up'); edge('gate', 'multiply'); edge('up', 'multiply'); edge('multiply', 'down'); edge('down', 'output');
     if (moe) { edge('hidden', 'input'); edge('input', 'output', 'conditional', '路由权重'); }
     if (moe && model.shared > 0) {
-      node('shared', 'Shared expert', `${model.shared} 个 · 独立参数`, 0, 2, { kind: 'group', path: `${prefix}.shared_experts`, description: '共享专家单独计算，不经过 top-k。其内部精度不能沿用路由专家参数。' });
+      node('shared', 'Shared expert', `${model.shared} 个 · 独立参数`, 0, 2, { kind: 'group', path: `${prefix}.${model.family === 'qwen38' ? 'shared_expert' : 'shared_experts'}`, description: '共享专家单独计算，不经过 top-k。其内部精度不能沿用路由专家参数。' });
       edge('hidden', 'shared'); edge('shared', 'output');
     }
-    if (model.family === 'glm53' && moe) {
+    if (model.expertLayout === 'fused' && moe) {
       const gate = nodes.find(value => value.id === 'gate');
-      gate.title = 'gate_up_proj'; gate.subtitle = '融合专家权重 · 模板'; gate.path = `${prefix}.experts.gate_up_proj`; gate.shape = shape(model.experts, width * 2, model.hidden);
+      gate.title = 'gate_up_proj'; gate.subtitle = '融合存储 · 专家权重各自独立'; gate.path = `${prefix}.experts.gate_up_proj`; gate.parameterPath = gate.path; gate.shape = shape(model.experts, width * 2, model.hidden);
       const up = nodes.find(value => value.id === 'up');
       up.title = '拆分 gate / up'; up.subtitle = '从融合投影取两路'; up.kind = 'operation'; up.path = ''; up.shape = null;
       const down = nodes.find(value => value.id === 'down');
-      down.path = `${prefix}.experts.down_proj`; down.shape = shape(model.experts, model.hidden, width);
+      down.path = `${prefix}.experts.down_proj`; down.parameterPath = down.path; down.shape = shape(model.experts, model.hidden, width);
       edges.splice(0, edges.length);
       edge('hidden', 'input'); edge('hidden', 'gate'); edge('input', 'output', 'conditional', '路由权重'); edge('gate', 'up'); edge('up', 'multiply'); edge('multiply', 'down'); edge('down', 'output');
       if (nodes.some(value => value.id === 'shared')) { edge('hidden', 'shared'); edge('shared', 'output'); }
@@ -129,7 +160,8 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
   }
   for (const value of nodes) {
     const module = model.modules?.[value.path];
-    const parameter = model.parameters?.[`${value.path}.weight`];
+    const parameter = model.parameters?.[value.parameterPath || `${value.path}.weight`];
+    if (model.checkpoint?.parameterTemplates.includes((value.parameterPath || `${value.path}.weight`).replace(/(?<=\.)\d+(?=\.)/g, '{index}'))) value.evidence = '固定版本的官方权重索引已验证参数名；逻辑连线未执行验证';
     if (module) value.evidence = `Transformers 模块快照 · ${module.className}`;
     if (parameter?.shape) value.shape = parameter.shape.join(' × ');
   }
@@ -140,10 +172,10 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
 export function layoutGraph(graph) {
   const width = 218;
   const height = 100;
-  const nodes = graph.nodes.map(node => ({ ...node, x: 24 + node.column * 250, y: 32 + node.row * 142, width, height }));
+  const nodes = graph.nodes.map(node => ({ ...node, x: 24 + node.column * 272, y: 32 + node.row * 142, width, height }));
   const maxRow = Math.max(0, ...nodes.map(node => node.row));
   const maxColumn = Math.max(0, ...nodes.map(node => node.column));
-  return { ...graph, nodes, width: 48 + maxColumn * 250 + width, height: 64 + maxRow * 142 + height };
+  return { ...graph, nodes, width: 48 + maxColumn * 272 + width, height: 64 + maxRow * 142 + height };
 }
 
 export function routeEdge(edge, nodes) {
@@ -153,6 +185,18 @@ export function routeEdge(edge, nodes) {
   const targetX = target.x + target.width / 2;
   const sourceY = source.y + source.height / 2;
   const targetY = target.y + target.height / 2;
+  if (Math.abs(source.row - target.row) > 1 && source.column !== target.column && !(edge.role === 'feedback' && edge.source === 'output')) {
+    const left = source.column === 0;
+    const rail = left ? Math.min(...nodes.map(node => node.x)) - 14 : Math.max(...nodes.map(node => node.x + node.width)) + 14;
+    const direction = sourceY > targetY ? 1 : -1;
+    const gap = targetY + direction * (target.height / 2 + 20);
+    return { path: `M${left ? source.x : source.x + source.width},${sourceY} H${rail} V${gap} H${targetX} V${targetY + direction * target.height / 2}`, x: (rail + targetX) / 2, y: gap - 7 };
+  }
+  if (edge.role === 'feedback' && edge.source === 'output') {
+    const right = Math.max(...nodes.map(node => node.x + node.width)) + 14;
+    const top = Math.min(...nodes.map(node => node.y)) - 20;
+    return { path: `M${source.x + source.width},${sourceY} H${right} V${top} H${targetX} V${target.y}`, x: (targetX + right) / 2, y: top - 6 };
+  }
   if (edge.role === 'residual') {
     const rail = Math.min(source.y, target.y) - 22;
     const side = Math.max(...nodes.map(node => node.x + node.width)) + 18;

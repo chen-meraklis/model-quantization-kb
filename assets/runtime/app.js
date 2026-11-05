@@ -6,7 +6,7 @@ const element = id => document.getElementById(id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const models = new Map(BUILTIN_MODELS.map(model => [model.id, model]));
 const initial = new URLSearchParams(location.hash.slice(1));
-const levels = ['overview', 'layer', 'attention', 'ffn'];
+const levels = ['overview', 'layer', 'attention', 'ffn', 'generation'];
 const state = {
   model: models.get(initial.get('model')) || BUILTIN_MODELS[0],
   level: levels.includes(initial.get('level')) ? initial.get('level') : 'overview',
@@ -48,16 +48,21 @@ function renderModelPicker() {
 function renderNavigation() {
   element('layerCount').textContent = `${state.model.layers} 层`;
   element('overviewButton').setAttribute('aria-current', state.level === 'overview' ? 'page' : 'false');
-  element('layerList').innerHTML = layerGroups(state.model).map(group => `<details ${state.layer >= group.start && state.layer <= group.end ? 'open' : ''}><summary>${group.label}<span>${group.end - group.start + 1} 层</span></summary>${Array.from({ length: group.end - group.start + 1 }, (_, offset) => {
-    const layer = group.start + offset;
-    return `<button type="button" class="rt-layer" data-layer="${layer}" aria-current="${state.level !== 'overview' && state.layer === layer ? 'page' : 'false'}">Layer ${String(layer).padStart(2, '0')}<span>${escape(layerType(state.model, layer))}</span></button>`;
-  }).join('')}</details>`).join('');
+  element('layerList').innerHTML = layerGroups(state.model).map(group => {
+    const active = !['overview', 'generation'].includes(state.level) && state.layer >= group.start && state.layer <= group.end;
+    const instanceStart = active ? group.start + Math.floor((state.layer - group.start) / group.period) * group.period : group.start;
+    return `<details class="rt-repeat-group" ${active ? 'open' : ''}><summary><span class="rt-repeat-title">${escape(group.label)}</span><b>×${group.repeats}</b><small>${group.range} · ${group.end - group.start + 1} 层</small></summary><div class="rt-repeat-parts">${group.parts.map(part => {
+      const layer = active && state.layer >= instanceStart + part.offset && state.layer < instanceStart + part.offset + part.count ? state.layer : instanceStart + part.offset;
+      return `<button type="button" class="rt-layer" data-layer="${layer}" aria-current="${active && state.layer === layer ? 'page' : 'false'}"><span>${escape(part.title)}</span><b>×${part.count}</b></button>`;
+    }).join('')}</div><label class="rt-instance-picker">查看具体层<select data-instance aria-label="${group.range} 查看具体层">${Array.from({ length: group.end - group.start + 1 }, (_, offset) => { const layer = group.start + offset; return `<option value="${layer}" ${active && state.layer === layer ? 'selected' : ''}>Layer ${layer} · ${escape(layerType(state.model, layer))}</option>`; }).join('')}</select></label><p class="rt-repeat-note">主干模式与已知精度重复，权重各自独立。辅助分支单列。</p></details>`;
+  }).join('') + (state.model.pleLayers || []).map(layer => `<button type="button" class="rt-overview rt-aux-nav" data-layer="${layer}">PLE / N-gram · Layer ${layer}<small>仅此层注入 · 不随主干重复</small></button>`).join('') + (state.model.mtpLayers > 0 ? `<button type="button" class="rt-overview rt-mtp-nav" data-generation aria-current="${state.level === 'generation' ? 'page' : 'false'}">MTP 生成与验证 ↗<small>${state.model.mtpLayers} 层预测分支 · 不计入主干</small></button>` : '');
   element('modelSummary').innerHTML = `<strong>${state.model.illustrative ? '教学结构模板' : state.model.hidden ? `${state.model.hidden.toLocaleString()} hidden · ${state.model.layers} layers` : `${state.model.layers} layers`}</strong>${state.model.quantization ? '已读取量化配置 · 尚未执行验证' : '未绑定量化权重'}<br>层号从 0 开始 · 重复层各有独立权重`;
 }
 
 function renderBreadcrumbs() {
   const parts = [state.level === 'overview' ? '<strong>模型总览</strong>' : '<button type="button" data-level="overview">模型总览</button>'];
-  if (state.level !== 'overview') parts.push(state.level === 'layer' ? `<strong>Layer ${state.layer}</strong>` : `<button type="button" data-level="layer">Layer ${state.layer}</button>`);
+  if (state.level === 'generation') parts.push('<strong>MTP 生成与验证</strong>');
+  else if (state.level !== 'overview') parts.push(state.level === 'layer' ? `<strong>Layer ${state.layer}</strong>` : `<button type="button" data-level="layer">Layer ${state.layer}</button>`);
   if (state.level === 'attention') parts.push(`<strong>${escape(layerType(state.model, state.layer))}</strong>`);
   if (state.level === 'ffn') parts.push(`<strong>${isMoe(state.model, state.layer) ? 'MoE' : 'Dense MLP'}</strong>`);
   element('breadcrumbs').innerHTML = parts.join('<span aria-hidden="true">/</span>');
@@ -74,7 +79,9 @@ function renderControls() {
     ? `${PREVIEWS[state.preview].label} 方案预览 · 作用于模板中的普通 Linear；Router、LM Head、缓存未指定，未校准或验证执行。`
     : state.mode === 'actual'
       ? state.model.quantization ? '已读取配置声明 · 在模板参数路径上匹配量化规则，计算精度与实际覆盖需进一步验证。' : '尚未绑定量化权重 · 精度未声明；导入 config 与权重元数据后查看配置。'
-      : `${state.model.illustrative ? '通用教学模板' : state.model.family === 'unknown' ? '通用概览 · 尚无专用适配器' : '架构模板'} · ${state.phase === 'prefill' ? 'Prefill 建立序列状态' : 'Decode 复用历史状态'} · 非实测执行图`;
+      : state.level === 'generation' ? `MTP 投机解码示意 · ${state.model.mtpSupport || '循环在 Decode 阶段由引擎启用。'}`
+      : `${state.model.illustrative ? '通用教学模板' : state.model.family === 'unknown' ? '通用概览 · 尚无专用适配器' : '架构模板'} · ${state.phase === 'prefill' ? 'Prefill 建立序列状态；MTP 为后续可选解码路径' : 'Decode 复用历史状态；MTP 需引擎启用'} · 非实测执行图`;
+  if (state.level === 'generation' && state.mode !== 'structure') element('evidenceText').textContent += ` ${state.model.mtpSupport || '生成循环为引擎调度示意。'}`;
   element('precisionLegend').textContent = state.mode === 'structure' ? '结构视图 · 精度信息见节点详情' : '琥珀 = 整数量化 · 绿 = FP8 · 灰 = 未声明 · 紫 = 排除';
 }
 
@@ -92,13 +99,15 @@ function precisionClass(info) {
 function renderGraph(resetCamera = true) {
   state.layer = Math.min(state.layer, state.model.layers - 1);
   if (state.model.family === 'unknown' && ['attention', 'ffn'].includes(state.level)) state.level = 'layer';
+  if (state.level === 'generation' && !state.model.mtpLayers) state.level = 'overview';
   graph = layoutGraph(createGraph(state.model, state.level, state.layer, state.phase));
   narrowCanvas = canvas.clientWidth < 480;
   if (narrowCanvas) {
-    graph.nodes.forEach((node, index) => { node.column = index % 2; node.row = Math.floor(index / 2); node.x = 30 + node.column * 250; node.y = 40 + node.row * 145; });
-    graph.width = 530;
-    graph.height = 80 + Math.ceil(graph.nodes.length / 2) * 145;
+    graph.nodes.forEach((node, index) => { node.column = 0; node.row = index; node.x = 30; node.y = 40 + index * 145; });
+    graph.width = 278;
+    graph.height = 80 + graph.nodes.length * 145;
   }
+  element('graphHint').textContent = narrowCanvas ? '上下拖动画布 · 适配查看全图' : '单击查看 · 双击展开 · 拖动平移';
   if (!graph.nodes.some(node => node.id === state.selected)) state.selected = null;
   const edgeMarkup = graph.edges.map(edge => {
     const route = routeEdge(edge, graph.nodes);
@@ -109,7 +118,7 @@ function renderGraph(resetCamera = true) {
     const badge = state.mode === 'structure' ? node.kind === 'group' ? 'MODULE GROUP' : node.kind === 'cache' ? 'STATE / CACHE' : node.kind === 'linear' ? 'LINEAR' : 'OPERATOR' : node.kind === 'group' ? node.enter ? '展开查看内部配置' : '参数组 · 路径待核对' : quantLabel(info);
     return `<g class="rt-node" data-node="${escape(node.id)}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})"><rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/><text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text><text class="rt-node-badge" x="36" y="23">${escape(badge)}</text><text class="rt-node-title" x="16" y="50">${escape(node.title)}</text><text class="rt-node-subtitle" x="16" y="73">${escape(node.subtitle)}</text>${node.enter ? '<text class="rt-node-open" x="193" y="87">↗</text>' : ''}</g>`;
   }).join('');
-  element('graphStats').textContent = `${graph.nodes.length} 模块 · ${graph.edges.length} 连线`;
+  element('graphStats').textContent = `${graph.nodes.length} 模块 · ${graph.edges.length} 连线${state.model.mtpLayers && ['overview', 'generation'].includes(state.level) ? ' · 紫：草稿　绿：验证　虚线：反馈' : ''}`;
   renderBreadcrumbs(); renderControls(); renderSelection(); renderInspector();
   if (resetCamera) fit(true); else applyCamera();
   updateUrl();
@@ -132,13 +141,13 @@ function fit(readable = false) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!width || !height) return;
-  const scale = Math.max(readable ? .82 : .3, Math.min(1.16, (width - 26) / graph.width, (height - 58) / graph.height));
+  const scale = Math.max(readable ? .82 : .12, Math.min(1.16, (width - 26) / graph.width, (height - 58) / graph.height));
   camera = { scale, x: Math.max(8, (width - graph.width * scale) / 2), y: Math.max(8, (height - 42 - graph.height * scale) / 2) };
   fitted = true; applyCamera();
 }
 
 function zoom(factor, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
-  const scale = Math.max(.3, Math.min(2.8, camera.scale * factor));
+  const scale = Math.max(.12, Math.min(2.8, camera.scale * factor));
   const ratio = scale / camera.scale;
   camera = { x: x - (x - camera.x) * ratio, y: y - (y - camera.y) * ratio, scale };
   fitted = false; applyCamera();
@@ -211,7 +220,8 @@ function chooseModel(model) {
 
 element('modelPick').addEventListener('change', event => chooseModel(models.get(event.target.value)));
 element('overviewButton').addEventListener('click', () => navigate('overview'));
-element('layerList').addEventListener('click', event => { const button = event.target.closest('[data-layer]'); if (button) navigate('layer', Number(button.dataset.layer)); });
+element('layerList').addEventListener('click', event => { const button = event.target.closest('[data-layer]'); if (button) navigate('layer', Number(button.dataset.layer)); if (event.target.closest('[data-generation]')) navigate('generation'); });
+element('layerList').addEventListener('change', event => { if (event.target.matches('[data-instance]')) navigate('layer', Number(event.target.value)); });
 element('breadcrumbs').addEventListener('click', event => { const button = event.target.closest('[data-level]'); if (button) navigate(button.dataset.level); });
 inspector.addEventListener('click', event => {
   const enter = event.target.closest('[data-enter]');

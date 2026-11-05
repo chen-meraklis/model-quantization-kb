@@ -37,7 +37,7 @@ export function quantFor(model, node, mode = 'actual', preview = 'w4a16') {
     return unknown('该方案未指定此节点');
   }
   const config = model.quantization;
-  const tensor = model.tensors?.[`${node.path}.weight`];
+  const tensor = model.tensors?.[node.parameterPath || `${node.path}.weight`];
   const stored = tensor?.dtype || null;
   const base = { ...unknown(), stored, shape: tensor?.shape || null };
   if (model.modules && node.path && !model.modules[node.path] && !tensor && node.kind !== 'cache') return { ...base, source: '该模板路径未在 Transformers 模块快照中找到，不套用量化规则' };
@@ -47,6 +47,10 @@ export function quantFor(model, node, mode = 'actual', preview = 'w4a16') {
   }
   if (!['linear', 'embedding', 'norm'].includes(node.kind)) return { ...base, source: '运行时精度未声明' };
   if (!config) return { ...base, source: stored ? 'safetensors 头部；存储 dtype 不代表逻辑位宽或计算精度' : '未导入权重量化配置' };
+  if (model.checkpoint && node.path) {
+    const parameter = (node.parameterPath || `${node.path}.weight`).replace(/(?<=\.)\d+(?=\.)/g, '{index}');
+    if (!model.checkpoint.parameterTemplates.includes(parameter)) return { ...base, source: '该模板参数未在固定版本的权重索引中找到，不套用量化规则' };
+  }
   if (excluded(config, node)) return { ...base, status: 'excluded', source: '量化配置排除规则命中；浮点精度仍需核对' };
   const method = String(config.quant_method || '').toLowerCase();
   let result = null;
