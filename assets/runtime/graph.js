@@ -165,17 +165,54 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
     if (module) value.evidence = `Transformers 模块快照 · ${module.className}`;
     if (parameter?.shape) value.shape = parameter.shape.join(' × ');
   }
-  const graph = validateGraph({ nodes, edges, level, layer, phase, type, template: true });
+  const inputs = level === 'attention' ? linearAttention ? ['in'] : mla ? ['query', 'kvA'] : ['q_proj', 'k_proj', 'v_proj'] : [level === 'generation' ? 'target' : level === 'layer' || level === 'ffn' && moe ? 'hidden' : 'input'];
+  const output = level === 'overview' ? 'sample' : level === 'layer' ? 'add2' : level === 'attention' ? 'out' : 'output';
+  const outputSide = level === 'overview' ? 'left' : ['attention', 'generation'].includes(level) ? 'right' : 'bottom';
+  const graph = validateGraph({ nodes, edges, level, layer, phase, type, template: true, boundaries: { inputs, output, outputSide } });
   return graph;
 }
 
 export function layoutGraph(graph) {
   const width = 218;
   const height = 100;
-  const nodes = graph.nodes.map(node => ({ ...node, x: 24 + node.column * 272, y: 32 + node.row * 142, width, height }));
+  const nodes = graph.nodes.map(node => ({ ...node, x: 88 + node.column * 272, y: 88 + node.row * 142, width, height }));
   const maxRow = Math.max(0, ...nodes.map(node => node.row));
   const maxColumn = Math.max(0, ...nodes.map(node => node.column));
-  return { ...graph, nodes, width: 48 + maxColumn * 272 + width, height: 64 + maxRow * 142 + height };
+  return { ...graph, nodes, width: 176 + maxColumn * 272 + width, height: 176 + maxRow * 142 + height };
+}
+
+export function flowBoundaries(graph) {
+  const inputs = graph.boundaries.inputs.map(id => graph.nodes.find(node => node.id === id));
+  const output = graph.nodes.find(node => node.id === graph.boundaries.output);
+  const first = inputs[0];
+  const paths = [];
+  let label;
+  if (inputs.length > 1 && inputs.every(node => node.y === first.y)) {
+    const centers = inputs.map(node => node.x + node.width / 2);
+    const middle = (Math.min(...centers) + Math.max(...centers)) / 2;
+    const rail = first.y - 24;
+    paths.push({ path: `M${middle},${rail - 40} V${rail}`, arrow: true });
+    paths.push({ path: `M${Math.min(...centers)},${rail} H${Math.max(...centers)}`, arrow: false });
+    inputs.forEach(node => paths.push({ path: `M${node.x + node.width / 2},${rail} V${node.y}`, arrow: false }));
+    label = { x: middle + 12, y: rail - 18, anchor: 'start' };
+  } else {
+    const rail = Math.min(...inputs.map(node => node.x)) - (inputs.length > 1 ? 22 : 0);
+    const center = first.y + first.height / 2;
+    paths.push({ path: `M${rail - 48},${center} H${rail}`, arrow: true });
+    if (inputs.length > 1) {
+      paths.push({ path: `M${rail},${center} V${Math.max(...inputs.map(node => node.y + node.height / 2))}`, arrow: false });
+      inputs.forEach(node => paths.push({ path: `M${rail},${node.y + node.height / 2} H${node.x}`, arrow: false }));
+    }
+    label = { x: rail - 24, y: center - 13, anchor: 'middle' };
+  }
+  const side = graph.boundaries.outputSide;
+  const center = output.y + output.height / 2;
+  const outputPath = side === 'bottom' ? `M${output.x + output.width / 2},${output.y + output.height} v48` : side === 'left' ? `M${output.x},${center} h-48` : `M${output.x + output.width},${center} h48`;
+  const outputLabel = side === 'bottom' ? { x: output.x + output.width / 2 + 12, y: output.y + output.height + 28, anchor: 'start' } : { x: side === 'left' ? output.x - 24 : output.x + output.width + 24, y: center - 13, anchor: 'middle' };
+  return [
+    { direction: 'input', description: `上游输入进入${inputs.map(node => node.title).join('、')}`, paths, label },
+    { direction: 'output', description: `${output.title}向下游输出`, paths: [{ path: outputPath, arrow: true }], label: outputLabel }
+  ];
 }
 
 export function routeEdge(edge, nodes) {

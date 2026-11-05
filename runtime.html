@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>运行链路 · 大模型量化知识库</title>
+  <title>二维架构 · 大模型量化知识库</title>
   <meta name="description" content="逐层探索模型结构、推理数据流与量化位置；区分权重配置和方案预览，支持本地模型配置与权重元数据。">
   <link rel="stylesheet" href="assets/site.css?v=23">
-  <link rel="stylesheet" href="assets/runtime/runtime.css?v=1">
+  <link rel="stylesheet" href="assets/runtime/runtime.css?v=2">
 </head>
-<body data-page="runtime" data-crumb="运行链路">
+<body data-page="runtime" data-crumb="二维架构">
   <header id="siteHeader"></header><div id="crumbs"></div>
   <main id="main"><div class="wrap">
-    <div class="rt-heading"><div><div class="eyebrow">MODEL EXPLORER</div><h1>看清结构，找到量化落点<span>运行链路</span></h1></div><p>从模型总览走进每一层，再查看算子与张量。<br>结构、精度和信息来源，在同一个画布里对齐。</p></div>
+    <div class="rt-heading"><div><div class="eyebrow">2D MODEL EXPLORER</div><h1>看清结构，找到量化落点<span>二维架构</span></h1></div><p>从模型总览走进每一层，再查看算子与张量。<br>结构、精度和信息来源，在同一个画布里对齐。</p></div>
     <section class="rt-workspace" id="explorer" aria-label="模型结构浏览器">
       <div class="rt-toolbar">
-        <div class="rt-view-switch" role="group" aria-label="展示方式"><button type="button" data-view="flow" aria-pressed="true">二维结构</button><button type="button" data-view="stack" aria-pressed="false">三维剖面 ↗</button></div>
+        <a class="rt-architecture-link" href="3d/">三维架构 ↗</a>
         <label class="rt-model-label">模型 <select id="modelPick" aria-label="选择模型"></select></label>
         <div class="rt-toolbar-end"><button type="button" id="importButton" class="rt-button">导入配置</button><button type="button" id="exportButton" class="rt-icon-button" aria-label="导出模型描述" title="导出模型描述">↓</button><button type="button" id="fullscreenButton" class="rt-icon-button" aria-label="全屏浏览" title="全屏浏览">⛶</button></div>
       </div>
@@ -45,7 +45,6 @@
         </div>
         <aside class="rt-inspector" id="inspector" aria-label="节点详情"></aside>
       </div>
-      <div id="stackView" hidden><div class="rt-stack-note">三维模型可在场景内切换。本地导入仅在二维中使用；三维量化着色为教学方案示意。</div><iframe id="stackFrame" data-src="3d/?embed=1" title="三维模型架构对照" loading="lazy" allow="fullscreen"></iframe></div>
       <div class="rt-statusbar"><span><i class="rt-line-key"></i>数据流 <i class="rt-line-key state"></i>缓存读写 <i class="rt-line-key conditional"></i>条件 / 旁路</span><span id="precisionLegend">结构视图 · 点击节点查看详情</span></div>
     </section>
     <p class="rt-bottom-note">结构图描述逻辑关系，不代表融合内核、实测耗时或真实 token 路由。配置未声明的精度保留为未知。</p><noscript>模型浏览器需要启用 JavaScript。</noscript>
@@ -53,6 +52,6 @@
   <footer class="site-foot"><div class="wrap"><div class="fcol"><b>大模型量化知识库</b>内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。</div><div class="fcol"><b>继续探索</b><div class="links"><a href="concepts.html">核心概念</a><a href="pipeline.html">端到端流程</a><a href="3d/">3D 架构对照</a></div></div></div></footer>
   <dialog id="importDialog" class="rt-dialog" aria-labelledby="importTitle"><form method="dialog"><button class="rt-dialog-close" aria-label="关闭导入窗口">×</button></form><div class="eyebrow">LOCAL MODEL</div><h2 id="importTitle">接入你的模型</h2><p>选择模型配置，可同时附带量化配置和 safetensors 权重。所有文件仅在当前浏览器内读取。</p><label class="rt-file-zone">选择配置与权重文件<input type="file" id="modelFiles" multiple accept=".json,.safetensors"><span>config.json · quantize_config.json · *.safetensors</span></label><p class="rt-dialog-help">仅读取 safetensors 头部，不加载权重数据。可导入本页导出的模型描述以恢复。导入模型只保留在当前页面会话。</p><div id="importFiles" class="rt-import-files"></div><p id="importError" role="alert"></p><button type="button" id="confirmImport" class="rt-primary" disabled>解析并打开模型</button></dialog>
   <div id="runtimeStatus" class="rt-toast" role="status" aria-live="polite" hidden></div>
-  <script src="assets/data.js?v=7"></script><script src="assets/site.js?v=15"></script><script type="module" src="assets/runtime/app.js?v=1"></script>
+  <script src="assets/data.js?v=7"></script><script src="assets/site.js?v=16"></script><script type="module" src="assets/runtime/app.js?v=2"></script>
 </body>
 </html>
