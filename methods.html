@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -19,13 +19,13 @@
       <h1>方法与机制</h1>
       <p class="lead">
         位宽决定压缩上限，算法决定误差的补偿方式。<strong>相同位宽组合在更换误差补偿方式后，精度可能产生显著差异</strong>。
-        本页按选型判断、误差补偿、统计粒度、执行与落盘依次展开主流量化方法。
+        本页解释误差补偿、观察器、逐层执行与缓存读写；方案和部署条件通过链接查阅。
       </p></div>
 
     <div class="split">
       <aside class="toc" id="toc">
         <div class="t">本页目录</div>
-        <a href="#md1">01 选型：确认引擎能否加速</a>
+        <a href="#md1">01 方案与部署前提</a>
         <a href="#md2">02 算法：误差在哪里被补偿</a>
         <a href="#md3">03 观察器与粒度</a>
         <a href="#md4">04 逐层流水线与显存</a>
@@ -36,76 +36,11 @@
       <div>
         <!-- 01 -->
         <section class="block" id="md1">
-          <h2><span class="num">01</span>选型：推理引擎的加速能力</h2>
-      <p>
-        首先确认<strong>目标推理栈是否支持低精度算子</strong>：在支持原生低精度算子的平台上，FP4 权重可获得约 4 倍吞吐；不支持该路径的平台仅降低显存占用，容易被误判为量化无效。
-          </p>
-
-          <figure class="vz wide" style="margin:0 0 16px">
-            <div class="vz-head">
-              <span class="vz-tag">图 1</span>
-              <b>选型判断的约束顺序</b>
-            </div>
-            <div class="vz-body">
-            <svg viewBox="0 0 1060 196" role="img" aria-label="量化方案选型判断顺序示意图">
-              <defs>
-                <marker id="arm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-                </marker>
-              </defs>
-              <rect x="20" y="40" width="236" height="86" rx="11" fill="#f4f8fb" stroke="#d5e5f2"/>
-              <text x="138" y="66" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">① 引擎与硬件</text>
-              <text x="138" y="86" font-size="11" text-anchor="middle" fill="#5b7185">是否支持权重+激活的</text>
-              <text x="138" y="102" font-size="11" text-anchor="middle" fill="#5b7185">低精度算子路径</text>
-
-              <rect x="292" y="40" width="236" height="86" rx="11" fill="#eef7f8" stroke="#c9e3e5"/>
-              <text x="410" y="66" font-size="12" text-anchor="middle" fill="#0e7c86" font-weight="600">② 精度预算</text>
-              <text x="410" y="86" font-size="11" text-anchor="middle" fill="#5b7185">可接受的精度下降幅度</text>
-              <text x="410" y="102" font-size="11" text-anchor="middle" fill="#5b7185">决定位宽与算法强度</text>
-
-              <rect x="564" y="40" width="236" height="86" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
-              <text x="682" y="66" font-size="12" text-anchor="middle" fill="#1d7a4c" font-weight="600">③ 校准条件</text>
-              <text x="682" y="86" font-size="11" text-anchor="middle" fill="#5b7185">能否拿到代表性校准集</text>
-              <text x="682" y="102" font-size="11" text-anchor="middle" fill="#5b7185">决定静态 / 动态与算法</text>
-
-              <rect x="836" y="40" width="204" height="86" rx="11" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <text x="938" y="66" font-size="12" text-anchor="middle" fill="#b26a00" font-weight="600">④ 落盘格式</text>
-              <text x="938" y="86" font-size="11" text-anchor="middle" fill="#5b7185">元数据与打包方式</text>
-              <text x="938" y="102" font-size="11" text-anchor="middle" fill="#5b7185">决定能否被加载</text>
-
-              <path d="M260,83 L288,83" stroke="#b6c8d8" marker-end="url(#arm)"/>
-              <path d="M532,83 L560,83" stroke="#b6c8d8" marker-end="url(#arm)"/>
-              <path d="M804,83 L832,83" stroke="#b6c8d8" marker-end="url(#arm)"/>
-
-              <text x="20" y="164" font-size="11.5" fill="#667085">顺序不可颠倒：引擎不支持低精度激活时，谈算法精度没有意义；反之，只有 weight-only 路径时，激活量化带来的所有统计开销都是纯成本。</text>
-              <text x="20" y="182" font-size="11" fill="#98a2b3">说明：① 与 ④ 相互约束——格式必须与引擎匹配，否则量化产物无法加载。</text>
-            </svg>
-            </div>
-            <figcaption>图 1 · <b>选型判断的约束顺序</b>，越靠前越应先确认</figcaption>
-          </figure>
-
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>目标</th><th>可选方案</th><th>收益</th><th>代价与前提</th></tr></thead>
-              <tbody>
-                <tr><td>仅降低显存（较老架构）</td><td>INT4 权重（<a href="algorithms.html#algo-m-w4a16">W4A16</a>）</td><td>约 3.7× 压缩</td><td>通常需 GPTQ / AWQ 控制精度损失；不提升吞吐。精度见条目</td></tr>
-                <tr><td>需要吞吐（支持 INT8 的架构）</td><td>W8A8 INT8</td><td>约 2×</td><td>静态激活需校准，对离群值敏感</td></tr>
-                <tr><td>通用优先（支持 FP8 的架构）</td><td>W8A8 FP8</td><td>约 2×，精度损失较小</td><td>权重 per-channel / per-block，激活动态 per-token；RTN 即可用</td></tr>
-                <tr><td>MoE 专家</td><td>4bit 权重 + FP8 激活</td><td>显存收益接近 FP4</td><td>需按专家分组统计，路由层通常不量化</td></tr>
-                <tr><td>极致压缩（支持 NVFP4 的架构）</td><td><a href="algorithms.html#algo-m-nvfp4">NVFP4</a></td><td>约 4×</td><td>双层缩放（全局 + group16），需校准全局 scale。实测精度见条目</td></tr>
-                <tr><td>无校准数据 / 跨平台</td><td>MXFP4</td><td>约 4×，免校准</td><td>group32 + 共享指数；精度通常低于 NVFP4</td></tr>
-                <tr><td>精度优先的 MX 路线</td><td>MXFP8</td><td>接近 FP8</td><td>压缩率低于 FP4</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="callout warn" style="margin-top:16px">
-            <span class="ci" data-icon="alert"></span>
-            <div class="cb">
-              <b>常见误判</b>
-              <p>FP4 权重在较新的架构上均可<em>加载</em>，但只有原生支持低精度矩阵运算的平台才能<em>加速</em>。
-              其余平台会退化为 weight-only 反量化执行，仅降低显存占用而不提升吞吐；评估收益时应区分这两种情况。</p>
-            </div>
+          <h2><span class="num">01</span>先确定方案与部署条件</h2>
+          <p>本页解释算法如何处理误差。开始前先确定量化对象、格式和目标引擎，避免优化出无法交付的产物。</p>
+          <div class="grid cols-2">
+            <a class="card" href="modes.html"><h3>选量化模式</h3><p class="small mb0">按权重、激活、缓存与注意力瓶颈选位宽和组合。</p></a>
+            <a class="card" href="hardware.html#h-performance"><h3>核对执行路径</h3><p class="small mb0">确认支持的内核、导出格式和实际性能条件。</p></a>
           </div>
         </section>
 
@@ -118,73 +53,19 @@
 
           <div class="table-wrap">
             <table>
-              <thead><tr><th>算法</th><th>补偿位置与做法</th><th>成本（8B 参考）</th><th>前提 / 失效边界</th></tr></thead>
+              <thead><tr><th>算法</th><th>补偿位置与做法</th><th>主要成本来源</th><th>前提 / 失效边界</th></tr></thead>
               <tbody>
-                <tr><td><strong><a href="algorithms.html#algo-a-rtn">RTN</a></strong><br><span class="small muted">Baseline</span></td><td>不补偿：逐值取最近格点，无需校准，不产生额外显存</td><td>表内分钟级没有单独出处，条目不采纳</td><td>FP8 / FP4 上往往已可用；INT4 权重通常需要更强的算法</td></tr>
-                <tr><td><strong>GPTQ</strong><br><span class="small muted">Second-order</span></td><td>二阶：用校准激活构造 Hessian，逐列量化后按 <code>H⁻¹</code> 把残差分摊到尚未量化的列</td><td>约 30 分钟；额外一份 Hessian 显存</td><td>只需前向与线性代数；<code>block_size</code>、<code>dampening</code>、列重排是关键参数</td></tr>
-                <tr><td><strong>AWQ</strong><br><span class="small muted">Activation-aware</span></td><td>激活感知：按通道比较幅值，对重要通道做等价缩放，再搜索输出误差最小的 scale</td><td>多次前向搜索，与 GPTQ 同量级</td><td>对极端离群值、跨专家单尺度场景容易失效</td></tr>
-                <tr><td><strong>SmoothQuant</strong><br><span class="small muted">Equivalent transform</span></td><td>等价变换：把激活的离群幅值按通道迁移给权重，无搜索</td><td>成本最低；常作为 GPTQ 的前置步骤</td><td>缩放须能折进 LayerNorm 或后继权重；残差、并行分支、路由不可折入时失效</td></tr>
-                <tr><td><strong>AutoRound</strong><br><span class="small muted">Training-based</span></td><td>可训练舍入：把舍入与裁剪边界当作参数，用符号梯度联合优化</td><td>高于 GPTQ；需记录模块输入并做近似反向</td><td>精度不必然更好，收益依赖调参</td></tr>
+                <tr><td><strong><a href="algorithms.html#algo-a-rtn">RTN</a></strong><br><span class="small muted">Baseline</span></td><td>不做跨列补偿：逐值舍入到量化格点；权重 minmax 通常无需校准前向</td><td>权重读取、统计与打包；仍需工作缓冲</td><td>FP8 / FP4 上往往已可用；INT4 权重通常需要更强的算法</td></tr>
+                <tr><td><strong>GPTQ</strong><br><span class="small muted">Second-order</span></td><td>二阶：用校准激活构造 Hessian，逐列量化后按 <code>H⁻¹</code> 把残差分摊到尚未量化的列</td><td>校准前向、二阶矩阵与分块求解；矩阵规模取决于输入维度</td><td>只需前向与线性代数；<code>block_size</code>、<code>dampening</code>、列重排是关键参数</td></tr>
+                <tr><td><strong>AWQ</strong><br><span class="small muted">Activation-aware</span></td><td>激活感知：按通道比较幅值，对重要通道做等价缩放，再搜索输出误差最小的 scale</td><td>校准前向与候选缩放搜索，受候选数和块大小影响</td><td>对极端离群值、跨专家单尺度场景容易失效</td></tr>
+                <tr><td><strong>SmoothQuant</strong><br><span class="small muted">Equivalent transform</span></td><td>等价变换：把激活的离群幅值按通道迁移给权重，无搜索</td><td>通道统计与等价缩放；可在兼容配置下先于权重量化</td><td>缩放须能折进 LayerNorm 或后继权重；残差、并行分支、路由不可折入时失效</td></tr>
+                <tr><td><strong>AutoRound</strong><br><span class="small muted">Training-based</span></td><td>可训练舍入：把舍入与裁剪边界当作参数，用符号梯度联合优化</td><td>需缓存模块输入并迭代优化；耗时取决于迭代数</td><td>精度不必然更好，收益依赖调参</td></tr>
                 <tr><td><strong>MoE 专家剪枝</strong><br><span class="small muted">Structural</span></td><td>结构性压缩：按路由加权激活的显著性删低分专家，同步裁剪路由器</td><td>视专家规模而定，不是数值量化</td><td>不能产生 <a href="algorithms.html#algo-a-sparse-24">2:4</a> 细粒度稀疏；上限由专家数与 top-k 余量决定</td></tr>
               </tbody>
             </table>
           </div>
 
-          <figure class="motion" style="margin-top:18px">
-            <div class="motion-bar">
-              <span class="lab"><i class="dot"></i><b>动图</b> 误差补偿的执行顺序</span>
-              <button class="mbtn" type="button">暂停</button>
-            </div>
-            <svg viewBox="0 0 1060 220" role="img" aria-label="误差补偿执行顺序动图：分布变换、参数求解、逐层补偿、导出校验依次点亮">
-              <defs>
-                <marker id="mArm2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-                </marker>
-              </defs>
-
-              <g class="m-seq" style="animation-delay:0s">
-                <rect x="24" y="40" width="230" height="104" rx="11" fill="#fdf4e6" stroke="#f2e0c2"/>
-                <text x="139" y="66" font-size="12" text-anchor="middle" fill="#b26a00" font-weight="600">① 分布变换</text>
-                <text x="139" y="86" font-size="11.5" text-anchor="middle" fill="#5b7185">平滑 / 旋转</text>
-                <text x="139" y="103" font-size="10.5" text-anchor="middle" fill="#98a2b3">等价变换摊平离群值</text>
-                <text x="139" y="119" font-size="10.5" text-anchor="middle" fill="#98a2b3">无搜索，先于量化</text>
-              </g>
-              <g class="m-seq" style="animation-delay:1.2s">
-                <rect x="280" y="40" width="230" height="104" rx="11" fill="#e8f1f8" stroke="#cfe0ee"/>
-                <text x="395" y="66" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">② 参数求解</text>
-                <text x="395" y="86" font-size="11.5" text-anchor="middle" fill="#5b7185">scale / Hessian / 搜索系数</text>
-                <text x="395" y="103" font-size="10.5" text-anchor="middle" fill="#98a2b3">依赖 ① 输出的统计量</text>
-                <text x="395" y="119" font-size="10.5" text-anchor="middle" fill="#98a2b3">求解失败则退回 RTN</text>
-              </g>
-              <g class="m-seq" style="animation-delay:2.4s">
-                <rect x="536" y="40" width="230" height="104" rx="11" fill="#f2f7f4" stroke="#d2e6da"/>
-                <text x="651" y="66" font-size="12" text-anchor="middle" fill="#1d7a4c" font-weight="600">③ 逐层补偿</text>
-                <text x="651" y="86" font-size="11.5" text-anchor="middle" fill="#5b7185">量化 + 残差回填</text>
-                <text x="651" y="103" font-size="10.5" text-anchor="middle" fill="#98a2b3">GPTQ 按列分摊残差</text>
-                <text x="651" y="119" font-size="10.5" text-anchor="middle" fill="#98a2b3">每层独立，顺序敏感</text>
-              </g>
-              <g class="m-seq" style="animation-delay:3.6s">
-                <rect x="792" y="40" width="230" height="104" rx="11" fill="#f4f8fb" stroke="#d5e5f2"/>
-                <text x="907" y="66" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">④ 导出校验</text>
-                <text x="907" y="86" font-size="11.5" text-anchor="middle" fill="#5b7185">打包 + 加载验证</text>
-                <text x="907" y="103" font-size="10.5" text-anchor="middle" fill="#98a2b3">描述文件与张量逐项对齐</text>
-                <text x="907" y="119" font-size="10.5" text-anchor="middle" fill="#98a2b3">失败则回退 ② 的参数</text>
-              </g>
-
-              <path class="m-dash" d="M256,92 L278,92" stroke="#b6c8d8" fill="none" marker-end="url(#mArm2)"/>
-              <path class="m-dash" d="M512,92 L534,92" stroke="#b6c8d8" fill="none" marker-end="url(#mArm2)"/>
-              <path class="m-dash" d="M768,92 L790,92" stroke="#b6c8d8" fill="none" marker-end="url(#mArm2)"/>
-
-              <text x="139" y="160" font-size="10" text-anchor="middle" fill="#98a2b3">0s</text>
-              <text x="395" y="160" font-size="10" text-anchor="middle" fill="#98a2b3">1.2s</text>
-              <text x="651" y="160" font-size="10" text-anchor="middle" fill="#98a2b3">2.4s</text>
-              <text x="907" y="160" font-size="10" text-anchor="middle" fill="#98a2b3">3.6s</text>
-
-              <text x="20" y="186" font-size="11.5" fill="#667085">顺序不可交换：③ 之后再回到 ①，被改写的权重已丢失原始精度。</text>
-              <text x="20" y="204" font-size="10.5" fill="#98a2b3">依赖链：① 分布 → ② 参数 → ③ 补偿 → ④ 校验；④ 失败时回退参数，不重做 ①。</text>
-            </svg>
-            <figcaption>图 2 · 各阶段依次点亮；顺序颠倒时，误差已无法补偿</figcaption>
-          </figure>
+          <p class="small muted">组合依赖与执行顺序见 <a href="practices.html#p2">工程实践</a>；这里比较各算法的误差处理位置。</p>
 
           <div class="callout note" style="margin-top:14px">
             <span class="ci" data-icon="info"></span>
@@ -192,15 +73,11 @@
               <b>GPTQ 的递推</b>
               <p>量化第 i 列后，用 <code>H⁻¹</code> 把残差按列相关性强弱分摊到剩余列。
               <code>block_size</code> 控制一次求解的列数，<code>dampening</code> 抑制 Hessian 病态，列重排让重要通道优先被量化。
-              补偿强度与成本同向：RTN &lt; SmoothQuant &lt; GPTQ / AWQ &lt; 可训练舍入。</p>
+              不同实现的成本不能固定排序；搜索范围、校准规模、矩阵维度和迭代数共同决定开销。</p>
             </div>
           </div>
 
-          <div class="stat-row" style="margin-top:16px">
-            <div class="stat"><b>—</b><span>RTN 耗时：知识库尚未给出统一数值</span></div>
-            <div class="stat accent"><b>≈30<small>min</small></b><span>GPTQ / AWQ 8B 参考</span></div>
-            <div class="stat amber"><b>更低</b><span>SmoothQuant 无搜索</span></div>
-          </div>
+
 
           <div class="callout key">
             <span class="ci" data-icon="scale"></span>
@@ -215,7 +92,7 @@
         <section class="block" id="md3">
           <h2><span class="num">03</span>观察器与粒度</h2>
           <p>
-            观察器决定 scale 的计算方式，粒度决定共享同一 scale 的元素范围。二者共同决定误差上界，位宽决定该上界的紧度。
+            观察器选择统计或搜索准则，用来求 scale 和裁剪区间。它与位宽、粒度共同影响误差，不能仅凭观察器保证误差上界。
           </p>
 
           <div class="table-wrap">
@@ -231,58 +108,13 @@
             </table>
           </div>
 
-          <figure class="vz wide" style="margin-top:16px">
-            <div class="vz-head">
-              <span class="vz-tag">图 3</span>
-              <b>格子颜色代表共用同一个 scale 的元素集合</b>
-              <span class="vz-sub">粒度：多少元素共用一个 scale（同一线性层，示意）</span>
-            </div>
-            <div class="vz-body">
-            <svg viewBox="0 0 1060 220" role="img" aria-label="量化粒度对比：per-tensor、per-channel、per-group 与 per-token 的 scale 共享方式">
-              <rect x="20" y="42" width="240" height="118" rx="10" fill="#f8fbfd" stroke="#e6edf4"/>
-              <text x="140" y="64" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">per-tensor</text>
-              <text x="140" y="80" font-size="10.5" text-anchor="middle" fill="#7b8fa2">整张量共 1 个 scale</text>
-              <rect x="70" y="90" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="94" y="90" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="118" y="90" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="142" y="90" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="166" y="90" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="190" y="90" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/>
-              <rect x="70" y="110" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="94" y="110" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="118" y="110" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="142" y="110" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="166" y="110" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="190" y="110" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/>
-              <rect x="70" y="130" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="94" y="130" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="118" y="130" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="142" y="130" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="166" y="130" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/><rect x="190" y="130" width="20" height="16" rx="2" fill="#cfe0ee" stroke="#b6c8d8"/>
-
-              <rect x="280" y="42" width="240" height="118" rx="10" fill="#f8fbfd" stroke="#e6edf4"/>
-              <text x="400" y="64" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">per-channel</text>
-              <text x="400" y="80" font-size="10.5" text-anchor="middle" fill="#7b8fa2">每个输出通道 1 个</text>
-              <rect x="330" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="354" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="378" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="402" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="426" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="450" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/>
-              <rect x="330" y="110" width="20" height="16" rx="2" fill="#d6ecee" stroke="#9bcbd0"/><rect x="354" y="110" width="20" height="16" rx="2" fill="#d6ecee" stroke="#9bcbd0"/><rect x="378" y="110" width="20" height="16" rx="2" fill="#d6ecee" stroke="#9bcbd0"/><rect x="402" y="110" width="20" height="16" rx="2" fill="#d6ecee" stroke="#9bcbd0"/><rect x="426" y="110" width="20" height="16" rx="2" fill="#d6ecee" stroke="#9bcbd0"/><rect x="450" y="110" width="20" height="16" rx="2" fill="#d6ecee" stroke="#9bcbd0"/>
-              <rect x="330" y="130" width="20" height="16" rx="2" fill="#d9ecdf" stroke="#9cc9ac"/><rect x="354" y="130" width="20" height="16" rx="2" fill="#d9ecdf" stroke="#9cc9ac"/><rect x="378" y="130" width="20" height="16" rx="2" fill="#d9ecdf" stroke="#9cc9ac"/><rect x="402" y="130" width="20" height="16" rx="2" fill="#d9ecdf" stroke="#9cc9ac"/><rect x="426" y="130" width="20" height="16" rx="2" fill="#d9ecdf" stroke="#9cc9ac"/><rect x="450" y="130" width="20" height="16" rx="2" fill="#d9ecdf" stroke="#9cc9ac"/>
-
-              <rect x="540" y="42" width="240" height="118" rx="10" fill="#f8fbfd" stroke="#e6edf4"/>
-              <text x="660" y="64" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">per-group · 128</text>
-              <text x="660" y="80" font-size="10.5" text-anchor="middle" fill="#7b8fa2">每 128 个元素 1 个</text>
-              <rect x="590" y="90" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="614" y="90" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="638" y="90" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="662" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="686" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="710" y="90" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/>
-              <rect x="590" y="110" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="614" y="110" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="638" y="110" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="662" y="110" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="686" y="110" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="710" y="110" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/>
-              <rect x="590" y="130" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="614" y="130" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="638" y="130" width="20" height="16" rx="2" fill="#f6e6c8" stroke="#d8b877"/><rect x="662" y="130" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="686" y="130" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/><rect x="710" y="130" width="20" height="16" rx="2" fill="#d5e5f2" stroke="#9dbfd8"/>
-
-              <rect x="800" y="42" width="240" height="118" rx="10" fill="#f8fbfd" stroke="#e6edf4"/>
-              <text x="920" y="64" font-size="11.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">per-token · 动态</text>
-              <text x="920" y="80" font-size="10.5" text-anchor="middle" fill="#7b8fa2">每个 token 1 组</text>
-              <rect x="850" y="90" width="20" height="16" rx="2" fill="#f4f8fb" stroke="#c7d7e5"/><rect x="874" y="90" width="20" height="16" rx="2" fill="#eef7f8" stroke="#c9e3e5"/><rect x="898" y="90" width="20" height="16" rx="2" fill="#f2f7f4" stroke="#d2e6da"/><rect x="922" y="90" width="20" height="16" rx="2" fill="#fdf4e6" stroke="#f2e0c2"/><rect x="946" y="90" width="20" height="16" rx="2" fill="#fdecea" stroke="#f0c9c6"/><rect x="970" y="90" width="20" height="16" rx="2" fill="#eef1f5" stroke="#dfe4ea"/>
-              <rect x="850" y="110" width="20" height="16" rx="2" fill="#f4f8fb" stroke="#c7d7e5"/><rect x="874" y="110" width="20" height="16" rx="2" fill="#eef7f8" stroke="#c9e3e5"/><rect x="898" y="110" width="20" height="16" rx="2" fill="#f2f7f4" stroke="#d2e6da"/><rect x="922" y="110" width="20" height="16" rx="2" fill="#fdf4e6" stroke="#f2e0c2"/><rect x="946" y="110" width="20" height="16" rx="2" fill="#fdecea" stroke="#f0c9c6"/><rect x="970" y="110" width="20" height="16" rx="2" fill="#eef1f5" stroke="#dfe4ea"/>
-              <rect x="850" y="130" width="20" height="16" rx="2" fill="#f4f8fb" stroke="#c7d7e5"/><rect x="874" y="130" width="20" height="16" rx="2" fill="#eef7f8" stroke="#c9e3e5"/><rect x="898" y="130" width="20" height="16" rx="2" fill="#f2f7f4" stroke="#d2e6da"/><rect x="922" y="130" width="20" height="16" rx="2" fill="#fdf4e6" stroke="#f2e0c2"/><rect x="946" y="130" width="20" height="16" rx="2" fill="#fdecea" stroke="#f0c9c6"/><rect x="970" y="130" width="20" height="16" rx="2" fill="#eef1f5" stroke="#dfe4ea"/>
-
-              <text x="140" y="180" font-size="10.5" text-anchor="middle" fill="#7b8fa2">scale 数 = 1</text>
-              <text x="400" y="180" font-size="10.5" text-anchor="middle" fill="#7b8fa2">scale 数 = 通道数</text>
-              <text x="660" y="180" font-size="10.5" text-anchor="middle" fill="#7b8fa2">scale 数 = 元素数 / 128</text>
-              <text x="920" y="180" font-size="10.5" text-anchor="middle" fill="#7b8fa2">scale 数 = token 数</text>
-              <text x="20" y="206" font-size="10.5" fill="#98a2b3">粒度由格式定义：INT4 权重 group 128 · FP8 128×128 块 · NVFP4 group 16 · MX group 32。</text>
-            </svg>
-            </div>
-            <figcaption>图 3 · <b>格子颜色代表共用同一个 scale 的元素集合</b></figcaption>
-          </figure>
+          <p class="small muted">粒度的完整定义与可交互热力图见 <a href="concepts.html#c3">量化粒度</a>；静态与动态见 <a href="concepts.html#c4">统计时机</a>。</p>
 
           <div class="callout note" style="margin-top:16px">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
-              <b>融合层要共享统计</b>
-              <p>QKV、gate/up 这类在推理端会被合并的投影，在分块量化下必须使用同一个全局缩放，
-              否则融合后无法还原。与之对应，量化阶段也要让这些层共享一次统计。</p>
+              <b>融合层的 scale 布局要匹配</b>
+              <p>QKV、gate/up 的融合内核可能要求共享全局 scale，也可能支持按分片保留独立 scale。按目标内核核对融合顺序、scale 布局与统计分组，不能把共享要求外推到所有格式。</p>
             </div>
           </div>
 
@@ -290,7 +122,7 @@
             <span class="ci" data-icon="alert"></span>
             <div class="cb">
               <b>对齐是硬约束</b>
-              <p>分组量化要求列数能被 group size 整除。不满足时不是精度差，而是保存或前向直接失败，应在初始化阶段就把这类层加入忽略清单。</p>
+              <p>先核对 kernel 对 group size 和末维的对齐要求。不满足时按格式选择合法 padding、调整分组或忽略该层，并验证导出与加载，不能直接假定所有实现都会失败。</p>
             </div>
           </div>
         </section>
@@ -299,7 +131,7 @@
         <section class="block" id="md4">
           <h2><span class="num">04</span>逐层流水线与显存</h2>
           <p>
-            逐层量化把“批在外、层在内”翻转为“层在外、批在内”：一次只把一层搬上设备，中间激活留在主机内存或磁盘，峰值从整模型降到单层。
+            逐层量化把“批在外、层在内”翻转为“层在外、批在内”：一次只把一层搬上设备，中间激活留在主机内存或磁盘，在适用实现中可降低峰值；缓存、常驻参数与辅助矩阵仍需单独计入。
           </p>
 
           <figure class="motion" style="margin:0 0 16px">
@@ -364,28 +196,12 @@
               <text x="907" y="256" font-size="10" text-anchor="middle" fill="#98a2b3">3s</text>
               <text x="20" y="278" font-size="11" fill="#98a2b3">柱高 ≈ 单层权重 + 辅助张量 + 当前批激活；峰值落在 ②→③，④ 后回到基线。</text>
             </svg>
-            <figcaption>图 4 · 每层重复相同步骤，任意时刻只有一层及其辅助张量占用显存</figcaption>
+            <figcaption>图 4 · 每层重复相同步骤；示意仅展示当前层，实际还需计入常驻与缓存张量</figcaption>
           </figure>
 
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>峰值来源</th><th>量级</th><th>处理方式</th></tr></thead>
-              <tbody>
-                <tr><td>单层权重</td><td>8B 模型约 0.5GB；超大模型单层可达 22GB 以上</td><td>层外参数常驻主机内存，按需载入</td></tr>
-                <tr><td>二阶统计（如 Hessian）</td><td>约等于该层权重，显存接近翻倍</td><td>降块大小、降批、多卡分箱</td></tr>
-                <tr><td>校准激活缓存</td><td>与校准条数 × 序列长度成正比</td><td>缓存到主机内存或分片落盘</td></tr>
-                <tr><td>视觉塔等整块模块</td><td>按模块整体载入，常被忽视</td><td>分阶段处理，或先量化文本层</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <p>峰值需同时计入在设备上的权重、激活缓存与求解辅助矩阵；逐层加载不意味着设备上始终只有这些张量。</p>
 
-          <div class="callout tip" style="margin-top:14px">
-            <span class="ci" data-icon="check"></span>
-            <div class="cb">
-              <b>多卡并行</b>
-              <p>各卡处理不相交的数据分片，在层边界汇总后再落盘。8B 与 30B-A3B 的耗时见 <a href="practices.html#p3">工程实践</a>。</p>
-            </div>
-          </div>
+          <p class="small muted">资源优化见 <a href="practices.html#p3">工程实践</a>，已记录的多卡耗时见 <a href="benchmarks.html#b-cost">同案例数据</a>。</p>
         </section>
 
         <!-- 05 -->
@@ -395,7 +211,7 @@
             <span class="ci" data-icon="info"></span>
             <div class="cb">
               <b>缓存怎么算</b>
-              <p>写入时按更低位宽落盘，读取时再还原。体积随序列变长。</p>
+              <p>写入设备缓存时压缩 K/V，读取时按注意力内核要求还原或直接参与低精度计算。体积随序列变长。</p>
             </div>
           </div>
 
@@ -403,7 +219,7 @@
             <div class="vz-head">
               <span class="vz-tag">图 5</span>
               <b>缓存写入 / 读取与是否量化的差别</b>
-              <span class="vz-sub">写入与读取：量化只改存储宽度，不改注意力计算</span>
+              <span class="vz-sub">写入与读取：压缩存取；计算精度由内核决定</span>
             </div>
             <div class="vz-body">
             <svg viewBox="0 0 1060 250" role="img" aria-label="KV Cache 写入与读取对比：FP16 未量化与 FP8 量化两条路径">
@@ -440,28 +256,7 @@
             <figcaption>图 5 · <b>缓存写入 / 读取与是否量化的差别</b></figcaption>
           </figure>
 
-          <div class="grid cols-2" style="margin-top:16px">
-            <div class="card tight">
-              <div class="kicker">PPL 诊断 · Phi-3-mini</div>
-              <h3>5.571 → 5.626 <span class="badge ghost">+1.0%</span></h3>
-              <p class="small muted mb0">64 条 × 512 token 校准后的实测值；仅作诊断指标，不作为验收口径。</p>
-            </div>
-            <div class="card tight">
-              <div class="kicker">GSM8K · Phi-3-mini · 实测</div>
-              <h3>0.8082 → 0.7900 <span class="badge ghost">−1.8pp</span></h3>
-              <p class="small muted mb0">该幅度在部分场景可接受，但不代表无损。</p>
-            </div>
-          </div>
-
-          <div class="callout warn" style="margin-top:16px">
-            <span class="ci" data-icon="alert"></span>
-            <div class="cb">
-              <b>两个隐性偏差</b>
-              <p>校准样本中的 padding 会污染缩放因子（64×512 的批次中有效位置可能仅约一万个）；
-              此外，部分推理栈在检测到检查点声明缓存量化方案时会自动启用 FP8 缓存，使“基线”本身也处于量化状态。
-              做对比时必须显式指定基线精度。</p>
-            </div>
-          </div>
+          <p class="small muted">Phi-3 的分数、校准设置与基线风险集中在 <a href="benchmarks.html#b-kv">KV Cache 实测</a>；本图只说明压缩存取，注意力计算精度取决于目标内核。</p>
         </section>
 
         <!-- 06 -->
@@ -471,107 +266,34 @@
             量化产物能否被加载，取决于描述文件与引擎解析逻辑是否一致：<strong>权重对了、元数据错了，同样加载失败</strong>。
           </p>
           <pre><code data-lang="json">{
-  "quant_method": "&lt;packing scheme&gt;",
-  "format": "&lt;fp8 / int4 / nvfp4 / mxfp4&gt;",
+  "quant_method": "compressed-tensors",
+  "format": "int-quantized",
   "config_groups": {
     "group_0": {
       "targets": ["Linear"],
-      "weights": { "num_bits": 4, "type": "float", "strategy": "group", "group_size": 16 },
-      "input_activations": { "num_bits": 8, "type": "float", "strategy": "group", "group_size": 16 }
+      "weights": { "num_bits": 8, "type": "int", "strategy": "channel", "symmetric": true, "dynamic": false },
+      "input_activations": { "num_bits": 8, "type": "int", "strategy": "token", "symmetric": true, "dynamic": true }
     }
   },
-  "ignore": ["lm_head", "model.embed_tokens", "*.mlp.gate", "*.visual.*"]
+  "ignore": ["lm_head"]
 }</code></pre>
 
           <div class="table-wrap" style="margin-top:16px">
             <table>
               <thead><tr><th>描述字段</th><th>必须写清的内容</th><th>写错的后果</th></tr></thead>
               <tbody>
-                <tr><td>format / quant_method</td><td>fp8 / int4 / nvfp4 / mxfp4，以及打包方式</td><td>引擎按错误格式解包</td></tr>
+                <tr><td>format / quant_method</td><td>格式标识与打包方式（如 int-quantized、pack-quantized），不可只填写 dtype</td><td>引擎按错误格式解包</td></tr>
                 <tr><td>config_groups</td><td>每组的权重与激活位宽、type、strategy、group_size</td><td>粒度或对称性不一致，数值错位</td></tr>
-                <tr><td>kv_cache_scheme（可选）</td><td>仅在目标格式支持 KV Cache 时写入：缓存位宽、strategy、静态或动态</td><td>compressed-tensors 当前不支持该字段；写入后可能被忽略，或导致基线被误量化</td></tr>
+                <tr><td>kv_cache_scheme（可选）</td><td>仅在目标格式支持 KV Cache 时写入：缓存位宽、strategy、静态或动态</td><td>该字段在生态中存在；本库核对的 ModelSlim 导出器固定为 null。还需确认引擎是否启用，并显式固定基线缓存精度</td></tr>
                 <tr><td>观察器与缩放因子</td><td>观察器类型、静态或动态、每层 scale</td><td>无法复现校准时的量化区间</td></tr>
                 <tr><td>ignore</td><td>跳过的层名模式</td><td>本应跳过的层被量化，精度骤降或对齐失败</td></tr>
               </tbody>
             </table>
           </div>
 
-          <figure class="vz wide" style="margin-top:16px">
-            <div class="vz-head">
-              <span class="vz-tag">图 6</span>
-              <b>Ignore 清单：这些层默认跳过量化</b>
-            </div>
-            <div class="vz-body">
-            <svg viewBox="0 0 1060 240" role="img" aria-label="忽略层清单图标矩阵：输出头、词嵌入、路由门控、视觉塔、首末层、敏感注意力层与非对齐列">
-              <rect x="20" y="24" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="42" cy="50" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M36,44 L48,56 M48,44 L36,56" stroke="#b42318" stroke-width="1.5"/>
-              <text x="60" y="54" font-size="11.5" fill="#344054" font-weight="600">lm_head · 输出头</text>
-              <text x="60" y="72" font-size="10.5" fill="#7b8fa2">直接决定 logits 分布</text>
-              <text x="60" y="88" font-size="10.5" fill="#98a2b3">误差无后续层吸收</text>
+          <p><code>ignore</code> 应来自模型结构、敏感度和目标 kernel 约束。首末层、路由器、视觉塔是否保留高精度需逐模型验证。</p>
 
-              <rect x="278" y="24" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="300" cy="50" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M294,44 L306,56 M306,44 L294,56" stroke="#b42318" stroke-width="1.5"/>
-              <text x="318" y="54" font-size="11.5" fill="#344054" font-weight="600">embed_tokens · 词嵌入</text>
-              <text x="318" y="72" font-size="10.5" fill="#7b8fa2">查表操作，不走矩阵乘</text>
-              <text x="318" y="88" font-size="10.5" fill="#98a2b3">量化仅降低显存占用，不提升速度</text>
-
-              <rect x="536" y="24" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="558" cy="50" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M552,44 L564,56 M564,44 L552,56" stroke="#b42318" stroke-width="1.5"/>
-              <text x="576" y="54" font-size="11.5" fill="#344054" font-weight="600">*.mlp.gate · 路由 / 门控</text>
-              <text x="576" y="72" font-size="10.5" fill="#7b8fa2">top-k 选择对扰动敏感</text>
-              <text x="576" y="88" font-size="10.5" fill="#98a2b3">误选专家会放大误差</text>
-
-              <rect x="794" y="24" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="816" cy="50" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M810,44 L822,56 M822,44 L810,56" stroke="#b42318" stroke-width="1.5"/>
-              <text x="834" y="54" font-size="11.5" fill="#344054" font-weight="600">*.visual.* · 视觉塔</text>
-              <text x="834" y="72" font-size="10.5" fill="#7b8fa2">整块模块，按块载入</text>
-              <text x="834" y="88" font-size="10.5" fill="#98a2b3">常与文本层分开处理</text>
-
-              <rect x="20" y="124" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="42" cy="150" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M36,144 L48,156 M48,144 L36,156" stroke="#b42318" stroke-width="1.5"/>
-              <text x="60" y="154" font-size="11.5" fill="#344054" font-weight="600">首层</text>
-              <text x="60" y="172" font-size="10.5" fill="#7b8fa2">输入分布尚未稳定</text>
-              <text x="60" y="188" font-size="10.5" fill="#98a2b3">统计量代表性差</text>
-
-              <rect x="278" y="124" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="300" cy="150" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M294,144 L306,156 M306,144 L294,156" stroke="#b42318" stroke-width="1.5"/>
-              <text x="318" y="154" font-size="11.5" fill="#344054" font-weight="600">末层</text>
-              <text x="318" y="172" font-size="10.5" fill="#7b8fa2">输出误差无后续层吸收</text>
-              <text x="318" y="188" font-size="10.5" fill="#98a2b3">对精度下降最敏感</text>
-
-              <rect x="536" y="124" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="558" cy="150" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M552,144 L564,156 M564,144 L552,156" stroke="#b42318" stroke-width="1.5"/>
-              <text x="576" y="154" font-size="11.5" fill="#344054" font-weight="600">敏感注意力层</text>
-              <text x="576" y="172" font-size="10.5" fill="#7b8fa2">离群通道集中</text>
-              <text x="576" y="188" font-size="10.5" fill="#98a2b3">需先做敏感层分析</text>
-
-              <rect x="794" y="124" width="245" height="84" rx="10" fill="#fdf4e6" stroke="#f2e0c2"/>
-              <circle cx="816" cy="150" r="9" fill="#fdecea" stroke="#f2c9c4"/>
-              <path d="M810,144 L822,156 M822,144 L810,156" stroke="#b42318" stroke-width="1.5"/>
-              <text x="834" y="154" font-size="11.5" fill="#344054" font-weight="600">非对齐列</text>
-              <text x="834" y="172" font-size="10.5" fill="#7b8fa2">列数不能被 group 整除</text>
-              <text x="834" y="188" font-size="10.5" fill="#98a2b3">保存或前向直接失败</text>
-
-              <text x="20" y="230" font-size="11" fill="#667085">取舍：忽略层越多，精度越稳、压缩收益越小；清单应在初始化阶段确定。</text>
-            </svg>
-            </div>
-            <figcaption>图 6 · <b>Ignore 清单：这些层默认跳过量化</b></figcaption>
-          </figure>
-
-          <div class="callout warn" style="margin-top:16px">
-            <span class="ci" data-icon="alert"></span>
-            <div class="cb">
-              <b>加载成功不等于获得加速</b>
-              <p>通用推理库直接加载量化检查点时，通常只做反量化再走浮点算子——精度一致，速度未提升。要获得吞吐收益，必须由支持该格式的引擎接管算子路径。</p>
-            </div>
-          </div>
+          <p class="small muted">性能条件与加载兼容性见 <a href="hardware.html#h-performance">部署页</a>。以上字段仅为结构示意，实际 schema 必须与所选导出器版本一致。</p>
           <div class="callout tip" style="margin-top:12px">
             <span class="ci" data-icon="check"></span>
             <div class="cb">
@@ -590,16 +312,16 @@
               <p class="small muted mb0">权重、激活和 KV 各占多少。</p>
               <span class="more">打开首页 →</span>
             </a>
-            <a class="card" href="practices.html#p3">
+            <a class="card" href="benchmarks.html#b-cost">
               <div class="kicker">同一组耗时</div>
               <h3>多卡加速比</h3>
-              <p class="small muted mb0">8B 与 30B-A3B 的秒数和倍数只写在工程实践。</p>
+              <p class="small muted mb0">8B 与 30B-A3B 的秒数和倍数集中在实测页。</p>
               <span class="more">查看柱状图 →</span>
             </a>
             <a class="card" href="benchmarks.html#b-eval">
               <div class="kicker">PPL 的用法</div>
               <h3>验收口径</h3>
-              <p class="small muted mb0">本节的 PPL 只是诊断例子。验收规则在实测页。</p>
+              <p class="small muted mb0">PPL 诊断例子与任务验收规则集中在实测页。</p>
               <span class="more">查看口径 →</span>
             </a>
           </div>
@@ -626,7 +348,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>

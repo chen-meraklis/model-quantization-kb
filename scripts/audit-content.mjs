@@ -59,6 +59,9 @@ for (const entry of entries) {
     for (const match of field.matchAll(/\bhref=["']([^"']+)["']/g)) checkLink('algorithms.html', match[1]);
   }
 }
+for (const step of steps) {
+  for (const [, reference] of step.read || []) checkLink('pipeline.html', reference);
+}
 const duplicates = [...prose].filter(([, files]) => files.size > 1).map(([text, files]) => ({ text, files: [...files] }));
 const report = { pages: inventory.length, entries: entries.length, steps: steps.length, terms: context.window.TERMS?.length || 0, inventory, exactRepeatedParagraphs: duplicates, errors: [...new Set(errors)].sort() };
 if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));

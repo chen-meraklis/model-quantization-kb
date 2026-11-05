@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>硬件与部署 · 大模型量化知识库</title>
 <meta name="description" content="昇腾硬件平台与推理引擎对量化模式的支持差异、导出格式与引擎的匹配关系、部署前检查清单。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 </head>
 <body data-page="hardware" data-crumb="硬件与部署">
 
@@ -154,7 +154,7 @@
       <p>
         通常通过“模型 × 量化模式”的支持矩阵给结论：<code>√</code> 表示已验证，<code>-</code> 表示未验证。
         未验证组合可以尝试，但量化效果与功能稳定性不由保证。
-        C8、稀疏、PD-Mix 与 W8A16 的引擎范围以本节表格为准，其他页只引到这里。
+        下表范围为本库所引 msModelSlim 最佳实践与适配版本。C8 是该工具的能力标签；表中“仅 MindIE”描述这些已记录路径，不代表其他生态没有 KV、注意力或稀疏量化实现。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
@@ -374,38 +374,15 @@
       <h2><span class="num">04</span>格式 × 引擎矩阵</h2>
       <p>
         各类格式分别面向 HF / vLLM 通用生态与昇腾自研栈。
-        <strong>生态覆盖与能力上限通常此消彼长</strong>，格式选择实际上决定了目标生态。
+        格式规范、导出器实现和引擎消费能力需分别核对。下表的能力范围指本地核对的 ModelSlim 导出器，不代表格式规范的上限。
       </p>
-
-      <div class="compare">
-        <div class="cmp amber">
-          <h4>compressed-tensors <span class="badge ghost">生态宽 · 能力窄</span></h4>
-          <p>HF 系产物的事实标准，vLLM、SGLang、llm-compressor 等可直接读取。</p>
-          <ul>
-            <li>当前只有 W8A8 静态 / 动态两种</li>
-            <li>不支持 KV Cache 量化与分布式导出</li>
-            <li>不能用 <code>--quantization ascend</code> 加载</li>
-          </ul>
-          <div class="cmp-foot">代价：能力上限受生态约定限制，昇腾侧特性无法表达。</div>
-        </div>
-        <div class="cmp teal">
-          <h4>AscendV1 <span class="badge ghost">能力宽 · 生态窄</span></h4>
-          <p>昇腾侧原生落盘格式，逐层标注量化类型，覆盖 20+ 模式。</p>
-          <ul>
-            <li>主要面向 vLLM-Ascend 与 MindIE</li>
-            <li>支持 KV Cache、稀疏与分布式导出</li>
-            <li>MXFP8 必须用它落盘</li>
-          </ul>
-          <div class="cmp-foot">代价：跨生态通用性弱，换栈通常要转换或重新导出。</div>
-        </div>
-      </div>
 
       <div class="table-wrap">
         <table>
           <thead><tr><th>导出格式</th><th>主要消费方</th><th>能力上限</th><th>明显限制</th></tr></thead>
           <tbody>
             <tr><td><a href="#algo-f-ascendv1">AscendV1</a></td><td>vLLM-Ascend、MindIE</td><td>逐层标注量化类型，覆盖 20+ 模式，支持分布式导出</td><td>跨生态通用性弱</td></tr>
-            <tr><td><a href="#algo-f-compressed-tensors">compressed-tensors</a></td><td>HF 生态、vLLM 系</td><td>当前仅 W8A8 静态 / 动态</td><td>不支持 KV Cache 与分布式导出；不可用 <code>--quantization ascend</code> 加载</td></tr>
+            <tr><td><a href="#algo-f-compressed-tensors">compressed-tensors</a></td><td>HF 生态、vLLM 系</td><td>ModelSlim 当前 handler：W8A8 静态 / 动态</td><td>该导出器不支持 KV 与分布式导出；Ascend 私有加载参数不适用于此产物</td></tr>
             <tr><td><a href="#algo-f-mindie">MindIE SD</a></td><td>MindIE SD</td><td>面向多模态生成</td><td>需配合多模态生成配置协议</td></tr>
             <tr><td><a href="#algo-f-modelslim-convert">modelslim_convert</a></td><td>格式转换</td><td>FP8 block / INT4 packed / FLOAT / MXFP8 之间转换</td><td>纯权重转换，不重新做校准</td></tr>
           </tbody>
@@ -415,11 +392,22 @@
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>产物格式不可互换加载</b>
-          <p>更换推理栈或模型品类时，通常需要重新导出；MXFP8 必须用 AscendV1 落盘。</p>
+          <p>同一规范也有不同子方案和版本，必须核对具体 checkpoint 与 loader。所引 ModelSlim MXFP8 路径使用 AscendV1，不能推断其他生态的 MXFP8 也只能采用该格式。</p>
         </div>
       </div>
-    </section>
+    <p class="small muted">核对依据：<a href="https://gitcode.com/Ascend/msmodelslim/blob/1520f29827939977b035abd6da0e0c91b7ac5b6d/msmodelslim/format/compressed_tensors_format/compressed_tensors.py" target="_blank" rel="noopener">ModelSlim 导出 handler</a>；<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/examples/quantization_kv_cache/README.md" target="_blank" rel="noopener">llm-compressor KV 示例</a>支持 <code>kv_cache_scheme</code> 并导出压缩检查点，说明生态能力不能由单一保存器限定。</p></section>
 
+<section class="block" id="h-performance">
+      <h2>性能收益：先确认瓶颈与内核</h2>
+      <p>低位宽能减少张量存储，但服务吞吐还取决于访存、计算、反量化与调度的总成本。位宽比不能直接换算为加速倍数。</p>
+      <div class="table-wrap"><table><thead><tr><th>场景</th><th>可能的收益路径</th><th>验证条件</th></tr></thead><tbody>
+        <tr><td>带宽受限的 decode</td><td>W4A16 等 weight-only 减少权重读取，融合解包/反量化后仍可能提速</td><td>确认实际打包格式、融合 kernel、批大小与权重复用；额外反量化成本可能抵消收益</td></tr>
+        <tr><td>计算受限的 prefill / 大批量</td><td>W8A8、FP8、FP4 等可使用低精度矩阵乘</td><td>硬件和内核支持该组合，尺寸对齐，统计/转换开销不成为新瓶颈</td></tr>
+        <tr><td>长上下文或大并发</td><td>KV 压缩可降低缓存容量与读写带宽</td><td>核对缓存 dtype、scale、注意力后端和质量；节省空间不等于固定吞吐增益</td></tr>
+        <tr><td>稀疏与剪枝</td><td>结构被内核利用时才可能降低计算或读取成本</td><td>区分 2:4、浮点置零、码本与专家剪枝；仅把权重置零不保证文件变小或执行变快</td></tr>
+      </tbody></table></div>
+      <p>记录硬件、版本、模型 revision、实际算子路径、批大小、输入/输出长度与并发；分别报告 TTFT、TPOT、tokens/s 和峰值显存。质量协议见 <a href="benchmarks.html#b-eval">实测页</a>。Transformers 等库是否加速取决于已启用的后端，不能仅凭库名下结论。</p>
+    </section>
     <section class="block">
       <h2><span class="num">05</span>部署前检查清单</h2>
       <p>
@@ -432,7 +420,7 @@
           <h3>文件与格式</h3>
           <ul class="small">
             <li><code>quant_model_description.json</code> 与实际权重同批产出、内容一致</li>
-            <li>权重分片数量与 <code>part_file_size</code> 对应，缺片会静默错位</li>
+            <li>核对索引中的分片、张量名、shape 与实际文件；缺片或键名不匹配通常导致加载失败</li>
             <li>确认目标引擎只吃某一种格式，必要时先用 <a href="algorithms.html#algo-f-modelslim-convert">modelslim_convert</a> 转换</li>
           </ul>
         </div>
@@ -441,7 +429,7 @@
           <h3>运行时</h3>
           <ul class="small">
             <li>transformers 版本切换到推理引擎要求（可能与量化阶段不同）</li>
-            <li>先健康检查，再预热请求；首次请求结果可能异常，应丢弃</li>
+            <li>先健康检查，再预热和验收；预热不计入稳态性能，乱码等错误必须定位后再发布</li>
             <li>关注端口占用、OOM、通信后端回退、图模式捕获限制等告警</li>
           </ul>
         </div>
@@ -508,7 +496,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>

@@ -739,6 +739,7 @@
         '<div class="step-flow">' +
         flowCell('目标', '#0b4a7a', s.objective) +
         flowCell('关键动作', '#0e7c86', s.ops) +
+        ((s.read || []).length ? '<div class="sf"><div class="sf-k">主题详解</div><ul>' + s.read.map(function (link) { return '<li><a href="' + esc(link[1]) + '">' + esc(link[0]) + '</a></li>'; }).join('') + '</ul></div>' : '') +
         flowCell('产出物', '#1d7a4c', s.outputs) +
         flowCell('风险边界', '#b26a00', s.risks) +
         '</div>' +

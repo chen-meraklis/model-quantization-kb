@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>术语表 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化知识库术语表：数值格式、量化粒度、参数获取方式、量化模式、算法机制与工程术语的准确定义与对照。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 </head>
 <body data-page="glossary" data-crumb="术语表">
 
@@ -26,8 +26,7 @@
       <h2><span class="num">01</span>术语在知识体系中的位置</h2>
       <p>
         术语按检索区的五组排列：数值表示、粒度与参数获取、模式与结构、算法与机制、工程与评测。
-        前四步层层收敛：先确定数值怎么存，再确定多少元素共享参数，然后组成模式，最后由工程与评测决定能不能用。
-        算法与机制是并列的第五组。
+        从数值、统计到模式逐步收敛；算法提供误差处理方法，工程与评测确认能否交付。完整教学图在 <a href="concepts.html">核心概念</a>，此处只保留短释义。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
@@ -164,111 +163,7 @@
           </div>
         </div>
 
-        <figure class="vz wide" style="margin:18px 0 6px">
-          <div class="vz-head">
-            <span class="vz-tag">图 2</span>
-            <b>格式光谱：位宽分配方式决定取舍</b>
-            <span class="vz-sub">横轴动态范围 · 纵轴表示精度</span>
-          </div>
-          <div class="vz-body">
-          <svg viewBox="0 58 1060 462" role="img" aria-label="数值格式光谱：横轴为动态范围，纵轴为表示精度，标出 INT8、FP8 E4M3、FP8 E5M2、MXFP8、MXFP4、NVFP4、INT4 的位置与各自牺牲和换来的能力">
-            <defs>
-              <marker id="gAarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-              </marker>
-            </defs>
 
-            <line x1="96" y1="356" x2="1006" y2="356" stroke="#d5e5f2" marker-end="url(#gAarr)"/>
-            <line x1="96" y1="356" x2="96" y2="70" stroke="#d5e5f2" marker-end="url(#gAarr)"/>
-
-            <line x1="260" y1="70" x2="260" y2="356" stroke="#eef1f5"/>
-            <line x1="470" y1="70" x2="470" y2="356" stroke="#eef1f5"/>
-            <line x1="680" y1="70" x2="680" y2="356" stroke="#eef1f5"/>
-            <line x1="890" y1="70" x2="890" y2="356" stroke="#eef1f5"/>
-            <line x1="96" y1="140" x2="1006" y2="140" stroke="#eef1f5"/>
-            <line x1="96" y1="220" x2="1006" y2="220" stroke="#eef1f5"/>
-            <line x1="96" y1="300" x2="1006" y2="300" stroke="#eef1f5"/>
-
-            <text x="86" y="76" font-size="10.5" fill="#98a2b3" text-anchor="end">高</text>
-            <text x="86" y="352" font-size="10.5" fill="#98a2b3" text-anchor="end">低</text>
-            <text x="70" y="213" font-size="11" fill="#5b7185" text-anchor="middle" transform="rotate(-90 70 213)">表示精度 →</text>
-            <text x="100" y="378" font-size="10.5" fill="#98a2b3">窄</text>
-            <text x="1000" y="378" font-size="10.5" fill="#98a2b3" text-anchor="end">宽</text>
-            <text x="553" y="378" font-size="11" fill="#5b7185" text-anchor="middle">动态范围 →</text>
-
-            <text x="110" y="84" font-size="10.5" fill="#5b7185">INT 是定点，位宽全给幅值；FP8 分指数位，范围大、尾数少</text>
-
-            <circle cx="215" cy="130" r="6" fill="#0b4a7a" stroke="#fff" stroke-width="2"/>
-            <text x="228" y="126" font-size="11.5" font-weight="600" fill="#0b4a7a">INT8 · 定点 0 指数</text>
-
-            <circle cx="150" cy="320" r="6" fill="#5b7185" stroke="#fff" stroke-width="2"/>
-            <text x="162" y="316" font-size="11.5" font-weight="600" fill="#5b7185">INT4 · 定点 0 指数</text>
-
-            <circle cx="430" cy="160" r="6" fill="#0e7c86" stroke="#fff" stroke-width="2"/>
-            <text x="442" y="156" font-size="11.5" font-weight="600" fill="#0e7c86">FP8 E4M3 · 指数 4 位</text>
-
-            <circle cx="575" cy="225" r="6" fill="#3f8f9b" stroke="#fff" stroke-width="2"/>
-            <text x="587" y="221" font-size="11.5" font-weight="600" fill="#3f8f9b">FP8 E5M2 · 指数 5 位</text>
-
-            <circle cx="845" cy="125" r="6" fill="#6b4c9a" stroke="#fff" stroke-width="2"/>
-            <text x="833" y="121" font-size="11.5" font-weight="600" fill="#6b4c9a" text-anchor="end">MXFP8 · E8M0 / 32</text>
-
-            <circle cx="760" cy="285" r="6" fill="#b26a00" stroke="#fff" stroke-width="2"/>
-            <text x="748" y="281" font-size="11.5" font-weight="600" fill="#b26a00" text-anchor="end">NVFP4 · FP8 scale / 16</text>
-
-            <circle cx="895" cy="330" r="6" fill="#8a6bb8" stroke="#fff" stroke-width="2"/>
-            <text x="883" y="326" font-size="11.5" font-weight="600" fill="#8a6bb8" text-anchor="end">MXFP4 · E8M0 / 32</text>
-
-            <text x="640" y="96" font-size="10.5" fill="#5b7185">加分组 scale →</text>
-            <line x1="640" y1="102" x2="796" y2="112" stroke="#b6c8d8" stroke-dasharray="4 4" marker-end="url(#gAarr)"/>
-
-            <text x="110" y="346" font-size="10.5" fill="#98a2b3">同一位宽下，范围与精度此消彼长</text>
-
-            <line x1="28" y1="384" x2="1032" y2="384" stroke="#e4e7ec"/>
-            <text x="32" y="402" font-size="10.5" fill="#98a2b3">逐个格式看取舍：</text>
-
-            <rect x="32" y="414" width="10" height="10" rx="2" fill="#0b4a7a"/>
-            <text x="48" y="423" font-size="11.5" font-weight="600" fill="#0b4a7a">INT8</text>
-            <text x="48" y="439" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 范围（±127）</text>
-            <text x="48" y="454" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 254 级均匀</text>
-
-            <rect x="282" y="414" width="10" height="10" rx="2" fill="#0e7c86"/>
-            <text x="298" y="423" font-size="11.5" font-weight="600" fill="#0e7c86">FP8 E4M3</text>
-            <text x="298" y="439" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 尾数（3 位）</text>
-            <text x="298" y="454" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 最大 448</text>
-
-            <rect x="532" y="414" width="10" height="10" rx="2" fill="#3f8f9b"/>
-            <text x="548" y="423" font-size="11.5" font-weight="600" fill="#3f8f9b">FP8 E5M2</text>
-            <text x="548" y="439" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 精度（2 位尾数）</text>
-            <text x="548" y="454" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 最大 57344</text>
-
-            <rect x="782" y="414" width="10" height="10" rx="2" fill="#6b4c9a"/>
-            <text x="798" y="423" font-size="11.5" font-weight="600" fill="#6b4c9a">MXFP8</text>
-            <text x="798" y="439" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 末维 32 对齐</text>
-            <text x="798" y="454" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 块级范围</text>
-
-            <rect x="32" y="472" width="10" height="10" rx="2" fill="#8a6bb8"/>
-            <text x="48" y="481" font-size="11.5" font-weight="600" fill="#8a6bb8">MXFP4</text>
-            <text x="48" y="497" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 元素仅 4 位</text>
-            <text x="48" y="512" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 接近 MX 的范围</text>
-
-            <rect x="282" y="472" width="10" height="10" rx="2" fill="#b26a00"/>
-            <text x="298" y="481" font-size="11.5" font-weight="600" fill="#b26a00">NVFP4</text>
-            <text x="298" y="497" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 16 元素组元数据</text>
-            <text x="298" y="512" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 比 MXFP4 更细</text>
-
-            <rect x="532" y="472" width="10" height="10" rx="2" fill="#5b7185"/>
-            <text x="548" y="481" font-size="11.5" font-weight="600" fill="#5b7185">INT4</text>
-            <text x="548" y="497" font-size="11" fill="#5b7185"><tspan fill="#b42318">牺牲</tspan> 仅 16 个取值</text>
-            <text x="548" y="512" font-size="11" fill="#5b7185"><tspan fill="#1d7a4c">换来</tspan> 体积减半</text>
-
-            <text x="798" y="481" font-size="11.5" font-weight="600" fill="#5b7185">读法</text>
-            <text x="798" y="497" font-size="11" fill="#5b7185">越靠右：范围越大</text>
-            <text x="798" y="512" font-size="11" fill="#5b7185">越靠上：精度越高</text>
-          </svg>
-          </div>
-          <figcaption>图 2 · <b>格式的差别不是「先进与否」</b>，而是把位宽分给指数还是尾数、要不要额外分组 scale。</figcaption>
-        </figure>
 
         <div class="group-head"><span class="dot" style="background:#0e7c86"></span><b>粒度与参数获取</b></div>
         <div class="term-grid">
@@ -289,7 +184,7 @@
           </div>
           <div class="term">
             <b>per-token</b><span class="en">Per-Token Quantization</span>
-            <p>按每个 token 统计 scale；decode 单 token 时退化。</p>
+            <p>每个 token 共享一组 scale；统计时机需另行说明。</p>
             <div class="rel">→ <a href="concepts.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8d">W8A8 动态</a></div>
           </div>
           <div class="term">
@@ -309,209 +204,14 @@
           </div>
           <div class="term">
             <b>动态量化</b><span class="en">Dynamic Quantization</span>
-            <p>运行时逐 token 统计 scale，免校准、多一次规约。</p>
+            <p>运行时按输入计算量化参数；可按 tensor、token、group 等粒度统计。</p>
             <div class="rel">→ <a href="concepts.html#c4">静态与动态</a></div>
           </div>
         </div>
 
-        <figure class="vz wide" style="margin:18px 0 14px">
-          <div class="vz-head">
-            <span class="vz-tag">图 3</span>
-            <b>粒度层级：一个 scale 覆盖多少元素</b>
-            <span class="vz-sub">描边范围内的元素共享参数</span>
-          </div>
-          <div class="vz-body">
-          <svg viewBox="0 58 1060 262" role="img" aria-label="量化粒度层级：per-tensor、per-channel、per-group 32 或 128、per-token 四种粒度下，一个缩放因子覆盖的元素范围与参数数量">
-            <defs>
-              <pattern id="gBcell" width="10" height="10" patternUnits="userSpaceOnUse">
-                <rect width="9" height="9" fill="#f4f8fb" stroke="#e4e7ec" stroke-width=".6"/>
-              </pattern>
-              <marker id="gBarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-              </marker>
-            </defs>
 
-            <text x="28" y="78" font-size="11.5" font-weight="600" fill="#0b4a7a">per-tensor</text>
-            <text x="28" y="94" font-size="10.5" fill="#98a2b3">整张量 1 组参数</text>
-            <rect x="88" y="104" width="80" height="80" fill="url(#gBcell)"/>
-            <rect x="86" y="102" width="84" height="84" rx="3" fill="none" stroke="#0b4a7a" stroke-width="2"/>
-            <text x="28" y="206" font-size="11" font-weight="600" fill="#0b4a7a">1 个 scale</text>
-            <text x="28" y="222" font-size="10.5" fill="#5b7185">覆盖 64 元素</text>
 
-            <path d="M230,144 L244,144" stroke="#b6c8d8" marker-end="url(#gBarr)"/>
 
-            <text x="250" y="78" font-size="11.5" font-weight="600" fill="#0e7c86">per-channel</text>
-            <text x="250" y="94" font-size="10.5" fill="#98a2b3">每个输出通道 1 组</text>
-            <rect x="310" y="104" width="80" height="80" fill="url(#gBcell)"/>
-            <rect x="310" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="320" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="330" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="340" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="350" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="360" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="370" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <rect x="380" y="104" width="10" height="80" fill="none" stroke="#0e7c86" stroke-width="1.2"/>
-            <text x="250" y="206" font-size="11" font-weight="600" fill="#0e7c86">8 个 scale</text>
-            <text x="250" y="222" font-size="10.5" fill="#5b7185">每列 8 元素</text>
-
-            <path d="M452,144 L466,144" stroke="#b6c8d8" marker-end="url(#gBarr)"/>
-
-            <text x="472" y="78" font-size="11.5" font-weight="600" fill="#1d7a4c">per-group 32 / 128</text>
-            <text x="472" y="94" font-size="10.5" fill="#98a2b3">每组固定元素数 1 组</text>
-            <rect x="532" y="104" width="80" height="80" fill="url(#gBcell)"/>
-            <rect x="532" y="104" width="20" height="20" fill="#eef7f8"/>
-            <rect x="532" y="104" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="552" y="104" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="572" y="104" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="592" y="104" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="532" y="124" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="552" y="124" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="572" y="124" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="592" y="124" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="532" y="144" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="552" y="144" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="572" y="144" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="592" y="144" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="532" y="164" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="552" y="164" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="572" y="164" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <rect x="592" y="164" width="20" height="20" fill="none" stroke="#1d7a4c" stroke-width="1.2"/>
-            <text x="472" y="206" font-size="11" font-weight="600" fill="#1d7a4c">16 个 scale</text>
-            <text x="472" y="222" font-size="10.5" fill="#5b7185">每组 32/128（图中示意 4）</text>
-
-            <path d="M674,144 L688,144" stroke="#b6c8d8" marker-end="url(#gBarr)"/>
-
-            <text x="694" y="78" font-size="11.5" font-weight="600" fill="#b26a00">per-token</text>
-            <text x="694" y="94" font-size="10.5" fill="#98a2b3">每个 token 1 组参数</text>
-            <rect x="754" y="104" width="80" height="80" fill="url(#gBcell)"/>
-            <rect x="754" y="104" width="80" height="10" fill="#fdf4e6"/>
-            <rect x="754" y="114" width="80" height="10" fill="#fff"/>
-            <rect x="754" y="124" width="80" height="10" fill="#fdf4e6"/>
-            <rect x="754" y="134" width="80" height="10" fill="#fff"/>
-            <rect x="754" y="144" width="80" height="10" fill="#fdf4e6"/>
-            <rect x="754" y="154" width="80" height="10" fill="#fff"/>
-            <rect x="754" y="164" width="80" height="10" fill="#fdf4e6"/>
-            <rect x="754" y="174" width="80" height="10" fill="#fff"/>
-            <rect x="754" y="104" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="114" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="124" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="134" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="144" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="154" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="164" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <rect x="754" y="174" width="80" height="10" fill="none" stroke="#b26a00" stroke-width="1.4"/>
-            <text x="694" y="206" font-size="11" font-weight="600" fill="#b26a00">scale 数 = token 数（随序列↑）</text>
-            <text x="694" y="222" font-size="10.5" fill="#5b7185">每行 = 1 个 token</text>
-
-            <line x1="950" y1="242" x2="950" y2="92" stroke="#b6c8d8" marker-end="url(#gBarr)"/>
-            <line x1="1000" y1="242" x2="1000" y2="92" stroke="#b6c8d8" marker-end="url(#gBarr)"/>
-            <text x="936" y="168" font-size="11.5" font-weight="600" fill="#1d7a4c" text-anchor="middle" transform="rotate(-90 936 168)">精度 ↑</text>
-            <text x="1018" y="168" font-size="11.5" font-weight="600" fill="#b26a00" text-anchor="middle" transform="rotate(-90 1018 168)">元数据与归约开销 ↑</text>
-
-            <text x="28" y="266" font-size="11" fill="#5b7185">越往右，统计单位越贴近局部分布；代价是 scale 变多、归约与元数据开销上升。</text>
-            <text x="28" y="288" font-size="10.5" fill="#98a2b3">per-token 与 per-group 不是包含关系：前者按 token 统计激活，后者按固定元素块统计权重。</text>
-          </svg>
-          </div>
-          <figcaption>图 3 · <b>粒度不是越细越好</b>。更细更贴局部分布，scale 和归约也更多。</figcaption>
-        </figure>
-
-        <figure class="motion">
-          <div class="motion-bar">
-            <span class="lab"><i class="dot"></i><b>动图</b> 静态校准 vs 动态校准</span>
-            <button class="mbtn" type="button">暂停</button>
-          </div>
-          <svg viewBox="0 0 1060 240" role="img" aria-label="静态与动态量化对比：静态在校准集上离线求一次 scale 并全序列复用，动态在推理时逐 token 求 scale">
-            <defs>
-              <marker id="gCarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-              </marker>
-            </defs>
-
-            <rect x="24" y="44" width="124" height="62" rx="8" fill="#f4f8fb" stroke="#d5e5f2"/>
-            <text x="38" y="68" font-size="12.5" font-weight="600" fill="#0b4a7a">静态</text>
-            <text x="38" y="86" font-size="10.5" fill="#5b7185">校准集离线求一次</text>
-            <text x="38" y="99" font-size="10.5" fill="#5b7185">推理时不再统计</text>
-
-            <g class="m-seq" style="animation-delay:0s">
-              <rect x="172" y="48" width="196" height="56" rx="8" fill="#fff" stroke="#b9d3e8"/>
-              <circle cx="190" cy="70" r="8" fill="#0b4a7a"/>
-              <text x="190" y="73.5" font-size="10.5" fill="#fff" text-anchor="middle">1</text>
-              <text x="206" y="66" font-size="11.5" font-weight="600" fill="#0b4a7a">校准集前向</text>
-              <text x="206" y="82" font-size="10.5" fill="#5b7185">代表性样本过一遍</text>
-              <text x="206" y="96" font-size="10.5" fill="#98a2b3">只统计，不落盘</text>
-            </g>
-
-            <line x1="368" y1="76" x2="390" y2="76" class="m-dash" stroke="#b6c8d8" marker-end="url(#gCarr)"/>
-
-            <g class="m-seq" style="animation-delay:1.2s">
-              <rect x="394" y="48" width="196" height="56" rx="8" fill="#fff" stroke="#b9d3e8"/>
-              <circle cx="412" cy="70" r="8" fill="#0b4a7a"/>
-              <text x="412" y="73.5" font-size="10.5" fill="#fff" text-anchor="middle">2</text>
-              <text x="428" y="66" font-size="11.5" font-weight="600" fill="#0b4a7a">求一次 scale</text>
-              <text x="428" y="82" font-size="10.5" fill="#5b7185">max|·| 落到张量或通道</text>
-              <text x="428" y="96" font-size="10.5" fill="#98a2b3">离群值此时定型</text>
-            </g>
-
-            <line x1="590" y1="76" x2="612" y2="76" class="m-dash" stroke="#b6c8d8" marker-end="url(#gCarr)"/>
-
-            <g class="m-seq" style="animation-delay:2.4s">
-              <rect x="616" y="48" width="196" height="56" rx="8" fill="#fff" stroke="#b9d3e8"/>
-              <circle cx="634" cy="70" r="8" fill="#0b4a7a"/>
-              <text x="634" y="73.5" font-size="10.5" fill="#fff" text-anchor="middle">3</text>
-              <text x="650" y="66" font-size="11.5" font-weight="600" fill="#0b4a7a">冻结并复用</text>
-              <text x="650" y="82" font-size="10.5" fill="#5b7185">全序列同一组参数</text>
-              <text x="650" y="96" font-size="10.5" fill="#98a2b3">不再依赖当前输入</text>
-            </g>
-
-            <rect x="836" y="48" width="204" height="56" rx="8" fill="#fdf4e6" stroke="#f2e0c2"/>
-            <text x="850" y="72" font-size="11" fill="#b42318">分布漂移 → 误差被放大</text>
-            <text x="850" y="90" font-size="10.5" fill="#7a4a00">一次校准覆盖整条序列</text>
-
-            <rect x="24" y="146" width="124" height="62" rx="8" fill="#eef7f8" stroke="#c9e3e5"/>
-            <text x="38" y="170" font-size="12.5" font-weight="600" fill="#0e7c86">动态</text>
-            <text x="38" y="188" font-size="10.5" fill="#5b7185">推理时逐 token 统计</text>
-            <text x="38" y="201" font-size="10.5" fill="#5b7185">无需校准集</text>
-
-            <g class="m-seq" style="animation-delay:3.6s">
-              <rect x="172" y="150" width="196" height="56" rx="8" fill="#fff" stroke="#c9e3e5"/>
-              <circle cx="190" cy="172" r="8" fill="#0e7c86"/>
-              <text x="190" y="175.5" font-size="10.5" fill="#fff" text-anchor="middle">1</text>
-              <text x="206" y="168" font-size="11.5" font-weight="600" fill="#0e7c86">当前 token</text>
-              <text x="206" y="184" font-size="10.5" fill="#5b7185">取第 t 步激活</text>
-              <text x="206" y="198" font-size="10.5" fill="#98a2b3">分布随步变化</text>
-              <circle class="m-blink" cx="352" cy="164" r="3" fill="#1d7a4c"/>
-            </g>
-
-            <line x1="368" y1="178" x2="390" y2="178" class="m-dash" stroke="#b6c8d8" marker-end="url(#gCarr)"/>
-
-            <g class="m-seq" style="animation-delay:4.8s">
-              <rect x="394" y="150" width="196" height="56" rx="8" fill="#fff" stroke="#c9e3e5"/>
-              <circle cx="412" cy="172" r="8" fill="#0e7c86"/>
-              <text x="412" y="175.5" font-size="10.5" fill="#fff" text-anchor="middle">2</text>
-              <text x="428" y="168" font-size="11.5" font-weight="600" fill="#0e7c86">逐 token 归约</text>
-              <text x="428" y="184" font-size="10.5" fill="#5b7185">每步求 max|·|</text>
-              <text x="428" y="198" font-size="10.5" fill="#98a2b3">多一次规约开销</text>
-            </g>
-
-            <line x1="590" y1="178" x2="612" y2="178" class="m-dash" stroke="#b6c8d8" marker-end="url(#gCarr)"/>
-
-            <g class="m-seq" style="animation-delay:6s">
-              <rect x="616" y="150" width="196" height="56" rx="8" fill="#fff" stroke="#c9e3e5"/>
-              <circle cx="634" cy="172" r="8" fill="#0e7c86"/>
-              <text x="634" y="175.5" font-size="10.5" fill="#fff" text-anchor="middle">3</text>
-              <text x="650" y="168" font-size="11.5" font-weight="600" fill="#0e7c86">即时 scale</text>
-              <text x="650" y="184" font-size="10.5" fill="#5b7185">量化完即丢弃</text>
-              <text x="650" y="198" font-size="10.5" fill="#98a2b3">尺度随 token 变化</text>
-            </g>
-
-            <rect x="836" y="150" width="204" height="56" rx="8" fill="#f2f7f4" stroke="#cfe8da"/>
-            <text x="850" y="174" font-size="11" fill="#1d7a4c">每步多一次规约</text>
-            <text x="850" y="192" font-size="10.5" fill="#175c3a">免校准，尺度随 token 变</text>
-
-            <text x="530" y="228" font-size="10.5" fill="#98a2b3" text-anchor="middle">同一激活张量：静态以一组 scale 覆盖全部 token，动态为每个 token 即时计算一组。</text>
-          </svg>
-          <figcaption>图 4 · 同一激活张量：静态以一组 scale 覆盖全程，动态按 token 即时计算</figcaption>
-        </figure>
 
         <div class="group-head"><span class="dot" style="background:#1d7a4c"></span><b>模式与结构</b></div>
         <div class="term-grid">
@@ -532,13 +232,13 @@
           </div>
           <div class="term">
             <b>W4A8</b><span class="en">Weight 4-bit, Activation 8-bit</span>
-            <p>权重 4 位、激活 8 位，避开激活离群值放大。</p>
+            <p>权重 4 位、激活 8 位；仍需处理激活离群值。</p>
             <div class="rel">→ <a href="modes.html#algo-m-w4a8">W4A8 动态</a></div>
           </div>
           <div class="term">
             <b>W4A16</b><span class="en">Weight 4-bit, Activation FP16</span>
             <p>仅权重量化到 4bit，激活保留 FP16；主要降低权重访存，不引入整数 GEMM。</p>
-            <div class="rel">→ <a href="modes.html#algo-m-w4a16">W4A16 模式</a> · <a href="runtime.html#r4">运行链路</a></div>
+            <div class="rel">→ <a href="modes.html#algo-m-w4a16">W4A16 模式</a> · <a href="runtime.html">运行链路</a></div>
           </div>
           <div class="term">
             <b>W8A16</b><span class="en">Weight 8-bit, Activation FP16</span>
@@ -547,7 +247,7 @@
           </div>
           <div class="term">
             <b>KVCache 量化</b><span class="en">KV Cache Quantization</span>
-            <p>以低精度存储历史 K/V，降低显存占用与带宽，不改变计算路径。</p>
+            <p>以低精度存储历史 K/V；注意力计算精度由内核与缓存读取路径决定。</p>
             <div class="rel">→ <a href="concepts.html#c8">KV Cache 与注意力</a> · <a href="modes.html#algo-m-c8">C8 模式</a></div>
           </div>
           <div class="term">
@@ -660,12 +360,12 @@
           </div>
           <div class="term">
             <b>AscendV1</b><span class="en">AscendV1 Saver Format</span>
-            <p>昇腾量化落盘格式，MXFP 系列必须用它导出。</p>
+            <p>昇腾量化落盘格式；本库核对的 ModelSlim MXFP 路径使用它。</p>
             <div class="rel">→ <a href="algorithms.html#algo-f-ascendv1">AscendV1</a> · <a href="hardware.html#h-format">格式 × 引擎</a></div>
           </div>
           <div class="term">
             <b>compressed-tensors</b><span class="en">Compressed Tensors Format</span>
-            <p>通用交换格式，不支持 KV 量化与分布式导出。</p>
+            <p>量化权重与配置的交换格式；具体模式取决于导出器和引擎版本。</p>
             <div class="rel">→ <a href="algorithms.html#algo-f-compressed-tensors">格式条目</a></div>
           </div>
           <div class="term">
@@ -675,7 +375,7 @@
           </div>
           <div class="term">
             <b>badcase</b><span class="en">Bad Case</span>
-            <p>浮点答对、量化答错的样本，可放进校准集做对照。</p>
+            <p>用于定位错误的样本；评测样本应与校准隔离，调优后用独立留出集验收。</p>
             <div class="rel">→ <a href="benchmarks.html#b-margin">边际收益</a></div>
           </div>
         </div>
@@ -692,7 +392,7 @@
       <div class="compare three">
         <div class="cmp teal">
           <h4>静态 <span class="badge ghost">vs</span> 动态</h4>
-          <p>前者 scale 来自离线校准并冻结，后者在推理时逐 token 统计。</p>
+          <p>前者参数离线求得并冻结，后者推理时按输入求得；时机定义见 <a href="concepts.html#c4">核心概念</a>。</p>
           <div class="cmp-foot">判断依据：看推理图里是否还留着统计激活的规约算子。</div>
         </div>
         <div class="cmp amber">
@@ -702,17 +402,17 @@
         </div>
         <div class="cmp purple">
           <h4>KVCache 量化 <span class="badge ghost">vs</span> FA 量化</h4>
-          <p>前者省缓存显存与访存，后者省注意力计算；两者共享能力标签但不可叠加。</p>
+          <p>前者压缩历史 K/V，后者改变注意力计算精度；能否组合见 <a href="concepts.html#c8">概念页</a> 与目标引擎支持。</p>
           <div class="cmp-foot">判断依据：看是否量化了 Q、是否开启低精度注意力矩阵运算。</div>
         </div>
         <div class="cmp green">
           <h4>W8A8 <span class="badge ghost">vs</span> W8A16</h4>
           <p>差别只在激活是否量化：后者激活保持 FP16，只压权重。</p>
-          <div class="cmp-foot">判断依据：W8A16 精度风险最低，但压缩收益也只来自权重。</div>
+          <div class="cmp-foot">判断依据：先核对实际权重/激活 dtype，再按目标任务比较风险与收益。</div>
         </div>
         <div class="cmp red">
           <h4>稀疏量化 <span class="badge ghost">vs</span> 剪枝</h4>
-          <p>稀疏量化让低精度与稀疏两条路径同时生效；剪枝只移除权重，不降位宽。</p>
+          <p>稀疏可与低比特组合，也可保留浮点（W16A16S）；剪枝改变权重或结构，范围见 <a href="modes.html">模式页</a>。</p>
           <div class="cmp-foot">判断依据：看是否带低精度算子，而不只是权重变少。</div>
         </div>
         <div class="cmp">
@@ -773,8 +473,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>
 

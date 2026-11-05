@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>条目索引 · 大模型量化知识库</title>
 <meta name="description" content="全部条目的索引。按对象、目的、产物、资源、证据分类。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 </head>
 <body data-page="algorithms" data-crumb="条目索引">
 
@@ -21,81 +21,13 @@
       </div>
 
     <section class="block">
-      <h2><span class="num">01</span>按症状找算法</h2>
-      <p>
-        算法条目较多且命名方式不统一，按实现方式分类不易记忆。<strong>按「症状 → 原因 → 算法族」倒推</strong>更便于定位：
-        先确认现象属于哪一类，再决定该动离群值、粒度、分析还是部署路径。
-      </p>
-      <figure class="vz wide">
-        <div class="vz-head">
-          <span class="vz-tag">图 1</span>
-          <b>症状与算法族的对应关系</b>
-          <span class="vz-sub">输出乱码通常源于激活分布失控，而非算法强度不足</span>
-        </div>
-        <div class="vz-body">
-        <svg viewBox="0 16 1060 256" role="img" aria-label="按症状定位算法族的决策图">
-          <defs>
-            <marker id="arDiag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-            </marker>
-          </defs>
-
-          <rect x="20" y="104" width="186" height="92" rx="11" fill="#f4f8fb" stroke="#d5e5f2"/>
-          <text x="113" y="136" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">量化结果不达标</text>
-          <text x="113" y="156" font-size="11" text-anchor="middle" fill="#5b7185">先定位属于哪一类</text>
-          <text x="113" y="174" font-size="11" text-anchor="middle" fill="#98a2b3">症状比指标更能指路</text>
-
-          <path d="M206,150 L224,150 L224,48 L248,48" fill="none" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-          <path d="M206,150 L224,150 L224,116 L248,116" fill="none" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-          <path d="M206,150 L224,150 L224,184 L248,184" fill="none" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-          <path d="M206,150 L224,150 L224,252 L248,252" fill="none" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-
-          <rect x="248" y="20" width="238" height="56" rx="9" fill="#fdf4e6" stroke="#f2e0c2"/>
-          <text x="262" y="42" font-size="11" fill="#b26a00" font-weight="600">输出乱码 / 直接崩坏</text>
-          <text x="262" y="60" font-size="10.5" fill="#7a4a00">激活被离群值压缩，范围失控</text>
-
-          <rect x="248" y="88" width="238" height="56" rx="9" fill="#f3effa" stroke="#e2d8f3"/>
-          <text x="262" y="110" font-size="11" fill="#6b4c9a" font-weight="600">整体小幅精度下降</text>
-          <text x="262" y="128" font-size="10.5" fill="#57407e">粒度太粗，或校准分布不匹配</text>
-
-          <rect x="248" y="156" width="238" height="56" rx="9" fill="#e8f1f8" stroke="#cfe0ee"/>
-          <text x="262" y="178" font-size="11" fill="#0b4a7a" font-weight="600">仅特定任务精度下降</text>
-          <text x="262" y="196" font-size="10.5" fill="#28506e">少数层或注意力头对量化敏感</text>
-
-          <rect x="248" y="224" width="238" height="56" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
-          <text x="262" y="246" font-size="11" fill="#1d7a4c" font-weight="600">显存或吞吐无改善</text>
-          <text x="262" y="264" font-size="10.5" fill="#2d6b4b">引擎未走低精度算子，或忽略层过多</text>
-
-          <path d="M486,48 L520,48" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-          <path d="M486,116 L520,116" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-          <path d="M486,184 L520,184" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-          <path d="M486,252 L520,252" stroke="#b6c8d8" marker-end="url(#arDiag)"/>
-
-          <rect x="520" y="20" width="252" height="56" rx="9" fill="#fff" stroke="#e4e7ec"/>
-          <text x="534" y="42" font-size="11" fill="#344054" font-weight="600">先做离群值抑制</text>
-          <text x="534" y="60" font-size="10.5" fill="#5b7185">平滑 / 旋转 → 再量化；或激活改动态</text>
-
-          <rect x="520" y="88" width="252" height="56" rx="9" fill="#fff" stroke="#e4e7ec"/>
-          <text x="534" y="110" font-size="11" fill="#344054" font-weight="600">先调粒度与校准集</text>
-          <text x="534" y="128" font-size="10.5" fill="#5b7185">per-group / per-token，换领域样本</text>
-
-          <rect x="520" y="156" width="252" height="56" rx="9" fill="#fff" stroke="#e4e7ec"/>
-          <text x="534" y="178" font-size="11" fill="#344054" font-weight="600">先量化前分析</text>
-          <text x="534" y="196" font-size="10.5" fill="#5b7185">敏感层 / 注意力头排序 → 定向回退</text>
-
-          <rect x="520" y="224" width="252" height="56" rx="9" fill="#fff" stroke="#e4e7ec"/>
-          <text x="534" y="246" font-size="11" fill="#344054" font-weight="600">先确认部署路径</text>
-          <text x="534" y="264" font-size="10.5" fill="#5b7185">引擎与格式匹配，再谈位宽与压缩率</text>
-
-          <text x="800" y="44" font-size="10.5" fill="#98a2b3">↑ 多数“乱码”不是算法不够强</text>
-          <text x="800" y="60" font-size="10.5" fill="#98a2b3">　 而是激活范围被裁断</text>
-          <text x="800" y="112" font-size="10.5" fill="#98a2b3">↑ 校准集问题常被误判为算法问题</text>
-          <text x="800" y="180" font-size="10.5" fill="#98a2b3">↑ 回退 1–2 层即可，不必整模型降级</text>
-          <text x="800" y="248" font-size="10.5" fill="#98a2b3">↑ 先测引擎，再选位宽</text>
-        </svg>
-        </div>
-        <figcaption>图 1 · <b>症状 → 原因 → 算法族</b>；每一条都能在下方筛选到对应条目。</figcaption>
-      </figure>
+      <h2><span class="num">01</span>按任务进入条目</h2>
+      <p>本页保存实现、配置、代价与来源。若尚未确定方案，先沿下面的主题入口定位，再在检索区按对象、环节或风险筛选。</p>
+      <div class="grid cols-3">
+        <a class="card" href="methods.html#md2"><h3>理解机制</h3><p class="small mb0">比较平滑、旋转、舍入与二阶补偿。</p></a>
+        <a class="card" href="practices.html#p4"><h3>定位故障</h3><p class="small mb0">症状、原因与处理步骤的完整对照。</p></a>
+        <a class="card" href="hardware.html#h-format"><h3>核对交付</h3><p class="small mb0">确认导出器、格式和推理引擎范围。</p></a>
+      </div>
     </section>
 
     <section class="block">
@@ -104,49 +36,7 @@
         条目分布在不同逻辑环节。<strong>顺序不可随意调换</strong>：先分析再抑制，先抑制再量化；
         自动调优围绕该链路执行搜索，并非独立环节。
       </p>
-      <figure class="vz wide">
-        <div class="vz-head">
-          <span class="vz-tag">图 2</span>
-          <b>链路：分析 → 抑制 → 量化 → 执行</b>
-          <span class="vz-sub">逻辑顺序，非执行顺序</span>
-        </div>
-        <div class="vz-body">
-        <svg viewBox="0 30 1060 160" role="img" aria-label="分析与量化算法在流水线中的位置示意图">
-          <defs>
-            <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
-            </marker>
-          </defs>
-          <rect x="20" y="42" width="222" height="86" rx="12" fill="#fdf4e6" stroke="#f2e0c2"/>
-          <text x="131" y="68" font-size="12.5" text-anchor="middle" fill="#b26a00" font-weight="600">① 量化前分析</text>
-          <text x="131" y="88" font-size="11.5" text-anchor="middle" fill="#7a4a00">敏感层 · 注意力头 · 动态范围</text>
-          <text x="131" y="108" font-size="11" text-anchor="middle" fill="#98a2b3">输出排序与回退清单</text>
-
-          <rect x="278" y="42" width="222" height="86" rx="12" fill="#f3effa" stroke="#e2d8f3"/>
-          <text x="389" y="68" font-size="12.5" text-anchor="middle" fill="#6b4c9a" font-weight="600">② 离群值抑制</text>
-          <text x="389" y="88" font-size="11.5" text-anchor="middle" fill="#57407e">平滑 · 旋转 · 权重感知</text>
-          <text x="389" y="108" font-size="11" text-anchor="middle" fill="#98a2b3">改写权重与激活的幅值分布</text>
-
-          <rect x="536" y="42" width="222" height="86" rx="12" fill="#e8f1f8" stroke="#cfe0ee"/>
-          <text x="647" y="68" font-size="12.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">③ 量化</text>
-          <text x="647" y="88" font-size="11.5" text-anchor="middle" fill="#28506e">MinMax · 直方图 · GPTQ · SSZ</text>
-          <text x="647" y="108" font-size="11" text-anchor="middle" fill="#98a2b3">决定 scale 的求法与舍入方式</text>
-
-          <rect x="794" y="42" width="246" height="86" rx="12" fill="#f2f7f4" stroke="#d2e6da"/>
-          <text x="917" y="68" font-size="12.5" text-anchor="middle" fill="#1d7a4c" font-weight="600">④ 执行 · 导出 · 评测</text>
-          <text x="917" y="88" font-size="11.5" text-anchor="middle" fill="#175c3a">调度策略 · 保存格式 · 评测工具</text>
-          <text x="917" y="108" font-size="11" text-anchor="middle" fill="#98a2b3">决定结果能否被部署与复现</text>
-
-          <path d="M246,85 L274,85" stroke="#b6c8d8" marker-end="url(#ar3)"/>
-          <path d="M504,85 L532,85" stroke="#b6c8d8" marker-end="url(#ar3)"/>
-          <path d="M762,85 L790,85" stroke="#b6c8d8" marker-end="url(#ar3)"/>
-
-          <text x="20" y="164" font-size="11.5" fill="#667085">顺序不可随意调换：先分析再抑制，先抑制再量化；自动调优是围绕这条链路做搜索，不是独立环节。</text>
-          <text x="20" y="182" font-size="11" fill="#98a2b3">说明：图中为逻辑顺序。实际配置中，离群值抑制与量化同属 spec.process 处理器链，按 YAML 顺序执行。</text>
-        </svg>
-        </div>
-        <figcaption>图 2 · <b>按「解决什么问题」分组</b>，比按实现方式分组更便于检索。</figcaption>
-      </figure>
+      <p class="small muted">完整动作顺序与产物见 <a href="pipeline.html">端到端流程</a>；处理器之间的依赖见 <a href="practices.html#p2">算法组合</a>。本页的环节筛选用于定位条目。</p>
     </section>
 
     <section class="block">
@@ -547,7 +437,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>
