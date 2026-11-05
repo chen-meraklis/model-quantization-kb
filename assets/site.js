@@ -8,16 +8,23 @@
 
   var PAGES = [
     { k: 'home', href: 'index.html', label: '首页', d: '站点导览：从概念、链路到实测的完整知识路径' },
-    { k: 'concepts', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
-    { k: 'runtime', href: 'runtime.html', label: '运行链路', d: '一次推理的执行步骤与量化落点' },
-    { k: 'methods', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
-    { k: 'algorithms', href: 'algorithms.html', label: '条目索引', d: '全部条目，按对象、目的、产物、资源、证据检索' },
-    { k: 'modes', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
-    { k: 'practices', href: 'practices.html', label: '工程实践', d: '校准、显存、精度回归与常见故障处理' },
-    { k: 'pipeline', href: 'pipeline.html', label: '端到端流程', d: '从模型分析到部署交付的流程与产物' },
-    { k: 'hardware', href: 'hardware.html', label: '硬件与部署', d: '硬件平台、推理引擎与导出格式的对应关系' },
-    { k: 'benchmarks', href: 'benchmarks.html', label: '实测数据', d: '公开实测数据与吞吐 / 精度权衡' },
-    { k: 'glossary', href: 'glossary.html', label: '术语表', d: '术语速查与相近概念辨析' }
+    { k: 'concepts', group: 'basics', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
+    { k: 'runtime', group: 'basics', href: 'runtime.html', label: '运行链路', d: '一次推理的执行步骤与量化落点' },
+    { k: 'modes', group: 'selection', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
+    { k: 'methods', group: 'selection', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
+    { k: 'pipeline', group: 'delivery', href: 'pipeline.html', label: '端到端流程', d: '从模型分析到部署交付的流程与产物' },
+    { k: 'practices', group: 'delivery', href: 'practices.html', label: '工程实践', d: '校准、显存、精度回归与常见故障处理' },
+    { k: 'hardware', group: 'delivery', href: 'hardware.html', label: '硬件与部署', d: '硬件平台、推理引擎与导出格式的对应关系' },
+    { k: 'benchmarks', group: 'reference', href: 'benchmarks.html', label: '实测数据', d: '公开实测数据与吞吐 / 精度权衡' },
+    { k: 'algorithms', group: 'reference', href: 'algorithms.html', label: '条目索引', d: '全部条目，按对象、目的、产物、资源、证据检索' },
+    { k: 'glossary', group: 'reference', href: 'glossary.html', label: '术语表', d: '术语速查与相近概念辨析' }
+  ];
+
+  var GROUPS = [
+    { id: 'basics', label: '基础理解' },
+    { id: 'selection', label: '选择方案' },
+    { id: 'delivery', label: '实施交付' },
+    { id: 'reference', label: '验证查阅' }
   ];
 
   var REPO = 'https://gitcode.com/Ascend/msmodelslim/blob/master/';
@@ -124,8 +131,13 @@
         '<a class="brand" href="index.html" aria-label="大模型量化知识库首页">' +
         '<span class="mark">QK</span>' +
         '<span class="txt"><b>大模型量化知识库</b><span>Quantization Knowledge Base</span></span></a>' +
-        '<nav class="nav" id="siteNav" aria-label="主导航">' + PAGES.map(function (p) {
-          return '<a href="' + p.href + '"' + (p.k === page ? ' class="on" aria-current="page"' : '') + '>' + p.label + '</a>';
+        '<nav class="nav" id="siteNav" aria-label="主导航">' +
+        '<a href="index.html"' + (page === 'home' ? ' class="on" aria-current="page"' : '') + '>首页</a>' + GROUPS.map(function (group) {
+          var active = cur && cur.group === group.id;
+          return '<details class="nav-group' + (active ? ' active' : '') + '"><summary>' + group.label + '</summary>' +
+            '<div class="nav-group-links">' + PAGES.filter(function (p) { return p.group === group.id; }).map(function (p) {
+              return '<a href="' + p.href + '"' + (p.k === page ? ' class="on" aria-current="page"' : '') + '><b>' + p.label + '</b><span>' + p.d + '</span></a>';
+            }).join('') + (group.id === 'basics' ? '<a href="3d/"><b>三维架构</b><span>模型结构对照工具</span></a>' : '') + '</div></details>';
         }).join('') + '</nav>' +
         '<div class="ext">' +
         '<button class="icon-btn search-trigger" id="searchTrigger" type="button" aria-label="搜索全站内容">' +
@@ -147,6 +159,8 @@
         parts = ['<span class="cur">首页</span>'];
       } else {
         parts = ['<a href="index.html">首页</a>'];
+        var category = GROUPS.filter(function (group) { return group.id === cur.group; })[0];
+        if (category) parts.push('<a href="index.html#category-' + category.id + '">' + category.label + '</a>');
         if (sub) {
           parts.push(cur.k === 'home' ? esc(sub) : '<a href="' + cur.href + '">' + cur.label + '</a>');
           parts.push('<span class="cur">' + esc(sub) + '</span>');
@@ -163,6 +177,22 @@
     var hdr = el('siteHeader');
     if (!hdr) return;
     var menu = el('menuBtn');
+    var groups = $$('.nav-group', hdr);
+
+    function closeGroups(except) {
+      groups.forEach(function (group) { if (group !== except) group.open = false; });
+    }
+
+    groups.forEach(function (group) {
+      group.addEventListener('toggle', function () { if (group.open) closeGroups(group); });
+    });
+    document.addEventListener('click', function (event) { if (!hdr.contains(event.target)) closeGroups(); });
+    hdr.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      var opened = groups.filter(function (group) { return group.open; })[0];
+      closeGroups();
+      if (opened) opened.querySelector('summary').focus();
+    });
 
     function close() {
       if (!hdr.classList.contains('nav-open')) return;
@@ -179,7 +209,7 @@
 
     if (menu) menu.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
     var nav = el('siteNav');
-    if (nav) nav.addEventListener('click', function (e) { if (e.target.closest('a')) close(); });
+    if (nav) nav.addEventListener('click', function (e) { if (e.target.closest('a')) { close(); closeGroups(); } });
     document.addEventListener('click', function (e) { if (!hdr.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     window.addEventListener('resize', function () { if (window.innerWidth > 1260) close(); });
