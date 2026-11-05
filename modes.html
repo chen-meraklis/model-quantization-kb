@@ -51,12 +51,12 @@
             <tr><td><a href="#algo-m-w4a16">W4A16</a></td><td>INT4</td><td>FP16（不量化）</td><td>权重静态</td><td>只压权重。精度<a href="algorithms.html#algo-m-w4a16">知识库尚未给出统一数值</a>。不宜套用 W8A16 的引擎结论</td></tr>
             <tr><td><a href="#algo-m-nvfp4">NVFP4</a></td><td>位分配见<a href="glossary.html?q=NVFP4">术语</a></td><td>知识库尚未给出统一数值</td><td>全局 scale 需校准</td><td>精度与芯片<a href="algorithms.html#algo-m-nvfp4">知识库尚未给出统一数值</a></td></tr>
             <tr><td><a href="#algo-m-w4a8">W4A8 动态</a></td><td>INT4</td><td>INT8 per-token</td><td>激活动态</td><td>权重压缩至 4bit</td></tr>
-            <tr><td><a href="#algo-m-w4a4">W4A4 动态</a></td><td>INT4 per-channel / per-group</td><td>INT4 per-token</td><td>激活动态</td><td>压缩率最高，精度风险最高</td></tr>
+            <tr><td><a href="#algo-m-w4a4">W4A4 动态</a></td><td>INT4 per-channel / per-group</td><td>INT4 per-token</td><td>激活动态</td><td>4bit W/A，调优与回退风险较高</td></tr>
             <tr><td><a href="#algo-m-w8a8mix">W8A8 PD-Mix</a></td><td>INT8</td><td>prefill per-token / decode per-tensor</td><td>分阶段混合</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
             <tr><td><a href="#algo-m-w8a8fp8">W8A8 FP8 动态</a></td><td>FP8 (E4M3) per-channel</td><td>FP8 (E4M3) per-token</td><td>激活动态</td><td>动态范围较宽</td></tr>
             <tr><td><a href="#algo-m-w8a8mx">W8A8 MX 动态</a></td><td>MXFP8 per-block</td><td>MXFP8 per-block</td><td>权重静态 · 激活动态</td><td>末维 32 对齐</td></tr>
             <tr><td><a href="#algo-m-w4a8mx">W4A8 MX 动态</a></td><td>MXFP4 per-block</td><td>MXFP8 per-block</td><td>权重静态 · 激活动态</td><td>需 MXFP 部署路径</td></tr>
-            <tr><td><a href="#algo-m-w4a4mx">W4A4 MX 动态</a></td><td>MXFP4 per-block</td><td>MXFP4 per-block</td><td>权重静态 · 激活动态</td><td>压缩率最高</td></tr>
+            <tr><td><a href="#algo-m-w4a4mx">W4A4 MX 动态</a></td><td>MXFP4 per-block</td><td>MXFP4 per-block</td><td>权重静态 · 激活动态</td><td>4bit W/A，需计入块尺度开销</td></tr>
             <tr><td><a href="#algo-m-w4a4ds">W4A4 MX 双 Scale</a></td><td>MXFP4 双 scale</td><td>MXFP4 per-block</td><td>权重双 scale 静态 · 激活动态</td><td>两级递进缩放</td></tr>
           </tbody>
         </table>
@@ -230,140 +230,18 @@
         部分模式可单独启用，部分模式依赖 W8A8 线性层量化，另有模式需满足硬件或引擎前提。
         下图只描述所引 ModelSlim 最佳实践的前置条件，不能外推到所有框架。完整引擎范围见 <a href="hardware.html#h-gate">部署页</a>。
       </p>
-      <figure class="vz wide">
-        <div class="vz-head">
-          <span class="vz-tag">图 3</span>
-          <b>模式 × 前置条件矩阵</b>
-          <span class="vz-sub">琥珀「必须」= 缺一不可</span>
-        </div>
-        <div class="vz-body">
-        <svg viewBox="0 30 1060 406" role="img" aria-label="量化模式组合约束矩阵：C8 必须搭配 W8A8 线性层量化，稀疏模式需要硬件稀疏算力，W8A16 只量化权重，PD-Mix 与稀疏模式仅 MindIE 支持，MXFP8 需要 MXFP 硬件">
-          <rect x="20" y="44" width="1020" height="44" rx="8" fill="#f4f8fb"/>
-          <text x="34" y="70" font-size="11.5" fill="#5b7185">模式</text>
-          <text x="352.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">可单独使用</text>
-          <text x="352.5" y="79" font-size="11" fill="#98a2b3" text-anchor="middle">不依赖其他模式</text>
-          <text x="477.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">必须搭配</text>
-          <text x="477.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">W8A8 线性层</text>
-          <text x="602.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">需硬件</text>
-          <text x="602.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">稀疏算力</text>
-          <text x="727.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">需 MXFP</text>
-          <text x="727.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">硬件</text>
-          <text x="852.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">本库 MindIE</text>
-          <text x="852.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">支持</text>
-          <text x="977.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">vLLM-Ascend</text>
-          <text x="977.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">SGLang 可用</text>
-
-          <rect x="20" y="96" width="264" height="40" rx="8" fill="#fff" stroke="#eef1f5"/>
-          <text x="34" y="114" font-size="11.5" fill="#344054">W8A8 静态 / 动态</text>
-          <text x="34" y="128" font-size="10.5" fill="#98a2b3">基线，无附加依赖</text>
-          <rect x="292" y="96" width="121" height="40" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
-          <path d="M346.5,116 L350.5,121 L359.5,110" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="417" y="96" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="477.5" y="121" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="542" y="96" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="602.5" y="121" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="667" y="96" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="727.5" y="121" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="792" y="96" width="121" height="40" rx="8" fill="#f4f8fb" stroke="#e4e7ec"/>
-          <text x="852.5" y="121" font-size="10.5" fill="#5b7185" text-anchor="middle">通用</text>
-          <rect x="917" y="96" width="121" height="40" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
-          <path d="M971.5,116 L975.5,121 L984.5,110" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-
-          <rect x="20" y="142" width="264" height="40" rx="8" fill="#fff" stroke="#eef1f5"/>
-          <text x="34" y="160" font-size="11.5" fill="#344054">C8 组合</text>
-          <text x="34" y="174" font-size="10.5" fill="#98a2b3">w8a8c8 / w4a8c8 / w4a4c8</text>
-          <rect x="292" y="142" width="121" height="40" rx="8" fill="#fdf2f1" stroke="#f3d6d3"/>
-          <path d="M347.5,157 L357.5,167 M357.5,157 L347.5,167" stroke="#b42318" stroke-width="2" stroke-linecap="round"/>
-          <rect x="417" y="142" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="477.5" y="167" font-size="10.5" fill="#b26a00" text-anchor="middle">必须</text>
-          <rect x="542" y="142" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="602.5" y="167" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="667" y="142" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="727.5" y="167" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="792" y="142" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="852.5" y="167" font-size="10.5" fill="#b26a00" text-anchor="middle">仅 MindIE</text>
-          <rect x="917" y="142" width="121" height="40" rx="8" fill="#fdf2f1" stroke="#f3d6d3"/>
-          <path d="M972.5,157 L982.5,167 M982.5,157 L972.5,167" stroke="#b42318" stroke-width="2" stroke-linecap="round"/>
-
-          <rect x="20" y="188" width="264" height="40" rx="8" fill="#fff" stroke="#eef1f5"/>
-          <text x="34" y="206" font-size="11.5" fill="#344054">稀疏量化</text>
-          <text x="34" y="220" font-size="10.5" fill="#98a2b3">w8a8s / w16a16s</text>
-          <rect x="292" y="188" width="121" height="40" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
-          <path d="M346.5,208 L350.5,213 L359.5,202" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="417" y="188" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="477.5" y="213" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="542" y="188" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="602.5" y="213" font-size="10.5" fill="#b26a00" text-anchor="middle">必须</text>
-          <rect x="667" y="188" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="727.5" y="213" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="792" y="188" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="852.5" y="213" font-size="10.5" fill="#b26a00" text-anchor="middle">仅 MindIE</text>
-          <rect x="917" y="188" width="121" height="40" rx="8" fill="#fdf2f1" stroke="#f3d6d3"/>
-          <path d="M972.5,203 L982.5,213 M982.5,203 L972.5,213" stroke="#b42318" stroke-width="2" stroke-linecap="round"/>
-
-          <rect x="20" y="234" width="264" height="40" rx="8" fill="#fff" stroke="#eef1f5"/>
-          <text x="34" y="252" font-size="11.5" fill="#344054">W8A16</text>
-          <text x="34" y="266" font-size="10.5" fill="#98a2b3">只量化权重，激活保持 FP16</text>
-          <rect x="292" y="234" width="121" height="40" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
-          <path d="M346.5,254 L350.5,259 L359.5,248" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="417" y="234" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="477.5" y="259" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="542" y="234" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="602.5" y="259" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="667" y="234" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="727.5" y="259" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="792" y="234" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="852.5" y="259" font-size="10.5" fill="#b26a00" text-anchor="middle">仅 MindIE</text>
-          <rect x="917" y="234" width="121" height="40" rx="8" fill="#fdf2f1" stroke="#f3d6d3"/>
-          <path d="M972.5,249 L982.5,259 M982.5,249 L972.5,259" stroke="#b42318" stroke-width="2" stroke-linecap="round"/>
-
-          <rect x="20" y="280" width="264" height="40" rx="8" fill="#fff" stroke="#eef1f5"/>
-          <text x="34" y="298" font-size="11.5" fill="#344054">PD-Mix</text>
-          <text x="34" y="312" font-size="10.5" fill="#98a2b3">prefill 动态 · decode 静态</text>
-          <rect x="292" y="280" width="121" height="40" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
-          <path d="M346.5,300 L350.5,305 L359.5,294" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="417" y="280" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="477.5" y="305" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="542" y="280" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="602.5" y="305" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="667" y="280" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="727.5" y="305" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="792" y="280" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="852.5" y="305" font-size="10.5" fill="#b26a00" text-anchor="middle">仅 MindIE</text>
-          <rect x="917" y="280" width="121" height="40" rx="8" fill="#fdf2f1" stroke="#f3d6d3"/>
-          <path d="M972.5,295 L982.5,305 M982.5,295 L972.5,305" stroke="#b42318" stroke-width="2" stroke-linecap="round"/>
-
-          <rect x="20" y="326" width="264" height="40" rx="8" fill="#fff" stroke="#eef1f5"/>
-          <text x="34" y="344" font-size="11.5" fill="#344054">MXFP8 组合</text>
-          <text x="34" y="358" font-size="10.5" fill="#98a2b3">W8A8_MXFP8 等，落盘用 AscendV1</text>
-          <rect x="292" y="326" width="121" height="40" rx="8" fill="#f2f7f4" stroke="#d2e6da"/>
-          <path d="M346.5,346 L350.5,351 L359.5,340" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <rect x="417" y="326" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="477.5" y="351" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="542" y="326" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="602.5" y="351" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="667" y="326" width="121" height="40" rx="8" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="727.5" y="351" font-size="10.5" fill="#b26a00" text-anchor="middle">必须</text>
-          <rect x="792" y="326" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="852.5" y="351" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-          <rect x="917" y="326" width="121" height="40" rx="8" fill="#fafbfc" stroke="#eef1f5"/>
-          <text x="977.5" y="351" font-size="11" fill="#c3ccd6" text-anchor="middle">—</text>
-
-          <path d="M24,383 L27,386 L33,378" fill="none" stroke="#1d7a4c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="40" y="387" font-size="10.5" fill="#5b7185">允许</text>
-          <path d="M86,379 L94,387 M94,379 L86,387" stroke="#b42318" stroke-width="2" stroke-linecap="round"/>
-          <text x="102" y="387" font-size="10.5" fill="#5b7185">禁止</text>
-          <rect x="148" y="376" width="38" height="16" rx="4" fill="#fdf4e6" stroke="#f0dfc2"/>
-          <text x="167" y="387" font-size="10" fill="#b26a00" text-anchor="middle">必须</text>
-          <text x="194" y="387" font-size="10.5" fill="#5b7185">= 前置条件，缺一不可</text>
-          <text x="332" y="387" font-size="10.5" fill="#5b7185">— = 不适用或未验证</text>
-
-          <text x="20" y="408" font-size="10.5" fill="#98a2b3">读法：横向读一行，即可确认该模式的全部前置条件；竖列出现红叉，说明这条路在目标引擎上走不通。</text>
-          <text x="20" y="426" font-size="10.5" fill="#98a2b3">C8 不能脱离线性层量化单独启用；稀疏依赖 Atlas 推理系列的解压缩能力；W8A16 只压权重；MXFP8 在 A2/A3 上通常不可用。</text>
-        </svg>
-        </div>
-        <figcaption>图 3 · 横向读一行：琥珀是前置条件，红叉是走不通的路径。</figcaption>
-      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>组合</th><th>配置前提</th><th>核对重点</th></tr></thead>
+          <tbody>
+            <tr><td>C8 组合枚举</td><td>本库配方分别搭配 W8A8、W4A8 或 W4A4 线性层</td><td>缓存存储量化与 Attention 计算量化的边界见 <a href="methods.html#md5">缓存读写机制</a></td></tr>
+            <tr><td>W8A8S / W16A16S</td><td>数值码本收窄与浮点置零采用各自的压缩格式</td><td>仅置零不会自动压缩文件；算子与压缩单元范围见 <a href="hardware.html#h-gate">部署约束</a></td></tr>
+            <tr><td>W8A16 / W4A16</td><td>激活保持 16bit，权重格式与反量化路径需匹配</td><td>带宽收益和反量化成本见 <a href="hardware.html#h-performance">性能条件</a></td></tr>
+            <tr><td>PD-Mix</td><td>单份权重配合分阶段的激活参数与调度</td><td>参数切换见 <a href="#m-stage">阶段图</a>；引擎范围见 <a href="hardware.html#h-gate">部署约束</a></td></tr>
+            <tr><td>MXFP 组合</td><td>块尺度、对齐要求、打包格式与内核对应</td><td>格式及硬件范围见 <a href="hardware.html#h-format">兼容表</a></td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="block">
@@ -589,7 +467,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=6"></script>
-<script src="assets/site.js?v=14"></script>
+<script src="assets/data.js?v=7"></script>
+<script src="assets/site.js?v=15"></script>
 </body>
 </html>

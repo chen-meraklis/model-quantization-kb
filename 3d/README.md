@@ -4,7 +4,7 @@
 
 在线预览：
 
-**https://calvinxky.github.io/InfraTech/3d_models**
+**https://chen-meraklis.github.io/model-quantization-kb/3d/**
 
 ## 启动方式
 
@@ -12,25 +12,17 @@
 
 ### 在线
 
-https://calvinxky.github.io/InfraTech/3d_models
+https://chen-meraklis.github.io/model-quantization-kb/3d/
 
 ### 本地
 
-在本目录启动任意静态服务器，例如：
+在仓库根目录启动站点服务器：
 
 ```powershell
-python -m http.server 8010 --directory "models/3d_model_arch_tool"
+node serve.mjs 8123
 ```
 
-工作目录是仓库根时，把路径换成 `d:\RL\InfraTech\models\3d_model_arch_tool`（或你的克隆路径）。然后打开：
-
-http://127.0.0.1:8010/
-
-也可用：
-
-```powershell
-npx --yes serve models/3d_model_arch_tool
-```
+打开 http://127.0.0.1:8123/3d/ 。二维图入口为 http://127.0.0.1:8123/runtime.html 。
 
 ## 按键与操作
 
@@ -90,7 +82,7 @@ npx --yes serve models/3d_model_arch_tool
 
 ## 嵌入知识库
 
-运行链路页（`runtime.html` 03 节）用 `<iframe src="3d/?embed=1">` 嵌入本工具。`embed` 模式会隐藏顶部 header 与导览/主题/全景按钮，只保留三维场景、播放、速度、量化剖面与两个模型选择，场景高度铺满 iframe。直接访问 `3d/` 则保留完整界面。
+运行链路页（`runtime.html`）通过二维 / 三维视图切换，以 `<iframe src="3d/?embed=1">` 嵌入本工具。`embed` 模式会隐藏顶部 header 与导览/主题/全景按钮，只保留三维场景、播放、速度、量化剖面与两个模型选择，场景高度铺满 iframe。直接访问 `3d/` 则保留完整界面。
 
 ## 支持的模型
 
@@ -98,15 +90,17 @@ npx --yes serve models/3d_model_arch_tool
 
 | 菜单名 | 构图依据（摘要） | 年份 |
 |:--|:--|:--|
-| Original Transformer | Vaswani et al. 2017，6+6 层 seq2seq（Blender GLB） | 2017 |
-| DeepSeek V4.1 | V4.1 Flash 报告 + 官方 config（Blender GLB） | 2026 |
-| DeepSeek V4 | V4-Pro：61 层，HCA 128× + CSA 4× + SWA 128，Hash-MoE 前 3 层 | 2026 |
-| Qwen3.8 | Qwen3.8-Flash-Next：48 层，3×GDN + 1×QSA，10+1 / 512 | 2026 |
-| Kimi K3 | 93 层，69 KDA + 24 Gated MLA，16+2 / 896 | 2026 |
-| GLM-5 | 78 层，前 3 层 dense，MLA + DSA，8+1 / 256 | 2026 |
-| Gemma 4 | Gemma 4 **31B dense**：60 层，10×(5 SWA + 1 Global) | 2026 |
-| MiniMax M2.5 | 62 层全 GQA + MoE，8 / 256，无 shared expert | 2026 |
-| Step 3.5 | Step 3.5 Flash：45 层，1 Full + 11×(3 SWA + 1 Full) | 2026 |
+| Original Transformer | 编码器—解码器教学基线 | 2017 |
+| DeepSeek V4.1 | V4.1 Flash 多模态结构，与 V4-Flash 案例分开 | 2026 |
+| DeepSeek V4 | V4-Pro 文本结构，与 Flash 检查点分开 | 2026 |
+| Qwen3.8 | Flash-Next 混合注意力；二维与三维共享事实 | 2026 |
+| Kimi K3 | 混合注意力与 MoE | 2026 |
+| GLM-5 | MLA / DSA，与二维的 GLM-5.3 分开 | 2026 |
+| Gemma 4 | 31B 稠密检查点，与 MoE 版本分开 | 2026 |
+| MiniMax M2.5 | 同构 MoE 与 MTP | 2026 |
+| Step 3.5 | Flash 混合注意力，与 3.7 量化案例分开 | 2026 |
+
+具体层数、专家配置和分支由 `models/catalog.js` 及工具内资料来源维护，避免在说明文档复制一套参数。
 
 重复层用外框 `×N` 表示**同样结构、不同权重**，不是权值共享。
 
@@ -126,7 +120,7 @@ npx --yes serve models/3d_model_arch_tool
 - [MiniMax-M2.5](https://huggingface.co/MiniMaxAI/MiniMax-M2.5)
 - [Step-3.5-Flash](https://huggingface.co/stepfun-ai/Step-3.5-Flash) · [报告](https://arxiv.org/html/2602.10604)
 
-文字卡片与二维架构图仍在本仓库 [`models/`](../README.md) 各模型子目录中。
+二维图的结构与量化证据说明见 [运行链路文档](../docs/runtime-explorer.md)。三维量化着色是教学方案，不能作为检查点实际量化的证据。
 
 ### 渲染与交互 相关
 
