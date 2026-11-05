@@ -94,6 +94,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
               <select id="modelPick" aria-label="二维平铺使用的模型">
                 <option value="generic">通用</option>
                 <option value="qwen38">Qwen3.8-Flash-Next</option>
+                <option value="glm53">GLM-5.3</option>
               </select>
             </label>
           </div>
@@ -848,6 +849,292 @@ body[data-page="runtime"] .flowmap-canvas svg {
 
   function rtSafe(n) { return n.x + n.w; }
 
+  /* ---------- GLM-5.3：config 的 78 层与 indexer 间隔，外加主干之外的 1 层 MTP ---------- */
+  function buildGlm() {
+    byId = {};
+    var ops = [];
+    function add(n) {
+      n.plain = true;
+      byId[n.id] = n;
+      ops.push(n);
+      return n;
+    }
+    function addFrame(n) {
+      byId[n.id] = n;
+      return n;
+    }
+    function bot(n) { return n.y + (n.h || H); }
+    function mx(n) { return n.x + n.w / 2; }
+
+    var embed = add({
+      id: 'glm_embed', x: 24, y: 14, w: 210, q: 1, meta: 'embed',
+      t: 'embed', op: '查表 · 154,880',
+      d: '按 token id 查表得到 6,144 维隐藏状态，词表 154,880，与 LM Head 不共享权重。'
+    });
+    var dense = addFrame({
+      id: 'glm_dense', x: 16, y: 74, w: 1304, h: 160, t: '×3 · dense', name: '×3 · dense',
+      fill: '#f2f7f4', stroke: '#c9e0d4', ink: '#1d7a4c', meta: '重复',
+      d: '前 3 层是稠密 MLP，indexer_types 均为 full，每一层自己计算 top-2,048，图中只绘制一份。'
+    });
+    var rmsD = add({
+      id: 'glm_dense_norm', x: 32, y: 110, w: 168, meta: 'dense',
+      t: 'RMSNorm', op: 'input · q_a · kv_a',
+      d: '这一层的 input_layernorm、post_attention_layernorm、q_a_layernorm 与 kv_a_layernorm 都是 RMSNorm，并在此处。'
+    });
+    var mlaD = add({
+      id: 'glm_dense_mla', x: 212, y: 110, w: 268, q: 1, meta: 'MLA',
+      t: 'q_a_proj · kv_a_proj', op: 'q_b_proj · kv_b_proj · o_proj',
+      d: 'q_a_proj、q_b_proj、kv_a_proj_with_mqa、kv_b_proj 与 o_proj 同属这一层的 MLA 投影，q_lora_rank 为 2,048，kv_lora_rank 为 512。'
+    });
+    var idxD = add({
+      id: 'glm_dense_idx', x: 492, y: 110, w: 236, meta: 'indexer',
+      t: 'indexer', op: 'wq_b · wk · weights_proj',
+      d: 'indexer 以 wq_b、wk 与 weights_proj 选出 top-2,048，k_norm 是 LayerNorm，只在 indexer_types 为 full 的层上存在。'
+    });
+    var qkD = add({
+      id: 'glm_dense_qk', x: 740, y: 110, w: 168, meta: 'MLA',
+      t: 'QKᵀ', op: 'top-2,048',
+      d: '注意力只在 indexer 选出的 2,048 个位置上计算。'
+    });
+    var swiD = add({
+      id: 'glm_dense_swi', x: 920, y: 110, w: 380, q: 1, meta: 'dense MLP',
+      t: 'gate_proj · up_proj · down_proj', op: '中间维 12,288',
+      d: '前 3 层的稠密 MLP 使用 gate_proj、up_proj 与 down_proj，中间维为 12,288。'
+    });
+    var latD = add({
+      id: 'glm_latent', x: 212, y: 168, w: 268, meta: 'latent KV',
+      t: 'latent KV', op: 'kv_lora 512 · rope 64',
+      d: 'kv_a_proj_with_mqa 先写出宽度为 512 加 RoPE 维 64 的压缩状态，再由 kv_b_proj 展开后参与 QKᵀ。'
+    });
+
+    var grp = addFrame({
+      id: 'glm_grp', x: 16, y: 248, w: 1304, h: 282, t: '×18', name: '×18',
+      fill: '#f8fafc', stroke: '#d5dee8', ink: '#344054', meta: '重复',
+      d: '第 3 层起按 4 层一组重复 18 次，每组是 indexer 为 shared 的 3 层加 indexer 为 full 的 1 层，MLP 都是 MoE，合计 72 层。'
+    });
+    var sh = addFrame({
+      id: 'glm_sh', x: 28, y: 282, w: 880, h: 108, t: '×3 · shared', name: '×3 · shared',
+      fill: '#f4f7fb', stroke: '#c5d4e4', ink: '#1d4e89', meta: '重复',
+      d: '一组内这 3 层没有自己的 indexer，top-k 沿用上一层 full indexer 的结果。'
+    });
+    var rmsS = add({
+      id: 'glm_sh_norm', x: 160, y: 318, w: 156, meta: 'shared',
+      t: 'RMSNorm', op: 'input · q_a · kv_a',
+      d: '这一层的 input_layernorm、q_a_layernorm 与 kv_a_layernorm 都是 RMSNorm。'
+    });
+    var mlaS = add({
+      id: 'glm_sh_mla', x: 328, y: 318, w: 250, q: 1, meta: 'MLA',
+      t: 'q_a_proj · kv_a_proj', op: 'q_b · kv_b · o',
+      d: '这一层没有 indexer，q_a_proj、q_b_proj、kv_a_proj_with_mqa、kv_b_proj 与 o_proj 仍在。'
+    });
+    var qkS = add({
+      id: 'glm_sh_qk', x: 700, y: 318, w: 188, meta: 'MLA',
+      t: 'QKᵀ', op: '上一层的 top-k',
+      d: 'QKᵀ 使用上一层 full indexer 给出的 top-k，本层不重新选取。'
+    });
+    var fu = addFrame({
+      id: 'glm_fu', x: 28, y: 406, w: 880, h: 108, t: '×1 · full', name: '×1 · full',
+      fill: '#fff6f1', stroke: '#e8b89a', ink: '#9a3412', meta: '重复',
+      d: '一组内这一层自己运行 indexer，算出的 top-k 交给其后的 shared 层。'
+    });
+    var rmsF = add({
+      id: 'glm_fu_norm', x: 44, y: 442, w: 148, meta: 'full',
+      t: 'RMSNorm', op: 'input · q_a · kv_a',
+      d: '这一层的 input_layernorm、q_a_layernorm 与 kv_a_layernorm 都是 RMSNorm。'
+    });
+    var mlaF = add({
+      id: 'glm_fu_mla', x: 204, y: 442, w: 230, q: 1, meta: 'MLA',
+      t: 'q_a_proj · kv_a_proj', op: 'q_b · kv_b · o',
+      d: '这一层的 MLA 投影仍是 q_a_proj、q_b_proj、kv_a_proj_with_mqa、kv_b_proj 与 o_proj。'
+    });
+    var idxF = add({
+      id: 'glm_fu_idx', x: 446, y: 442, w: 220, meta: 'indexer',
+      t: 'indexer', op: 'wq_b · wk · weights_proj',
+      d: '这一层的 indexer 计算 top-2,048，供本层和其后的 shared 层使用，k_norm 是 LayerNorm。'
+    });
+    var qkF = add({
+      id: 'glm_fu_qk', x: 678, y: 442, w: 210, meta: 'MLA',
+      t: 'QKᵀ', op: 'top-2,048',
+      d: '注意力使用本层 indexer 选出的 2,048 个位置。'
+    });
+    var moe = addFrame({
+      id: 'glm_moe', x: 920, y: 282, w: 384, h: 232, t: 'MoE', name: 'MoE', q: 1,
+      fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', meta: 'MoE',
+      d: '这 75 层的 MLP 是 MoE：256 个 routed expert 取 top-8，另有 1 个 shared_experts，中间维 2,048。'
+    });
+    var gate = add({
+      id: 'glm_gate', x: 936, y: 318, w: 176, meta: 'MoE',
+      t: 'mlp.gate', op: 'top-8 · float32',
+      d: 'mlp.gate 以 float32 做线性打分后取 sigmoid，加上 e_score_correction_bias，在 256 个 routed expert 中取 top-8，不并入 expert 权重。'
+    });
+    var gup = add({
+      id: 'glm_gup', x: 1124, y: 318, w: 164, q: 1, meta: 'MoE',
+      t: 'gate_up_proj', op: '256 × 4,096',
+      d: 'routed expert 的 gate 与 up 存在同一参数 gate_up_proj 中，共 256 个 expert，中间维 2,048。'
+    });
+    var shared = add({
+      id: 'glm_shared', x: 936, y: 442, w: 176, q: 1, meta: 'MoE',
+      t: 'shared_experts', op: 'gate · up · down',
+      d: 'shared_experts 始终计算并加回 routed expert 的结果，不经过 top-k，内部是独立的 gate_proj、up_proj 与 down_proj，中间维 2,048。'
+    });
+    var down = add({
+      id: 'glm_down', x: 1124, y: 442, w: 164, q: 1, meta: 'MoE',
+      t: 'down_proj', op: '2,048 → 6,144',
+      d: 'routed expert 的 down_proj 将 2,048 维投回 6,144 维，与 gate_up_proj 分开存放。'
+    });
+    var tail = addFrame({
+      id: 'glm_tail', x: 16, y: 548, w: 1304, h: 42, t: '×3 · 末段 shared', name: '×3 · 末段 shared',
+      fill: '#f4f7fb', stroke: '#c5d4e4', ink: '#1d4e89', meta: '重复',
+      d: '主干末 3 层是 MoE，indexer_types 为 shared，后面不再接 full 层，结构与上面的 shared 层相同，不另画一份。'
+    });
+    var normOut = add({
+      id: 'glm_final_norm', x: 24, y: 616, w: 176, meta: 'RMSNorm',
+      t: 'RMSNorm', op: 'model.norm',
+      d: '主干 78 层之后的 model.norm 是 RMSNorm，再进入 LM Head。'
+    });
+    var lm = add({
+      id: 'glm_lm', x: 212, y: 616, w: 220, q: 1, meta: 'LM Head',
+      t: 'LM Head', op: '154,880',
+      d: '将隐藏状态映到词表 154,880，与 embed 不共享权重。'
+    });
+    var cur = add({
+      id: 'glm_cur', x: 540, y: 616, w: 150, meta: '当前 token',
+      t: '当前 token', op: '分布',
+      d: '读出当前 token 的分布。'
+    });
+    var acc = add({
+      id: 'glm_acc', x: 770, y: 616, w: 170, meta: '采样',
+      t: '采样与接受', op: '已接受前缀',
+      d: '从分布中采样并接受当前 token。'
+    });
+    var out = add({
+      id: 'glm_out', x: 1032, y: 616, w: 130, meta: '输出',
+      t: '输出', op: 'token',
+      d: '写出已经接受的 token。'
+    });
+    var mtp = addFrame({
+      id: 'glm_mtp', x: 16, y: 686, w: 1304, h: 196, t: 'MTP · 1 层', name: 'MTP · 1 层',
+      fill: '#f7f5fb', stroke: '#d4c6e8', ink: '#5b3d86', meta: 'MTP',
+      d: '主干 78 层之外另有 1 层，权重位于 layers.78，输入是主干隐藏状态与已接受 token 的 embedding。'
+    });
+    var mNorm = add({
+      id: 'glm_mtp_norm', x: 56, y: 724, w: 164, meta: 'MTP',
+      t: 'hnorm · enorm', op: 'RMSNorm',
+      d: 'hnorm 作用于主干隐藏状态，enorm 作用于已接受 token 的 embedding，二者都是 RMSNorm。'
+    });
+    var eh = add({
+      id: 'glm_eh', x: 232, y: 724, w: 150, q: 1, meta: 'MTP',
+      t: 'eh_proj', op: '12,288 → 6,144',
+      d: 'eh_proj 将两路拼接后的 12,288 维投回 6,144 维。'
+    });
+    var mMla = add({
+      id: 'glm_mtp_mla', x: 394, y: 724, w: 250, q: 1, meta: 'MTP',
+      t: 'q_a_proj · kv_a_proj', op: 'q_b · kv_b · o',
+      d: '这一层仍是 MLA，投影为 q_a_proj、q_b_proj、kv_a_proj_with_mqa、kv_b_proj 与 o_proj。'
+    });
+    var mIdx = add({
+      id: 'glm_mtp_idx', x: 656, y: 724, w: 210, meta: 'MTP',
+      t: 'indexer', op: '后续迭代沿用',
+      d: '这一层自带 indexer，index_share_for_mtp_iteration 为真时后续迭代沿用这一次的 top-k。'
+    });
+    var mGate = add({
+      id: 'glm_mtp_gate', x: 878, y: 724, w: 168, meta: 'MTP',
+      t: 'mlp.gate', op: 'top-8',
+      d: 'mlp.gate 在这一层的 256 个 routed expert 上取 top-8。'
+    });
+    var mRouted = add({
+      id: 'glm_mtp_routed', x: 1058, y: 724, w: 230, q: 1, meta: 'MTP',
+      t: 'gate_up_proj', op: 'down_proj',
+      d: '这一层 routed expert 的 gate_up_proj 与 down_proj 并在此处，不再拆开。'
+    });
+    var mShared = add({
+      id: 'glm_mtp_shared', x: 878, y: 792, w: 168, q: 1, meta: 'MTP',
+      t: 'shared_experts', op: '始终计算',
+      d: 'shared_experts 始终计算，不经过 top-k。'
+    });
+    var mHead = add({
+      id: 'glm_mtp_head', x: 1058, y: 792, w: 230, meta: 'MTP',
+      t: 'shared_head.norm', op: 'RMSNorm',
+      d: 'shared_head.norm 是这一层输出前的 RMSNorm。'
+    });
+
+    var s = '';
+    [dense, grp, sh, fu, moe, tail, mtp].forEach(function (f) { s += frame(f); });
+    s += seg('M' + mx(embed) + ',' + bot(embed) + ' L' + mx(rmsD) + ',' + rmsD.y, 1);
+    s += hlink(rmsD, mlaD, 1);
+    s += hlink(mlaD, idxD);
+    s += hlink(idxD, qkD);
+    s += hlink(qkD, swiD, 1);
+    s += seg('M' + mx(mlaD) + ',' + bot(mlaD) + ' L' + mx(latD) + ',' + latD.y);
+    s += seg('M' + rtSafe(latD) + ',' + midY(latD) + ' L' + mx(qkD) + ',' + midY(latD), 0, 0, 1);
+    s += seg('M' + mx(qkD) + ',' + midY(latD) + ' L' + mx(qkD) + ',' + bot(qkD));
+    var rail = 241;
+    s += seg('M' + mx(swiD) + ',' + bot(swiD) + ' L' + mx(swiD) + ',' + rail, 1, 0, 1);
+    s += seg('M' + mx(swiD) + ',' + rail + ' L' + mx(rmsS) + ',' + rail, 1, 0, 1);
+    s += seg('M' + mx(rmsS) + ',' + rail + ' L' + mx(rmsS) + ',' + rmsS.y, 1);
+    s += tag(520, 230, '第 3 层起为 MoE', '#344054');
+    s += hlink(rmsS, mlaS, 1);
+    s += hlink(mlaS, qkS);
+    s += tag(590, 330, '本层没有 indexer', '#1d4e89');
+    s += hlink(rmsF, mlaF, 1);
+    s += hlink(mlaF, idxF);
+    s += hlink(idxF, qkF);
+    s += hlink(qkS, gate);
+    s += hlink(gate, gup, 1);
+    s += seg('M' + mx(gup) + ',' + bot(gup) + ' L' + mx(down) + ',' + down.y, 1);
+    var forkX = gate.x - 8;
+    s += seg('M' + mx(qkF) + ',' + qkF.y + ' L' + mx(qkF) + ',400', 0, 0, 1);
+    s += seg('M' + mx(qkF) + ',400 L' + forkX + ',400', 0, 0, 1);
+    s += seg('M' + forkX + ',400 L' + forkX + ',' + midY(shared), 0, 0, 1);
+    s += seg('M' + forkX + ',' + midY(gate) + ' L' + gate.x + ',' + midY(gate));
+    s += seg('M' + forkX + ',' + midY(shared) + ' L' + shared.x + ',' + midY(shared));
+    var joinY = 536;
+    s += seg('M' + mx(down) + ',' + bot(down) + ' L' + mx(down) + ',' + joinY, 1, 0, 1);
+    s += seg('M' + mx(shared) + ',' + bot(shared) + ' L' + mx(shared) + ',' + joinY, 1, 0, 1);
+    s += seg('M' + mx(shared) + ',' + joinY + ' L' + mx(down) + ',' + joinY, 1, 0, 1);
+    var hopY = 604;
+    s += seg('M' + mx(down) + ',' + joinY + ' L' + mx(down) + ',' + hopY, 1, 0, 1);
+    s += seg('M' + mx(down) + ',' + hopY + ' L' + mx(normOut) + ',' + hopY, 1, 0, 1);
+    s += seg('M' + mx(normOut) + ',' + hopY + ' L' + mx(normOut) + ',' + normOut.y, 1);
+    s += tag(1188, hopY + 14, '78 层之后', '#344054');
+    s += hlink(normOut, lm, 1);
+    s += hlink(lm, cur);
+    s += tag(rtSafe(lm) + 6, midY(lm) - 8, '当前 token 分布', '#344054');
+    s += hlink(cur, acc);
+    s += tag(rtSafe(cur) + 6, midY(cur) - 8, '当前 token', '#344054');
+    s += hlink(acc, out);
+    s += tag(rtSafe(acc) + 6, midY(acc) - 8, '接受的前缀', '#344054');
+    s += seg('M' + mx(normOut) + ',' + bot(normOut) + ' L' + mx(mNorm) + ',' + mNorm.y);
+    s += tag(mx(normOut) + 8, (bot(normOut) + mNorm.y) / 2 + 4, '主头隐藏状态', '#344054');
+    var accRail = 674;
+    s += seg('M' + mx(acc) + ',' + bot(acc) + ' L' + mx(acc) + ',' + accRail, 0, 0, 1);
+    s += seg('M' + mx(acc) + ',' + accRail + ' L' + mx(mNorm) + ',' + accRail, 0, 0, 1);
+    s += seg('M' + mx(mNorm) + ',' + accRail + ' L' + mx(mNorm) + ',' + mNorm.y);
+    s += tag(692, accRail - 4, '已接受 token', '#344054');
+    s += hlink(mNorm, eh, 1);
+    s += hlink(eh, mMla, 1);
+    s += hlink(mMla, mIdx);
+    s += hlink(mIdx, mGate);
+    s += hlink(mGate, mRouted, 1);
+    var mFork = mGate.x - 6;
+    s += seg('M' + mFork + ',' + midY(mGate) + ' L' + mFork + ',' + midY(mShared), 0, 0, 1);
+    s += seg('M' + mFork + ',' + midY(mShared) + ' L' + mShared.x + ',' + midY(mShared));
+    s += hlink(mShared, mHead);
+    s += seg('M' + mx(mRouted) + ',' + bot(mRouted) + ' L' + mx(mHead) + ',' + mHead.y, 1);
+    var bus = 1308;
+    var backY = 670;
+    s += seg('M' + rtSafe(mHead) + ',' + midY(mHead) + ' L' + bus + ',' + midY(mHead), 0, 0, 1);
+    s += seg('M' + bus + ',' + midY(mHead) + ' L' + bus + ',' + backY, 0, 0, 1);
+    s += seg('M' + bus + ',' + backY + ' L' + rtSafe(acc) + ',' + backY, 0, 0, 1);
+    s += seg('M' + rtSafe(acc) + ',' + backY + ' L' + rtSafe(acc) + ',' + bot(acc));
+    s += tag(bus - 78, backY - 14, '草稿 token', '#344054');
+
+    s += ops.map(box).join('');
+    vp.innerHTML = s;
+    svg.setAttribute('data-model', 'glm53');
+    capEl.textContent = '图 1 · GLM-5.3 主干 78 层：前 3 层为稠密 MLP 且 indexer 为 full；其后 18 组，每组 3 层 shared 加 1 层 full，MLP 为 MoE；末 3 层为 shared 的 MoE。另有 1 层 MTP，不计入这 78 层。MLA 投影合成一块，routed expert 的 gate_up_proj 与 down_proj 分开，shared_experts 不经过 mlp.gate。';
+  }
+
   function showModel(which) {
     closePop();
     view = { x: 0, y: 0, k: 1 };
@@ -874,6 +1161,14 @@ body[data-page="runtime"] .flowmap-canvas svg {
         qwenFail('load');
         apply();
       });
+      return;
+    }
+    if (which === 'glm53') {
+      setView(1340, 900);
+      svg.setAttribute('aria-label', 'GLM-5.3：前 3 层稠密 MLA，18 组 shared 与 full 的 MoE，末 3 层 shared，以及主干之外的 MTP');
+      labEl.innerHTML = '<i class="dot"></i>实线为主干数据流，包括 LM Head 与 MTP。indexer 只出现在 full 层，shared 层沿用上一层的 top-k。';
+      buildGlm();
+      apply();
       return;
     }
     byId = genericById;
