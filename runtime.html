@@ -109,7 +109,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
               </div>
             </div>
             <div class="flowmap-canvas">
-              <svg id="flowSvg" viewBox="0 0 1280 630" preserveAspectRatio="xMidYMid meet" role="img" aria-label="推理全链路：分词、Embedding、单层内的注意力与 SwiGLU 或 MoE、LM Head 与采样，箭头表示数据方向">
+              <svg id="flowSvg" viewBox="0 0 1280 630" preserveAspectRatio="xMidYMid meet" role="img" aria-label="推理全链路：分词、文本嵌入、单层内的归一化与注意力、稠密前馈或 MoE、LM Head 与采样，箭头表示数据方向">
                 <defs>
                   <marker id="rtAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                     <path d="M0,0 L10,5 L0,10 z" fill="#b6c8d8"/>
@@ -122,7 +122,7 @@ body[data-page="runtime"] .flowmap-canvas svg {
               </svg>
               <div class="fm-pop" id="fmPop" hidden role="dialog" aria-label="这一块的说明"></div>
             </div>
-            <figcaption class="figure-cap">图 1 · 同一条链路的二维平铺。单击方块后，说明显示于一侧。</figcaption>
+            <figcaption class="figure-cap">图 1 · 通用链路。归一化合成一处，注意力的 Q、K、V、O 合成一块，稠密前馈的三次投影合成一块。若走 MoE，路由与专家权重分开，gate、up、down 各自成块。</figcaption>
           </figure>
 
           <figure class="archmap" id="stackWrap" hidden>
@@ -169,69 +169,47 @@ body[data-page="runtime"] .flowmap-canvas svg {
   var H = 46;
   var NODES = [
     { id: 'tok', x: 16, y: 16, w: 148, step: '01', t: '分词', op: '切成 token id',
-      d: '进入显存之前，将文本切分为整数 id。此步没有矩阵乘，也没有可量化张量。序列长度与 batch 在此确定，后续 KV Cache 的规模由此计算。' },
-    { id: 'embed', x: 184, y: 16, w: 176, step: '02', t: 'Embedding', op: '按 id 查表', q: 1,
-      d: '按 token id 从词表取一行，属于查表，不是 GEMM。词表常占数百 MB，INT8 大约减半；低频词和生僻字最敏感，因此常将整表保持高精度，或按 group 量化。' },
-    { id: 'engram', x: 380, y: 16, w: 200, step: '02', t: 'Engram', op: '可选 · 组合查表', q: 1, alt: 1,
-      d: '查表之后的旁路：最近若干 token 的组合经哈希进入记忆表，再按当前隐藏状态门控汇入主干。记忆表没有 GEMM，可存为 INT8 或 INT4；门控部分通常保持高精度。' },
+      d: '将文本切成 token id。此步没有矩阵乘，也没有权重。序列长度在此确定，后续缓存的规模由此计算。' },
+    { id: 'embed', x: 180, y: 16, w: 200, step: '02', t: '文本嵌入', op: '按 id 查表', q: 1,
+      d: '按 token id 查表取一行，不是矩阵乘。与 LM Head 分开绘制，配方也常分别决定。' },
+    { id: 'engram', x: 400, y: 16, w: 220, step: '02', t: 'Engram', op: '可选 · 组合查表', q: 1, alt: 1,
+      d: '可选旁路：最近若干 token 的组合经哈希查表，再汇入主干。记忆表没有矩阵乘，位宽常单独决定。' },
 
-    { id: 'norm1', x: 28, y: 136, w: 128, step: '03', t: 'RMSNorm', op: '层入口',
-      d: '每层注意力入口先稳定幅度，运算仅为归约与逐元素乘。算力占比极低，量化几乎不带来加速，还会把误差放大到后续计算，因此默认排除。' },
-    { id: 'qkv', x: 172, y: 136, w: 164, step: '04', t: 'GEMM · QKV', op: 'Wq / Wk / Wv', q: 1,
-      d: '三组权重投影出 Q、K、V，反量化融合在该次 GEMM 中。权重按通道或 group 量化，激活按 token 即时计算 scale；粒度过细时 scale 也占用带宽。prefill 的速度收益主要来自此处，精度损失通常首先出现在 K。' },
-    { id: 'rope', x: 352, y: 136, w: 120, step: '05', t: 'RoPE', op: '旋转 Q / K',
-      d: '按位置旋转 Q 与 K，使后续点积携带顺序。旋转为逐元素运算，保持高精度；旋转后的 K、V 写入下方缓存。' },
+    { id: 'norm', x: 28, y: 140, w: 136, step: '03', t: '归一化', op: '常留高精度',
+      d: '注意力之前、前馈之前，以及全部层结束之后的归一化同属一类，这里只画一处。没有大矩阵，常留高精度。' },
+    { id: 'attn', x: 180, y: 140, w: 210, step: '04', t: '注意力投影', op: 'Q · K · V · O', q: 1,
+      d: 'Q、K、V 与输出投影通常同一精度，合成这一处。旋转位置作用在 Q 与 K 上，不另占权重矩阵。' },
+    { id: 'score', x: 406, y: 140, w: 200, step: '05', t: '打分与加权', op: 'QKᵀ 与加权',
+      d: '当前 Q 与缓存中的 K 相乘得到分数，经 Softmax 后对 V 加权。分数按块计算后即丢弃，不保留整张方阵。这一步没有可单独量化的权重。' },
+    { id: 'kv', x: 670, y: 140, w: 280, step: '05', t: 'KV Cache', op: '与权重分开', q: 1,
+      d: '投影之后写入本 token 的 K 与 V，打分时读出。缓存常与注意力权重分开量化，误差随序列累积。' },
 
-    { id: 'gemm1', x: 536, y: 136, w: 156, step: '06', t: 'GEMM1 · QKᵀ', op: '当前 Q × 历史 K', q: 1,
-      d: '当前 Q 与历史 K 相乘，得到各位置的分数。输出边长随上下文增长，prefill 的算力主要消耗在该 S×S 矩阵；解码时 S 为 1，瓶颈转为读取 K。' },
-    { id: 'sm', x: 708, y: 136, w: 120, step: '06', t: 'Softmax', op: '分数变权重',
-      d: '将分数变换为和为 1 的权重。指数与除法会放大误差，算力占比极低，因此与掩码一同保持浮点。' },
-    { id: 'gemm2', x: 844, y: 136, w: 164, step: '06', t: 'GEMM2 · PV', op: '权重 × 历史 V', q: 1,
-      d: '以 Softmax 权重对历史 V 加权求和。输入为 0 到 1 的概率，量化需使用无符号档或单独的 scale；累加长度同样随上下文增长。' },
-    { id: 'oproj', x: 1032, y: 136, w: 136, step: '07', t: 'GEMM · Wo', op: '投回隐藏维', q: 1,
-      d: 'Wo 将注意力输出投影回隐藏维，为注意力段的终点。权重占比不大，量化误差由此进入右侧残差。' },
-    { id: 'res1', x: 1184, y: 136, w: 80, step: '07', t: '残差', op: '相加',
-      d: '注意力结果与层输入相加，加法保持浮点，然后进入前馈。本层误差原样传入下一层，回退通常只选择敏感的若干层。' },
+    { id: 'ffn', x: 48, y: 292, w: 270, step: '06', t: '前馈投影', op: 'gate · up · down', q: 1,
+      d: '稠密前馈的 gate、up、down 通常同一精度，合成这一处。SiLU 与逐元素相乘夹在升维和降维之间，没有大矩阵。结果与层输入相加后进入下一层。' },
+    { id: 'router', x: 384, y: 300, w: 160, step: '06', t: '路由', op: '常留高精度',
+      d: '小矩阵为 token 打分并取 top-k，只决定哪些专家参与。路由常留高精度，不与专家的 gate、up、down 使用同一量化。' },
+    { id: 'exp_gate', x: 564, y: 268, w: 180, step: '06', t: 'gate_proj', op: '与 up 并行', q: 1,
+      d: '专家的门控升维，与 up 并行读取隐藏状态。二者常同一分组，不与路由使用同一量化。' },
+    { id: 'exp_up', x: 564, y: 334, w: 180, step: '06', t: 'up_proj', op: '与 gate 并行', q: 1,
+      d: '与 gate 并行的升维，乘积进入 down。分组常与 gate 相同。' },
+    { id: 'exp_down', x: 764, y: 301, w: 190, step: '06', t: 'down_proj', op: '投回隐藏维', q: 1,
+      d: '将结果投回隐藏维。形状与 gate、up 不同，部分配方因此单独选用码本。结果与层输入相加后进入下一层。' },
 
-    { id: 'kv', x: 536, y: 214, w: 472, step: '05', t: 'KV Cache', op: '05 写入 · 06 读出', q: 1,
-      d: 'RoPE 之后写入本 token 的 K、V。步骤 06 打分时读取 K、加权时读取 V，Q 不写入缓存。长上下文中该缓存往往大于权重，量化多按通道或按头；解码阶段减少缓存读取，误差随序列变长而累积。' },
-
-    { id: 'norm2', x: 28, y: 328, w: 128, step: '08', t: 'RMSNorm', op: '前馈入口',
-      d: '进入 SwiGLU 或 MoE 之前再次归一化，仍然没有大矩阵。与层入口相同，默认保持浮点：收益接近零，数值范围敏感。' },
-    { id: 'gate', x: 188, y: 328, w: 168, step: '08', t: 'GEMM · 升维', op: 'gate 与 up', q: 1,
-      d: '升至中间维的两路 GEMM，得到 gate 与 up，参数的多数位于此处。解码受带宽约束，位宽直接决定耗时；W4 的精度下降多由门控放大截断误差所致。' },
-    { id: 'silu', x: 372, y: 328, w: 136, step: '08', t: 'SiLU ⊙', op: '门控相乘',
-      d: 'SiLU(gate) 再和 up 逐元素相乘。没有大矩阵，保持浮点。' },
-    { id: 'down', x: 524, y: 328, w: 168, step: '08', t: 'GEMM · 降维', op: '回到隐藏维', q: 1,
-      d: '将门控结果投影回隐藏维，为 SwiGLU 的最后一次 GEMM。与升维相同，按权重量化。' },
-    { id: 'router', x: 748, y: 328, w: 176, step: '08', t: 'GEMM · 路由', op: '给 token 打分',
-      d: '一次小规模 GEMM 为 token 打分，再取 top-k。它决定专家选择，选择错误会被后续计算放大，因此通常不量化。' },
-    { id: 'experts', x: 940, y: 328, w: 176, step: '08', t: '专家 GEMM', op: '只算 top-k', q: 1,
-      d: '被选中的专家各自完成升维、门控与降维，其余专家不读取、不计算。专家之间分布差异较大，scale 按专家分别统计；有的结构另有一个始终参与计算的共享专家。' },
-
-    { id: 'res2', x: 560, y: 436, w: 160, step: '08', t: '残差', op: '离开本层',
-      d: '前馈结果再与层输入相加，加法仍为浮点。虚线回到步骤 03 进入下一层，N 层之后才离开。' },
-
-    { id: 'fnorm', x: 200, y: 556, w: 160, step: '09', t: 'RMSNorm', op: '最后一层之后',
-      d: '全部层结束后，对最后一个位置再归一化一次，然后投影到词表。与层内 RMSNorm 相同，保持浮点。' },
-    { id: 'lm', x: 380, y: 556, w: 196, step: '09', t: 'GEMM · LM Head', op: '隐藏维 → 词表', q: 1,
-      d: '层循环之后的一次 GEMM，将隐藏状态投影到词表，得到 logits，常与 Embedding 共用权重。只计算一次，节省的算力有限，误差却直接改变排序，因此多列入 exclude。' },
-    { id: 'sample', x: 596, y: 556, w: 156, step: '10', t: '采样', op: '温度 / top-p / top-k',
-      d: '从 logits 中按温度、top-p 或 top-k 选取下一个 token，只对概率做缩放和排序。采样保持浮点；每一步都要回读 KV Cache，缓存量化的收益在此持续体现。' },
-    { id: 'out', x: 772, y: 556, w: 168, step: '10', t: '输出', op: '并入文本，或返回 02',
-      d: 'token 并入输出。生成未结束时回到步骤 02 的 Embedding，缓存中的 K、V 继续沿用。' }
+    { id: 'lm', x: 200, y: 510, w: 230, step: '07', t: 'LM Head', op: '投到词表', q: 1,
+      d: '全部层之后的一次矩阵乘，将隐藏状态投到词表。与文本嵌入不是同一参数，配方也常分别决定。' },
+    { id: 'sample', x: 450, y: 510, w: 176, step: '08', t: '采样', op: '温度 / top-p / top-k',
+      d: '按温度、top-p 或 top-k 从分布中取下一个 token。只对概率做缩放和排序，常保持浮点。' },
+    { id: 'out', x: 646, y: 510, w: 190, step: '08', t: '输出', op: '并入文本，或返回嵌入',
+      d: 'token 并入文本。生成未结束时回到文本嵌入，各层权重继续使用。' }
   ];
 
   var FRAMES = [
-    { id: 'fa', x: 520, y: 108, w: 500, h: 86, fill: '#f3faf8', stroke: '#b7ddd4', ink: '#0f6e62', step: '06',
-      t: '06 FA · 打分与加权置于同一片上缓存', name: 'FA', q: 1,
-      d: '并非另一套注意力，而是 GEMM1、Softmax、GEMM2 分块计算后即丢弃分数矩阵，避免形成整张 N×N。低精度仅在后端确有对应算子时加速，主要节省 prefill，几乎不节省显存。' },
-    { id: 'swiglu', x: 172, y: 300, w: 536, h: 90, fill: '#f2f7f4', stroke: '#c9e0d4', ink: '#1d7a4c', step: '08',
-      t: '08 SwiGLU · 稠密前馈', name: 'SwiGLU', q: 1,
-      d: '稠密模型中每个 token 都完成这三次 GEMM，参数的多数位于此处。权重变小不一定更快：prefill 受算力约束，解码受带宽约束；引擎未走低精度路径时，只节省显存。' },
-    { id: 'moe', x: 728, y: 300, w: 408, h: 90, fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', dash: 1, q: 1, step: '08',
-      t: '08 MoE · 替换左侧的 SwiGLU', name: 'MoE',
-      d: '稀疏模型以这一段替换左侧的 SwiGLU：路由打分后只计算 top-k，token 按专家分组，跨卡时使用 All-to-All。收益既来自位宽，也来自未读取的专家。' }
+    { id: 'swiglu', x: 28, y: 248, w: 310, h: 150, fill: '#f2f7f4', stroke: '#c9e0d4', ink: '#1d7a4c', step: '06',
+      t: '06 稠密前馈', name: '稠密前馈', q: 1,
+      d: '稠密模型中每个 token 都经过这段前馈。gate、up、down 通常同一精度，故并成一处。' },
+    { id: 'moe', x: 356, y: 248, w: 680, h: 176, fill: '#fffaf3', stroke: '#e6c99a', ink: '#9a5b00', dash: 1, q: 1, step: '06',
+      t: '06 MoE · 替换左侧的稠密前馈', name: 'MoE',
+      d: '稀疏模型用这一段替换左侧的稠密前馈。路由与专家权重分开，专家内的 gate、up、down 各自成块。' }
   ];
 
   var byId = {};
@@ -267,9 +245,9 @@ body[data-page="runtime"] .flowmap-canvas svg {
       '</g>';
   }
 
-  function seg(d, q, dash) {
+  function seg(d, q, dash, bare) {
     return '<path class="fm-edge' + (q ? ' q' : '') + '" d="' + d + '" fill="none" stroke="' + (q ? '#d8a55f' : '#b7c6d4') + '" stroke-width="1.4"' +
-      (dash ? ' stroke-dasharray="5 4"' : '') + ' marker-end="url(#' + (q ? 'rtArQ' : 'rtAr') + ')"/>';
+      (dash ? ' stroke-dasharray="5 4"' : '') + (bare ? '' : ' marker-end="url(#' + (q ? 'rtArQ' : 'rtAr') + ')"') + '/>';
   }
   function tag(x, y, t, fill) {
     return '<text x="' + x + '" y="' + y + '" font-size="10.5" fill="' + (fill || '#98a2b3') + '" pointer-events="none">' + t + '</text>';
@@ -284,58 +262,47 @@ body[data-page="runtime"] .flowmap-canvas svg {
 
   function build() {
     var s = '';
-    s += '<rect x="12" y="86" width="1256" height="446" rx="14" fill="#f8fafc" stroke="#e4e7ec"/>';
-    s += '<text x="28" y="106" font-size="12" font-weight="600" fill="#344054">单层 × N</text>';
-    s += '<text x="108" y="106" font-size="10.5" fill="#98a2b3">上面是注意力，下面是前馈。本层结束后，虚线回到左侧进入下一层。</text>';
+    s += '<rect x="12" y="86" width="1256" height="400" rx="14" fill="#f8fafc" stroke="#e4e7ec"/>';
+    s += '<text x="28" y="108" font-size="12" font-weight="600" fill="#344054">单层 × N</text>';
 
-    s += frame(byId.fa);
     s += frame(byId.swiglu);
     s += frame(byId.moe);
 
     s += hlink(byId.tok, byId.embed);
     s += hlink(byId.embed, byId.engram, 0, 1);
-    s += seg('M' + cx(byId.embed) + ',' + (byId.embed.y + H) + ' L' + cx(byId.embed) + ',108 L' + cx(byId.norm1) + ',108 L' + cx(byId.norm1) + ',' + byId.norm1.y);
-    s += seg('M' + cx(byId.engram) + ',' + (byId.engram.y + H) + ' L' + cx(byId.engram) + ',78 L252,78 L252,108', 0, 1);
-    s += tag(396, 74, '可选', '#6b4c9a');
+    s += seg('M' + cx(byId.embed) + ',' + (byId.embed.y + H) + ' L' + cx(byId.embed) + ',118 L' + cx(byId.norm) + ',118 L' + cx(byId.norm) + ',' + byId.norm.y);
+    s += seg('M' + cx(byId.engram) + ',' + (byId.engram.y + H) + ' L' + cx(byId.engram) + ',78 L' + cx(byId.embed) + ',78', 0, 1);
+    s += tag(cx(byId.embed) + 8, 74, '可选', '#6b4c9a');
 
-    s += hlink(byId.norm1, byId.qkv, 1);
-    s += hlink(byId.qkv, byId.rope, 1);
-    s += hlink(byId.rope, byId.gemm1, 1);
-    s += hlink(byId.gemm1, byId.sm, 1);
-    s += hlink(byId.sm, byId.gemm2, 1);
-    s += hlink(byId.gemm2, byId.oproj, 1);
-    s += hlink(byId.oproj, byId.res1, 1);
+    s += hlink(byId.norm, byId.attn, 1);
+    s += hlink(byId.attn, byId.score, 1);
+    s += seg('M' + cx(byId.attn) + ',' + byId.attn.y + ' L' + cx(byId.attn) + ',124 L' + cx(byId.kv) + ',124 L' + cx(byId.kv) + ',' + byId.kv.y, 1);
+    s += tag(cx(byId.attn) + 16, 118, '写入', '#b26a00');
+    s += seg('M' + byId.kv.x + ',' + midY(byId.kv) + ' L' + right(byId.score) + ',' + midY(byId.score), 1);
+    s += tag(right(byId.score) + 6, midY(byId.score) - 8, '读出', '#b26a00');
 
-    s += seg('M' + cx(byId.rope) + ',' + (byId.rope.y + H) + ' L' + cx(byId.rope) + ',' + midY(byId.kv) + ' L' + byId.kv.x + ',' + midY(byId.kv), 1);
-    s += tag(cx(byId.rope) + 8, midY(byId.kv) - 8, '写入', '#b26a00');
-    s += seg('M' + cx(byId.gemm1) + ',' + byId.kv.y + ' L' + cx(byId.gemm1) + ',' + (byId.gemm1.y + H), 1);
-    s += tag(cx(byId.gemm1) + 6, byId.kv.y - 6, '读 K', '#b26a00');
-    s += seg('M' + cx(byId.gemm2) + ',' + byId.kv.y + ' L' + cx(byId.gemm2) + ',' + (byId.gemm2.y + H), 1);
-    s += tag(cx(byId.gemm2) + 6, byId.kv.y - 6, '读 V', '#b26a00');
+    var lane = 220;
+    s += seg('M' + cx(byId.score) + ',' + (byId.score.y + H) + ' L' + cx(byId.score) + ',' + lane + ' L' + cx(byId.ffn) + ',' + lane + ' L' + cx(byId.ffn) + ',' + byId.ffn.y, 1);
+    s += seg('M' + cx(byId.router) + ',' + lane + ' L' + cx(byId.router) + ',' + byId.router.y, 0, 1);
+    s += tag(cx(byId.router) + 8, lane + 16, '或走 MoE', '#b26a00');
+    s += hlink(byId.router, byId.exp_gate, 0, 1);
+    s += hlink(byId.router, byId.exp_up, 0, 1);
+    s += hlink(byId.exp_gate, byId.exp_down, 1);
+    s += hlink(byId.exp_up, byId.exp_down, 1);
 
-    s += seg('M' + cx(byId.res1) + ',' + (byId.res1.y + H) + ' L' + cx(byId.res1) + ',300 L' + right(byId.norm2) + ',300 L' + right(byId.norm2) + ',' + midY(byId.norm2));
-    s += tag(1080, 292, '进前馈', '#98a2b3');
+    var exitY = 456;
+    s += seg('M' + cx(byId.ffn) + ',' + (byId.ffn.y + H) + ' L' + cx(byId.ffn) + ',' + exitY, 1, 0, 1);
+    s += seg('M' + cx(byId.exp_down) + ',' + (byId.exp_down.y + H) + ' L' + cx(byId.exp_down) + ',' + exitY, 1, 0, 1);
+    s += seg('M' + cx(byId.exp_down) + ',' + exitY + ' L' + cx(byId.ffn) + ',' + exitY, 1, 0, 1);
+    s += seg('M' + cx(byId.lm) + ',' + exitY + ' L' + cx(byId.lm) + ',' + byId.lm.y, 1);
+    s += tag(cx(byId.lm) + 12, exitY - 8, 'N 层之后', '#98a2b3');
 
-    s += hlink(byId.norm2, byId.gate, 1);
-    s += hlink(byId.gate, byId.silu, 1);
-    s += hlink(byId.silu, byId.down, 1);
-    s += seg('M' + cx(byId.down) + ',' + (byId.down.y + H) + ' L' + cx(byId.down) + ',' + midY(byId.res2) + ' L' + byId.res2.x + ',' + midY(byId.res2), 1);
+    s += seg('M' + byId.ffn.x + ',' + midY(byId.ffn) + ' L20,' + midY(byId.ffn) + ' L20,' + midY(byId.norm) + ' L' + byId.norm.x + ',' + midY(byId.norm), 0, 1);
+    s += tag(26, 250, '下一层', '#98a2b3');
 
-    s += seg('M' + cx(byId.norm2) + ',' + (byId.norm2.y + H) + ' L' + cx(byId.norm2) + ',408 L' + byId.router.x + ',408 L' + byId.router.x + ',' + (byId.router.y + H), 0, 1);
-    s += tag(300, 422, '或走 MoE', '#b26a00');
-    s += hlink(byId.router, byId.experts, 0, 1);
-    s += seg('M' + cx(byId.experts) + ',' + (byId.experts.y + H) + ' L' + cx(byId.experts) + ',418 L' + (right(byId.res2) + 14) + ',418 L' + (right(byId.res2) + 14) + ',' + midY(byId.res2) + ' L' + right(byId.res2) + ',' + midY(byId.res2), 0, 1);
-
-    s += seg('M' + byId.res2.x + ',' + midY(byId.res2) + ' L20,' + midY(byId.res2) + ' L20,' + midY(byId.norm1) + ' L' + byId.norm1.x + ',' + midY(byId.norm1), 0, 1);
-    s += tag(26, 230, '下一层', '#98a2b3');
-
-    s += seg('M' + cx(byId.res2) + ',' + (byId.res2.y + H) + ' L' + cx(byId.res2) + ',532 L' + cx(byId.fnorm) + ',532 L' + cx(byId.fnorm) + ',' + byId.fnorm.y);
-    s += tag(470, 548, 'N 层之后', '#98a2b3');
-    s += hlink(byId.fnorm, byId.lm, 1);
     s += hlink(byId.lm, byId.sample, 1);
-    s += hlink(byId.sample, byId.out);
-
-    s += seg('M' + cx(byId.out) + ',' + (byId.out.y + H) + ' L' + cx(byId.out) + ',616 L8,616 L8,' + midY(byId.embed) + ' L' + byId.embed.x + ',' + midY(byId.embed), 0, 1);
+    s += hlink(byId.sample, byId.out, 1);
+    s += seg('M' + cx(byId.out) + ',' + (byId.out.y + H) + ' L' + cx(byId.out) + ',612 L8,612 L8,' + midY(byId.embed) + ' L' + byId.embed.x + ',' + midY(byId.embed), 0, 1);
     s += tag(24, 590, '下一个 token', '#98a2b3');
 
     s += NODES.map(box).join('');
