@@ -201,7 +201,7 @@ const RAW = [
  src:'本知识库术语表与概念页；无单独实测案例'},
 
 {id:'m-w8a8mix',name:'W8A8 PD-Mix 量化',en:'W8A8 PD-Mix',axis:'对象',cat:'模式',pair:'pdmix',steps:['s1','s9','s10'],risk:2,cost:2,
- p:'按推理阶段切换激活量化策略：Prefill 用 per-token 动态保精度，Decode 用 per-tensor 静态零在线开销；权重共用一份 per-channel INT8。',
+ p:'按推理阶段切换激活量化策略：Prefill 用 per-token 动态保精度，Decode 用 per-tensor 静态省去在线 scale 统计；权重共用一份 per-channel INT8。',
  pros:'阶段自适应；单份量化权重；Decode 减少量化参数计算，回退代价低。',
  cons:'静态 Decode 尺度对分布外输入可能饱和；仅一种量化模式，专有 scope 不可替换。',
  scope:'Prefill 与 Decode 并重、激活分布随阶段显著变化的服务端推理。',
@@ -893,7 +893,7 @@ const RAW = [
  src:'knowledge_base/tuning_strategies/README.md'},
 
 {id:'r-layerwise',name:'LayerWiseRunner 逐层量化',en:'LayerWiseRunner',axis:'资源',cat:'调度',steps:['s6','s8'],risk:2,cost:2,
- p:'按层加载、量化、落盘，同一时刻只驻留单层权重，从而把峰值显存压到单层量级；是单卡量化 70B 级以上模型的主要方式。',
+ p:'按层加载、量化、落盘，降低同时驻留的权重量；峰值还需计入激活缓存、辅助矩阵和常驻模块，适用于整模型无法一次载入的场景。',
  pros:'显存占用低；支持单卡量化超大模型；失败可定位到具体层。',
  cons:'逐层加载带来额外 IO；层间无法并行，总耗时较长。',
  scope:'单卡显存不足以整模型加载的大模型量化。',
@@ -905,7 +905,7 @@ const RAW = [
  src:'api_reference/config/quant/modelslim_v1.md'},
 
 {id:'r-dplayerwise',name:'DPLayerWiseRunner 分布式逐层量化',en:'DPLayerWiseRunner',axis:'资源',cat:'调度',steps:['s6','s8'],risk:3,cost:3,
- p:'在逐层量化的基础上引入多卡/多进程分布式调度，各卡分担不同层的量化任务，提升大模型与多模态模型的量化吞吐。',
+ p:'在逐层量化的基础上引入多卡/多进程分布式调度，多卡参与逐层统计、同步与量化，具体任务分配由 runner 和处理器实现决定。',
  pros:'显著缩短超大模型量化时间；多模态理解模型已支持；显存仍按层控制。',
  cons:'需要多卡与通信配置；失败排查复杂度上升。',
  scope:'多卡环境下的超大模型、多模态模型量化。',
@@ -1277,7 +1277,7 @@ const RAW = [
  src:'quick_start/quantization_quick_start.md'},
 
 {id:'v-spread',name:'评测方差、显著性与负例边界',en:'Variance and negative cases',axis:'证据',cat:'评测',steps:['s7'],risk:2,cost:1,
- p:'除实测页已有调优阶梯里的失败起点外，知识库没有独立负例集，也没有方差、显著性或多 seed。',
+ p:'ModelSlim 案例缺少独立负例集、多 seed 和方差；Phi-3 研究记录有单次标准误，仍无差值显著性检验。完整边界见实测页。',
  pros:'阅读单次分数之前，应先明确比较口径所缺内容。',
  cons:'不能据此做方案之间的统计比较。',
  scope:'阅读实测页之前，先确认该边界。',

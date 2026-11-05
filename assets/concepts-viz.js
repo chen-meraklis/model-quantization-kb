@@ -1099,7 +1099,7 @@
           '<i class="is-body" style="height:' + (bi / maxN * 100).toFixed(2) + '%"></i>' +
           '</div><span>' + fmt(q, 0) + '</span></div>';
       }
-      return '<div class="out-bins" data-out-bins="' + side + '">' + html + '</div>';
+      return '<div class="out-bins-wrap"><div class="out-bins" data-out-bins="' + side + '">' + html + '</div></div>';
     }
 
     function col(title, sub, result, maxN, side) {
