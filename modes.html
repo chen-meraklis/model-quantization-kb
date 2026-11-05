@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化模式 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化模式全量清单：线性层、KVCache 与注意力量化模式，以及组合约束与取舍决策。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 </head>
 <body data-page="modes" data-crumb="量化模式">
 
@@ -30,64 +30,7 @@
         只有上述要素明确后，才能判断可用性。
       </p>
 
-      <figure class="vz wide">
-        <div class="vz-head">
-          <span class="vz-tag">图 1</span>
-          <b>构成要素与可用性判断</b>
-          <span class="vz-sub">位宽只是其中之一</span>
-        </div>
-        <div class="vz-body">
-          <svg viewBox="0 0 1060 250" role="img" aria-label="量化模式的构成要素：结构、张量、数值格式、粒度、获取时机；它们共同决定 dtype + scope + symmetric 组合，再判断是否已在目标引擎注册，注册后才可尝试">
-            <rect x="20" y="20" width="188" height="84" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
-            <circle cx="42" cy="44" r="10" fill="#e8f1f8"/>
-            <text x="42" y="48" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">1</text>
-            <text x="60" y="48" font-size="11.5" font-weight="600" fill="#101828">结构</text>
-            <text x="34" y="72" font-size="10.5" fill="#5b7185">线性层 · KVCache</text>
-            <text x="34" y="88" font-size="10.5" fill="#5b7185">· FA 注意力</text>
-
-            <rect x="228" y="20" width="188" height="84" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
-            <circle cx="250" cy="44" r="10" fill="#e8f1f8"/>
-            <text x="250" y="48" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">2</text>
-            <text x="268" y="48" font-size="11.5" font-weight="600" fill="#101828">张量</text>
-            <text x="242" y="72" font-size="10.5" fill="#5b7185">权重 · 激活</text>
-            <text x="242" y="88" font-size="10.5" fill="#5b7185">· 缓存的 K / V</text>
-
-            <rect x="436" y="20" width="188" height="84" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
-            <circle cx="458" cy="44" r="10" fill="#e8f1f8"/>
-            <text x="458" y="48" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">3</text>
-            <text x="476" y="48" font-size="11.5" font-weight="600" fill="#101828">数值格式</text>
-            <text x="450" y="72" font-size="10.5" fill="#5b7185">INT8/INT4 · FP8</text>
-            <text x="450" y="88" font-size="10.5" fill="#5b7185">· MXFP8 / MXFP4</text>
-
-            <rect x="644" y="20" width="188" height="84" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
-            <circle cx="666" cy="44" r="10" fill="#e8f1f8"/>
-            <text x="666" y="48" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">4</text>
-            <text x="684" y="48" font-size="11.5" font-weight="600" fill="#101828">粒度</text>
-            <text x="658" y="72" font-size="10.5" fill="#5b7185">tensor / channel</text>
-            <text x="658" y="88" font-size="10.5" fill="#5b7185">group / token / head</text>
-
-            <rect x="852" y="20" width="188" height="84" rx="10" fill="#f7fafc" stroke="#dbe3ec"/>
-            <circle cx="874" cy="44" r="10" fill="#e8f1f8"/>
-            <text x="874" y="48" font-size="10.5" text-anchor="middle" fill="#0b4a7a" font-weight="600">5</text>
-            <text x="892" y="48" font-size="11.5" font-weight="600" fill="#101828">获取时机</text>
-            <text x="866" y="72" font-size="10.5" fill="#5b7185">静态：离线校准</text>
-            <text x="866" y="88" font-size="10.5" fill="#5b7185">动态：运行时统计</text>
-
-            <rect x="20" y="120" width="1020" height="48" rx="10" fill="#f4f8fb" stroke="#dbe9f4"/>
-            <text x="40" y="140" font-size="11.5" font-weight="600" fill="#0b4a7a">上述要素最终落到一组 dtype + scope + symmetric</text>
-            <text x="40" y="158" font-size="10.5" fill="#5b7185">位宽相同不等于同一个算子：scope 或 symmetric 变了，走的就是另一条算子路径。</text>
-
-            <rect x="20" y="184" width="496" height="46" rx="10" fill="#f2f7f4" stroke="#d2e6da"/>
-            <text x="40" y="204" font-size="11" font-weight="600" fill="#1d7a4c">已在目标引擎注册 → 可尝试</text>
-            <text x="40" y="220" font-size="10.5" fill="#5b7185">仍须按同集同参评测精度；算子注册仅保证可运行</text>
-
-            <rect x="544" y="184" width="496" height="46" rx="10" fill="#fdf2f1" stroke="#f3d6d3"/>
-            <text x="564" y="204" font-size="11" font-weight="600" fill="#b42318">未注册 → 量化成功也会失败</text>
-            <text x="564" y="220" font-size="10.5" fill="#7a3a34">要么加载报错，要么反量化回退到浮点算子</text>
-          </svg>
-        </div>
-        <figcaption>图 1 · <b>位宽只是构成要素之一</b>；判断可用性必须落到 dtype + scope + symmetric。</figcaption>
-      </figure>
+      <p class="small muted">完整方案维度和交互配置见 <a href="concepts.html#c1">核心概念</a>；本页集中比较模式组合。以下名称与枚举以本库所引 ModelSlim 配置为范围，其他生态可能使用不同命名。</p>
     </section>
 
     <section class="block">
@@ -158,7 +101,7 @@
           </tbody>
         </table>
       </div>
-      <p class="t-cap">上表为已实践验证的整体方案，每个方案对应一个词条；自行组合可以尝试，但效果不在已验证范围内。</p>
+      <p class="t-cap">上表为本库所引 ModelSlim 文档列出的整体方案，每个方案对应一个词条；自行组合可以尝试，但效果不在已验证范围内。</p>
     </section>
 
     <section class="block" id="m-stage">
@@ -238,7 +181,7 @@
           <rect x="20" y="242" width="1020" height="44" rx="10" fill="#f4f8fb" stroke="#e4e7ec"/>
           <rect x="20" y="242" width="4" height="44" rx="2" fill="#0b4a7a"/>
           <text x="40" y="261" font-size="11" fill="#344054">同一份权重（per-channel 静态）在两个阶段共用，变的只有激活侧粒度</text>
-          <text x="40" y="277" font-size="10.5" fill="#98a2b3">prefill 批量大，动态 scale 的开销被摊薄；decode 每步只有一个 token，静态参数才划算</text>
+          <text x="40" y="277" font-size="10.5" fill="#98a2b3">本图为 PD-Mix 的一种实现；连续批处理的 decode 仍可使用动态量化，需测量质量与延迟</text>
         </svg>
         <figcaption>图 2 · 同一模型的两个阶段采用不同量化参数的原因</figcaption>
       </figure>
@@ -248,27 +191,10 @@
       <h2><span class="num">04</span>能力与风险矩阵</h2>
       <p>
         风险并非仅由位宽决定，而是<strong>位宽、粒度与离群值抑制</strong>共同作用的结果。
-        以下分级表示风险概率，不表示收益大小。
+        以下分级是特定实现的经验提示，没有故障频率统计，不能解释为概率或跨模型的风险排序。
       </p>
 
-      <ol class="pathway">
-        <li>
-          <b>低风险 · 起步</b>
-          <span>W8A16、W8A8 静态：仅压权重，或权重与粗粒度激活同时压缩，精度风险最低。</span>
-        </li>
-        <li>
-          <b>较低 · 免校准</b>
-          <span>W8A8 动态（per-token）：自适应分布，代价是运行时统计。</span>
-        </li>
-        <li>
-          <b>中 · 收益换风险</b>
-          <span>W4A8、FP8、MXFP8、KVCache 量化：需要确认算子路径与对齐要求。</span>
-        </li>
-        <li>
-          <b>高 · 必须调优</b>
-          <span>W4A4、MXFP4、FA MXFP4：必须配合离群值抑制与敏感层回退。</span>
-        </li>
-      </ol>
+      <p class="small muted">下表作为起步检查清单；最终风险以独立任务评测为准，不能用等级代替质量门槛。</p>
 
       <div class="table-wrap">
         <table>
@@ -302,7 +228,7 @@
       <h2><span class="num">05</span>模式组合的前置约束</h2>
       <p>
         部分模式可单独启用，部分模式依赖 W8A8 线性层量化，另有模式需满足硬件或引擎前提。
-        横向查看一行即可确认该模式的全部前置条件。
+        下图只描述所引 ModelSlim 最佳实践的前置条件，不能外推到所有框架。完整引擎范围见 <a href="hardware.html#h-gate">部署页</a>。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
@@ -322,7 +248,7 @@
           <text x="602.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">稀疏算力</text>
           <text x="727.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">需 MXFP</text>
           <text x="727.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">硬件</text>
-          <text x="852.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">仅 MindIE</text>
+          <text x="852.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">本库 MindIE</text>
           <text x="852.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">支持</text>
           <text x="977.5" y="64" font-size="11" fill="#5b7185" text-anchor="middle">vLLM-Ascend</text>
           <text x="977.5" y="79" font-size="11" fill="#5b7185" text-anchor="middle">SGLang 可用</text>
@@ -663,7 +589,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>

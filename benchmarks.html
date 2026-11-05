@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>实测数据 · 大模型量化知识库</title>
 <meta name="description" content="公开的量化实测数据：Qwen3-32B AIME25 调优阶梯、GPQA 与 OCRBench 精度变化、Qwen3.6-27B 压缩率与耗时。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 </head>
 <body data-page="benchmarks" data-crumb="实测数据">
 
@@ -123,7 +123,7 @@
       <figure class="vz wide" style="margin:0">
         <div class="vz-head">
           <span class="vz-tag">图 2</span>
-          <b>GPQA 与 OCRBench：浮点 vs 量化</b>
+          <b>GPQA 与 OCRBench：参考分数与量化实测</b>
           <span class="vz-sub">纵轴从 80 开始以显示差异（非零基线，请勿按柱高比例解读差距）。</span>
         </div>
         <div class="vz-body">
@@ -173,17 +173,17 @@
           <text x="900" y="236" font-size="10.5" fill="#98a2b3">仍 OOM，需 EP</text>
         </svg>
         <div class="legend">
-          <span><i style="background:#9fb6c9"></i>浮点基线</span>
+          <span><i style="background:#9fb6c9"></i>参考分数（DeepSeek 为公开基线）</span>
           <span><i style="background:#0e7c86"></i>量化模型</span>
         </div>
         </div>
-        <figcaption>图 2 · <b>GPQA 与 OCRBench：浮点 vs 量化</b></figcaption>
+        <figcaption>图 2 · 参考值与量化记录不构成统一环境的受控差分。DeepSeek 公开基线来源见 <a href="https://gitcode.com/Ascend/msmodelslim/blob/1520f29827939977b035abd6da0e0c91b7ac5b6d/docs/zh/best_practices/deepseek_v4_flash_w8a8_quick_quantization_case.md" target="_blank" rel="noopener">原案例的结果说明</a>。</figcaption>
       </figure>
       <div class="callout note">
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>精度未下降不等于量化带来增益</b>
-              <p>上述结果均落在评测波动范围内，仅说明该配置在这些数据集上未造成可观测退化，不能作为量化增益的证据。</p>
+              <p>这里只记录观察分数。缺少配对样本、多次运行和方差，不能据此声称差异落在波动范围内、统计等效或量化带来增益。DeepSeek 的 87.4 来自论文/模型卡公开基线，并非同环境复测的浮点模型。</p>
         </div>
       </div>
     </section>
@@ -239,13 +239,12 @@
     <section class="block" id="b-margin">
       <h2><span class="num">04</span>校准集与回退的边际收益</h2>
       <p>
-        同一案例在 GPQA 上验证了两类备选手段：把 badcase 样本加入校准集，以及回退量化敏感层。
-        两者都能提升精度，但代价完全不同——一个是一次性的数据工作，一个是永久的体积与性能开销。
+        原案例记录了加入 GPQA badcase 与回退敏感层后的分数。前者可能把评测信息回流到校准，下面保留作回溯诊断记录；它不能证明对独立样本的泛化收益，也不能据此比较两种方法的优劣。
       </p>
       <figure class="vz wide">
         <div class="vz-head">
           <span class="vz-tag">图 5</span>
-          <b>校准集调整 vs 量化回退：GPQA 精度收益</b>
+          <b>GPQA 原始记录：校准重叠风险需单独核查</b>
           <span class="vz-sub">横轴 40–60；基准为 Iterative Smooth + 静态量化</span>
         </div>
         <div class="vz-body">
@@ -279,22 +278,51 @@
           <text x="270" y="206" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例 · GPQA（aime/gpqa 0-shot cot 配置）。</text>
         </svg>
         </div>
-        <figcaption>图 5 · <b>同样的 +精度，代价完全不同</b>：校准集是一次性成本，回退是永久开销。</figcaption>
+        <figcaption>图 5 · <b>诊断分数不能代替独立验收</b>：加入 badcase 后必须换用未参与校准与选参的留出集。</figcaption>
       </figure>
       <div class="compare">
         <div class="cmp green">
           <h4>校准集调整 <span class="badge ghost">+8.09</span></h4>
-          <p>收益最大，代价是一次性的数据准备。badcase 必须来自同一测评集，收益才能稳定复现。</p>
-          <div class="cmp-foot">推荐先做；不增加推理期任何开销。</div>
+          <p>这是原案例中的分数变化。若 badcase 来自该评测集，存在评测重叠；本库不把这组差值当作泛化提升。</p>
+          <div class="cmp-foot">生产调优使用训练/诊断池；独立测试集只用于最终验收。</div>
         </div>
         <div class="cmp amber">
           <h4>量化回退 <span class="badge ghost">+0.51</span></h4>
-          <p>收益有限，且永久带来性能开销与体积增加，应作为最后手段。</p>
-          <div class="cmp-foot">回退是把问题从精度搬到吞吐与显存上。</div>
+          <p>该案例只记录有限的分数变化。回退会增加高精度参数与存储，其延迟影响需在目标内核和负载下测量。</p>
+          <div class="cmp-foot">与独立浮点基线和单方法对照一起报告质量、体积与延迟。</div>
         </div>
       </div>
     </section>
 
+<section class="block" id="b-kv">
+      <h2>KV Cache：Phi-3-mini 的一组研究记录</h2>
+      <p>模型为 <code>microsoft/Phi-3-mini-4k-instruct</code>（<code>f39ac1d28e</code>）。权重保持 BF16，只把 KV 改为静态、对称、per-tensor FP8 E4M3。记录来自社区研究笔记，不能外推至其他模型或后端。</p>
+      <div class="table-wrap"><table><thead><tr><th>缓存</th><th>WikiText-2 PPL ↓</th><th>GSM8K strict match ↑</th></tr></thead><tbody>
+        <tr><td>BF16 基线</td><td>5.571</td><td>0.8082 ± 0.0108</td></tr>
+        <tr><td>FP8 校准 scale</td><td>5.626</td><td>0.7900 ± 0.0112</td></tr>
+      </tbody></table></div>
+      <details class="card"><summary>实验条件与可解释边界</summary><ul>
+        <li>校准：64 条 WikiText-2 train，左填充至 512 token，真实文本位置 11,972；没有验证去掉 padding 后的变化。</li>
+        <li>PPL 对 33,279 token 计分；GSM8K 完整测试集 1,319 题，5-shot、greedy、最多 512 新 token。</li>
+        <li>RTX PRO 6000 Blackwell Max-Q；vLLM <code>8f111b22ee</code>、TRITON_ATTN、eager、BF16 模型；量化库和完整命令见来源。</li>
+        <li>± 为每个分数的单次标准误，未做差值的配对检验；未测长上下文、吞吐或显存，不能宣称统计无损或固定加速。</li>
+        <li>原记录中 <code>kv_cache_dtype=auto</code> 会随检查点声明切到 FP8。BF16 对照必须显式指定缓存精度，并核对实际加载的 scale 和 dtype。</li>
+      </ul></details>
+      <p class="small muted">来源：<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/docs/research/fp8-kv-cache-phi3-fused-qkv-waynehacking8.md" target="_blank" rel="noopener">研究笔记与原始日志入口</a>；数据处理的一般原则见 <a href="practices.html#p1">校准实践</a>。</p>
+    </section>
+    <section class="block" id="b-cost">
+      <h2>资源：llm-compressor 的多卡量化记录</h2>
+      <p>原文标注 LLM Compressor v0.10.0。下表保留原始字段与秒数；max_time 和 save_time 分列，不能把两者混成其他案例的端到端耗时。更换硬件、版本、算法或校准集后需重新测量。</p>
+      <div class="table-wrap"><table><thead><tr><th>模型</th><th>world_size</th><th>max_time（s）</th><th>save_time（s）</th><th>max_time 相对加速</th></tr></thead><tbody>
+        <tr><td>Meta-Llama-3-8B-Instruct</td><td>1</td><td>745.03</td><td>19.57</td><td>1.00×</td></tr>
+        <tr><td>Meta-Llama-3-8B-Instruct</td><td>2</td><td>372.20</td><td>49.10</td><td>2.00×</td></tr>
+        <tr><td>Meta-Llama-3-8B-Instruct</td><td>4</td><td>264.07</td><td>52.50</td><td>2.82×</td></tr>
+        <tr><td>Qwen3-30B-A3B</td><td>1</td><td>14207.53</td><td>748.23</td><td>1.00×</td></tr>
+        <tr><td>Qwen3-30B-A3B</td><td>2</td><td>7018.25</td><td>696.65</td><td>2.02×</td></tr>
+        <tr><td>Qwen3-30B-A3B</td><td>4</td><td>3694.46</td><td>723.05</td><td>3.85×</td></tr>
+      </tbody></table></div>
+      <p class="small muted">来源：<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/docs/guides/big_models_and_distributed/distributed_oneshot.md" target="_blank" rel="noopener">分布式量化指南 Benchmark results</a>。加速比由同模型的单卡 max_time 除以相应多卡值计算；不是质量相同的证明。资源优化见 <a href="practices.html#p3">工程实践</a>。</p>
+    </section>
     <section class="block" id="b-eval">
       <h2><span class="num">05</span>评测口径与复现要求</h2>
       <p>
@@ -304,19 +332,19 @@
       <ol class="pathway">
         <li>
           <b>固定评测配置</b>
-          <span>数据集版本、提示模板、采样参数三项写死，并在结果里记录。</span>
+          <span>固定数据集 revision、提示/系统模板、BOS/EOS、截断与生成长度、解码参数、工具版本和 seed；避免截断造成假退化。</span>
         </li>
         <li>
           <b>复核浮点基线</b>
-          <span>先确认基线的原始精度可复现，否则后面的差值没有意义。</span>
+          <span>同环境复测浮点模型，显式指定权重/激活/KV 精度；公开模型卡分数另作参考。检查 checkpoint 是否自动启用缓存量化。</span>
         </li>
         <li>
           <b>同工具对比</b>
-          <span>量化模型与基线用同一工具、同一批样本，逐样本记录差异。</span>
+          <span>基线与量化模型在同一独立测试集评测并保留逐样本输出；校准与选参集隔离。PPL 可诊断，验收覆盖目标任务和长尾类别。</span>
         </li>
         <li>
           <b>性能另测</b>
-          <span>吞吐与显存在目标引擎上测；通用推理库只反量化，不能作为性能证据。</span>
+          <span>在目标服务栈测 TTFT、TPOT、吞吐与显存；记录实际内核和负载，不能仅以库名判断是否加速。</span>
         </li>
       </ol>
 
@@ -345,9 +373,8 @@
     <section class="block" id="b-gap">
       <h2><span class="num">06</span>负例、方差与复现缺口</h2>
       <p>
-        已记录的负向起点只有 <a href="#algo-b-qwen3-32b">Qwen3-32B</a> 阶梯的前两档：输出乱码，AIME25 为 0。
-        那是同一次调优的起点，不是一套独立的失败模型。没有第二例回退失败，也没有多 seed。
-        方差、显著性和评测样本量：知识库尚未给出统一数值。条目见 <a href="algorithms.html#algo-v-spread">评测方差、显著性与负例边界</a>。
+        ModelSlim 调优案例中明确记录的负向起点为 <a href="#algo-b-qwen3-32b">Qwen3-32B</a> 阶梯的前两档：输出乱码，AIME25 为 0。
+        这不是独立的失败模型。下方 ModelSlim 案例缺少多 seed、方差与完整样本量；Phi-3 的样本量与单次标准误在 KV 实测节单独列出，仍没有配对显著性检验。条目见 <a href="algorithms.html#algo-v-spread">评测方差、显著性与负例边界</a>。
       </p>
       <div class="table-wrap">
         <table>
@@ -355,7 +382,7 @@
           <tbody>
             <tr><td>Qwen3-32B AIME25 阶梯</td><td>AISBench；配置名 aime2025_gen_0_shot_chat_prompt</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
             <tr><td>Qwen3-32B GPQA 边际</td><td>GPQA；配置名 aime/gpqa 0-shot cot</td><td>评测样本量知识库尚未给出统一数值。校准集 48 条，加入 5 条 badcase 后 53 条，这是校准条数</td><td>知识库尚未给出统一数值</td></tr>
-            <tr><td>DeepSeek-V4-Flash GPQA</td><td>图中有浮点与量化分数；数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
+            <tr><td>DeepSeek-V4-Flash GPQA</td><td>公开模型卡基线与量化实测；非同环境受控对照，数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
             <tr><td>Kimi-K3 GPQA / OCRBench</td><td>图中有分数；数据集版本未另写</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
             <tr><td>Qwen3.6-27B</td><td>体积与示例耗时，无任务分数</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
             <tr><td>Step-3.7-Flash</td><td>无单独精度阶梯</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td></tr>
@@ -401,7 +428,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/data.js?v=6"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>

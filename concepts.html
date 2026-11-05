@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="通过可交互的方案构造器、位实验室、粒度热力图与 KV Cache 计算器，说明量化位宽、数值格式、粒度、统计时机、离群值与误差传播。">
-<link rel="stylesheet" href="assets/site.css?v=22">
+<link rel="stylesheet" href="assets/site.css?v=23">
 <link rel="stylesheet" href="assets/concepts.css?v=7">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
@@ -285,7 +285,7 @@
               <tbody>
                 <tr><td><code>per-tensor</code></td><td>整个张量</td><td class="num">1</td><td>激活 / 小模型</td><td>对离群值最敏感</td></tr>
                 <tr><td><code>per-channel</code></td><td>每个输出通道（权重矩阵一行；激活矩阵一列）</td><td class="num">8</td><td>权重默认</td><td>需要按通道归约</td></tr>
-                <tr><td><code>per-token</code></td><td>每个 token（激活矩阵一行）</td><td class="num">8</td><td>激活默认</td><td>decode 单 token 无收益</td></tr>
+                <tr><td><code>per-token</code></td><td>每个 token（激活矩阵一行）</td><td class="num">8</td><td>激活默认</td><td>收益取决于批与规约轴；仍有统计开销</td></tr>
                 <tr><td><code>per-head</code></td><td>每个注意力头</td><td class="num">按 head 数</td><td>KV Cache / Attention</td><td>需要 head 对齐</td></tr>
                 <tr><td><code>per-group</code></td><td>按 group size 分组（示意 2×2 块）</td><td class="num">16（示意）</td><td>低比特权重</td><td>元数据与 kernel 更复杂</td></tr>
               </tbody>
@@ -298,8 +298,7 @@
             <div class="cb">
               <b>粒度收益不对称</b>
               <p>
-                per-token 在 <strong>prefill</strong>（一次处理整个 prompt）时统计意义充分；
-                但 decode 阶段每次只有一个新 token，per-token 与 per-tensor 的实际效果接近，而归约开销仍然存在。
+                Prefill 常同时处理多个 token；decode 每个请求每步通常新增一个 token，但连续批处理可包含多个请求。仅当统计张量只有一行且规约轴一致时，per-token 与 per-tensor 的共享范围才重合；在线 scale 仍可适应跨步变化。
               </p>
             </div>
           </div>
@@ -312,7 +311,7 @@
           <h2><span class="num">04</span>统计时机：scale 在什么时候计算</h2>
           <p>
             <strong>静态</strong>用校准数据离线统计并固化参数，推理阶段没有额外统计；
-            <strong>动态</strong>按输入在线统计，更贴合当前分布，但每个 token 多一次归约。
+            <strong>动态</strong>按输入在线统计，更贴合当前分布，但在线统计有额外归约开销，粒度可为 tensor、token 或 block 等。
             核心差异在于<strong>统计成本发生的位置</strong>，而不只是精度高低。
           </p>
 
@@ -320,17 +319,17 @@
             <div class="qv-head">
               <div>
                 <b id="tmTitle">静态与动态：同一段激活，两种 scale 策略</b>
-                <small>左侧所有 token 共用同一个 scale；右侧每个 token 使用独立 scale</small>
+                <small>本例对比静态 per-tensor 与动态 per-token；时机与粒度是独立维度</small>
               </div>
             </div>
             <div class="tm-compare" data-tm-compare></div>
             <figcaption>
-              图 4 · <b>静态把统计成本前置，动态把成本摊到每个 token</b>；
+              图 4 · <b>本例静态离线统计，动态逐 token 统计</b>；
               token 2 的离群值在静态方案中会影响 token 1 / 3 的格距，在动态方案中只影响自身。
             </figcaption>
           </figure>
 
-          <p class="small muted">相关：<a href="algorithms.html#algo-a-minmax">MinMax</a> · <a href="practices.html#p2">校准集</a></p>
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-minmax">MinMax</a> · <a href="practices.html#p1">校准集</a></p>
         </section>
 
         <!-- 05 -->
@@ -582,11 +581,11 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=5"></script>
+<script src="assets/data.js?v=6"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=3"></script>
 <script src="assets/bitcodes.js?v=3"></script>
-<script src="assets/concepts-viz.js?v=8"></script>
-<script src="assets/site.js?v=13"></script>
+<script src="assets/concepts-viz.js?v=9"></script>
+<script src="assets/site.js?v=14"></script>
 </body>
 </html>
