@@ -1,4 +1,5 @@
 import { facts } from '../facts.js';
+import { QWEN38 } from '../../assets/runtime/model.js';
 import { qwen38Spatial } from './spatial-qwen38.js?v=4';
 import { kimiK3Spatial } from './spatial-kimi.js?v=7';
 import { glm5Spatial } from './spatial-glm5.js?v=4';
@@ -140,17 +141,17 @@ export const MODELS = [
   },
   {
     id: 'qwen38',
-    name: 'Qwen3.8-Flash-Next',
+    name: QWEN38.name,
     short: 'Qwen3.8',
     year: '2026',
-    tagline: '48 layers · 10+1 / 512',
+    tagline: `${QWEN38.layers} layers · ${QWEN38.active}+${QWEN38.shared} / ${QWEN38.experts}`,
     accent: 0x4d8dff,
     modern: true,
     source: 'build',
     spatial: qwen38Spatial,
     facts: {
-      layers: 48, encoder: 0, decoder: 48, hidden: 2560, heads: 24, headDim: 256,
-      routedExperts: 512, activeExperts: 10, sharedExperts: 1, expertHidden: 640,
+      layers: QWEN38.layers, encoder: 0, decoder: QWEN38.layers, hidden: QWEN38.hidden, heads: 24, headDim: 256,
+      routedExperts: QWEN38.experts, activeExperts: QWEN38.active, sharedExperts: QWEN38.shared, expertHidden: QWEN38.intermediate,
       window: 2048, topk: 2048, candidatePool: 16384, cacheBytes: 0, context: 262144,
       fullLayers: [3], reindexLayers: [], residualStreams: 4,
       metricResidual: '4 streams<small>Gated Residual · rank 320</small>',
@@ -158,7 +159,7 @@ export const MODELS = [
       metricEngram: '51B n-gram<small>layer 2 · host-offloadable tables</small>',
       metricDraft: 'MTP<small>1 extra layer · multi-token training</small>',
       metricHead: 'Vocabulary head<small>248,320 entries</small>',
-      vocab: 248320,
+      vocab: QWEN38.vocab,
     },
     summary: 'Qwen4 preview: 125B+51B n-gram, 6B active. 12 × (3×GDN + 1×QSA), 4-branch Gated Residual.',
     sources: [

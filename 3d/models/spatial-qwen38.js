@@ -1,3 +1,5 @@
+import { QWEN38 } from '../../assets/runtime/model.js';
+
 const L = -2.35, R = 2.45;
 
 function box(id, label, x, y, w, h, color, part, extra = {}) {
@@ -22,8 +24,8 @@ export const qwen38Spatial = {
     box('encoder_moe_gdn2', 'MoE', L, 9.84, 2.9, 0.64, 'E3E6EB', 'ffn', { layer: 2 }),
     box('encoder_qsa', 'QSA', L, 11.2, 2.9, 0.64, 'CDE8F4', 'attention', { layer: 3 }),
     box('encoder_moe_qsa', 'MoE', L, 12.14, 2.9, 0.64, 'E3E6EB', 'ffn', { layer: 3 }),
-    box('hybrid_note', '12 × (3 GDN + 1 QSA)', L, 13.35, 3.4, 0.32, 'E3E6EB', '', { kind: 'text', size: 12 }),
-    box('target_head', 'Output head', L, 14.85, 3.0, 0.7, 'D8D8E9', 'head', { layer: 47 }),
+    box('hybrid_note', `${QWEN38.repeat} × (3 GDN + 1 QSA)`, L, 13.35, 3.4, 0.32, 'E3E6EB', '', { kind: 'text', size: 12 }),
+    box('target_head', 'Output head', L, 14.85, 3.0, 0.7, 'D8D8E9', 'head', { layer: QWEN38.layers - 1 }),
     box('output', 'Output tokens', L, 16.3, 3.0, 0.65, 'E3E6EB', 'head', { kind: 'text' }),
 
     box('vision_encoder', 'Vision\nencoder', R, 0.0, 2.15, 0.78, 'E7E1F0', 'vision'),
@@ -51,7 +53,7 @@ export const qwen38Spatial = {
     edge('draft', 'target_head', 'mtp', 'draft', [[L + 1.5, 14.85], [R - 1.08, 14.85]]),
   ],
   frames: [
-    { id: 'hybrid_cell', x: L, y: 8.52, w: 3.35, h: 8.4, label: '×12', tx: L - 2.05, ty: 8.52, branch: '', layer: 0, dashed: false },
+    { id: 'hybrid_cell', x: L, y: 8.52, w: 3.35, h: 8.4, label: `×${QWEN38.repeat}`, tx: L - 2.05, ty: 8.52, branch: '', layer: 0, dashed: false },
     { id: 'gdn_triple', x: L, y: 7.37, w: 3.15, h: 6.05, label: '×3', tx: L + 1.95, ty: 7.37, branch: '', layer: 0, dashed: true },
     { id: 'qsa_pair', x: L, y: 11.67, w: 3.15, h: 2.1, label: '×1', tx: L + 1.95, ty: 11.67, branch: '', layer: 3, dashed: true },
   ],
