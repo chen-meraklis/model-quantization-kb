@@ -14,7 +14,7 @@ const STEPS = [
    cmd:'--model_type Kimi-K3   # 查看 config.json 中 auto_map / format / mm_projector_type 等字段',
    outputs:['结构参数清单与特殊模块列表','适配器命中结果（通用 / default / transformers）','原生权重格式结论（如 mxfp4-pack-quantized 需先反量化）'],
    risks:['--model_type 大小写敏感；未命中会静默回退 default，能力受限。','transformers 通用适配器仅支持 w8a16 / w8a8，且 runner 仅 model_wise。'],
-   docs:[['模型接入指南','docs/zh/knowledge_base/model/integrating_models.md'],['Kimi-K3 适配案例','docs/zh/best_practices/kimi_k3_adaptation_case.md'],['架构说明','docs/zh/contributing/development_guide/architecture.md']]},
+   docs:[['模型接入指南','docs/zh/knowledge_base/ptq/llm/integration_guide_large_language_model_quantization.md'],['Kimi-K3 适配案例','docs/zh/best_practices/kimi_k3_adaptation_case.md'],['架构说明','docs/zh/contributing/development_guide/architecture.md']]},
 
   {id:'s3', read:[["校准规模、模板与数据隔离","practices.html#p1"]], no:'03', phase:'规划与准备', color:'#0b4a7a', title:'校准数据集准备', brief:'用代表性样本统计激活分布，覆盖真实分布与边界样本。',
    objective:['为激活离群值检测与量化参数估计提供统计依据。','校准分布与业务推理分布对齐，覆盖长尾与边界输入。','控制样本规模，平衡统计充分性与量化耗时、显存。'],
@@ -141,28 +141,28 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_dynamic.md'},
 
 {id:'m-w8a16',name:'W8A16 静态量化',en:'W8A16 Static',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:1,cost:1,
- p:'仅权重量化为 INT8，激活保持 FP16；矩阵乘前把 INT8 权重反量化回浮点执行，无整数 GEMM。',
- pros:'激活零量化误差，精度风险最低；适合激活敏感层与精度优先部署。',
- cons:'压缩比低于 W8A8，收益仅来自权重访存；无整数 GEMM 加速。',
+ p:'本条登记 ModelSlim 的 INT8 权重、FP16 激活路径，反量化后执行浮点矩阵乘；W/A 位宽本身不规定内核实现。',
+ pros:'激活不引入额外量化误差；适合激活敏感层。',
+ cons:'与 W8A8 的权重主体同为 8bit，激活不压缩；实际性能取决于带宽、反量化开销和内核。',
  scope:'激活精度敏感模型；权重访存主导的 decode；W8A16 权重量化。',
  prec:'精度档位「低损失」；公开资料未给统一数值。',
- comp:'无整数 GEMM；推理收益弱于 W8A8。',
+ comp:'本实现使用浮点 GEMM；需在目标工作负载下比较时延与吞吐。',
  hw:'MindIE 路径已验证；transformers 通用适配器支持 w8a16，具体以引擎版本为准。',
- lim:'仅降低权重访存；部署前需确认目标引擎对 w8a16 的支持。',
+ lim:'节省权重存储与访存；部署前确认引擎的打包格式和反量化路径。',
  cfg:'weight: per_channel 或 per_group / int8；act 不量化；--quant_type w8a16',
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a16_static.md'},
 
 {id:'m-w4a16',name:'W4A16 权重量化',en:'W4A16',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
- p:'只把权重量化到 4bit，激活保持 FP16，推理前反量化回浮点，不走整数 GEMM。位宽定义见术语表。',
+ p:'权重采用 4bit、激活保持 16bit；部署实现可融合解包、反量化与矩阵乘。具体格式和计算路径由配方及内核决定。',
  pros:'激活侧没有量化误差；权重比 W8A16 更小。',
- cons:'没有整数 GEMM，吞吐不因位宽下降而提高；4bit 权重通常还要配误差补偿。',
+ cons:'4bit 权重误差需评估；反量化开销可能抵消带宽收益，位宽不能直接换算吞吐倍数。',
  scope:'显存或解码带宽是瓶颈、激活又不宜量化的部署。',
  prec:'知识库尚未给出统一数值。',
  comp:'知识库尚未给出统一数值。',
- hw:'知识库尚未把 W4A16 绑到某一款已验证引擎。不宜套用 W8A16 的 MindIE 与通用适配器结论。',
+ hw:'llm-compressor 提供 GPTQ W4A16 与 vLLM 部署示例；支持范围需匹配格式、设备及引擎版本。',
  lim:'和 W8A16 一样只压权重，但位宽和引擎支持都不是同一条结论。',
  cfg:'weight: int4 / per_channel 或 per_group；act 不量化',
- src:'本知识库术语表与方法页；无单独实测案例'},
+ src:'https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/examples/quantization_w4a16/README.md'},
 
 {id:'m-w4a8',name:'W4A8 动态量化',en:'W4A8 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
  p:'权重 INT4（两个 INT4 打包进 1 字节）、激活 INT8 per-token 动态；全对称，只存 scale，需 INT4×INT8 混合位宽 GEMM。',
@@ -178,11 +178,11 @@ const RAW = [
 
 {id:'m-w4a4',name:'W4A4 动态量化',en:'W4A4 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:4,cost:3,
  p:'权重与激活均为 INT4，激活 per-token 动态、权重 per-channel 或 per-group；以细粒度与动态量化兜底精度。',
- pros:'访存降至 FP16 的 1/4，压缩率最高；适合极致压缩场景。',
- cons:'有符号 INT4 仅 -8~7 共 16 档；必须配平滑与低比特优化，否则精度不可用。',
+ pros:'不计尺度、打包和回退层时，W/A 主体位数均为 FP16 的 1/4。',
+ cons:'有符号 INT4 仅 -8~7 共 16 档；通常需要平滑、重构或回退，是否达标需任务评测。',
  scope:'对精度不敏感或可接受调优成本的高压缩部署；配合 LAOS / TLQ / AutoRound。',
  prec:'精度档位「高损失」；公开资料未给统一数值。',
- comp:'量化耗时与显存显著高于 8bit；常需训练式算法。',
+ comp:'可选训练式或重构算法；离线成本取决于算法、样本和迭代数，不能只按位宽排序。',
  hw:'Atlas A2 / A3 / 950PR&950DT 的低比特 INT 路径。',
  lim:'强烈依赖离群值抑制与可学习舍入；建议先做敏感层回退。',
  cfg:'weight: int4 / per_channel 或 per_group；act: per_token / int4；--quant_type w4a4',
@@ -191,7 +191,7 @@ const RAW = [
 {id:'m-nvfp4',name:'NVFP4 权重量化',en:'NVFP4',axis:'对象',cat:'模式',steps:['s1','s5','s9'],risk:4,cost:3,
  p:'权重采用 NVFP4。块尺度和全局尺度的定义见术语表，位分配对照在概念页，此处不重复该表。',
  pros:'块尺度使极低比特仍能随局部范围变化。',
- cons:'档位少；块内分布不均时误差集中。架构若没有低精度矩阵运算，则仅减小权重体积。',
+ cons:'档位少；块内分布不均时误差集中。运行收益取决于原生低精度或融合反量化内核，以及是否受权重带宽限制。',
  scope:'支持该格式的架构上的极低比特权重。',
  prec:'知识库尚未给出统一数值。',
  comp:'知识库尚未给出统一数值。',
@@ -201,7 +201,7 @@ const RAW = [
  src:'本知识库术语表与概念页；无单独实测案例'},
 
 {id:'m-w8a8mix',name:'W8A8 PD-Mix 量化',en:'W8A8 PD-Mix',axis:'对象',cat:'模式',pair:'pdmix',steps:['s1','s9','s10'],risk:2,cost:2,
- p:'按推理阶段切换激活量化策略：Prefill 用 per-token 动态保精度，Decode 用 per-tensor 静态省去在线 scale 统计；权重共用一份 per-channel INT8。',
+ p:'ModelSlim 的 W8A8 分阶段配置：权重 per-channel INT8，激活使用专用 pd_mix scope；两阶段的尺度选择见主题正文。',
  pros:'阶段自适应；单份量化权重；Decode 减少量化参数计算，回退代价低。',
  cons:'静态 Decode 尺度对分布外输入可能饱和；仅一种量化模式，专有 scope 不可替换。',
  scope:'Prefill 与 Decode 并重、激活分布随阶段显著变化的服务端推理。',
@@ -219,7 +219,7 @@ const RAW = [
  scope:'支持 FP8 的硬件部署；宽动态范围、多离群值激活的模型。',
  prec:'精度档位「低损失」；公开资料未给统一数值。',
  comp:'动态 per-token 统计；依赖 FP8 GEMM。',
- hw:'仅 vLLM Ascend 路径；推荐 Ascend 950PR&950DT 系列产品。',
+ hw:'所引 ModelSlim 文档列出 vLLM-Ascend 与 Ascend 950PR&950DT 路径；不代表整个 FP8 生态的支持上限。',
  lim:'必须使用支持 FP8 GEMM 的硬件算子；导出模式为 WFP8AFP8_DYNAMIC。',
  cfg:'weight: fp8_e4m3 / per_channel；act: fp8_e4m3 / per_token；--quant_type w8a8f8',
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_fp8_dynamic.md'},
@@ -264,7 +264,7 @@ const RAW = [
  pros:'外层吸收异常通道量级、内层保留局部细节；硬件友好；可按模块指定双策略。',
  cons:'额外尺度元数据与两次缩放；外层块过大仍被极值支配、过小则访存上升；训练式量化耗时长。',
  scope:'Qwen3 稠密系列（8B/14B/32B）的 W4A4 超低比特；精度敏感部署。',
- prec:'精度档位「高损失」；实践表明双层 scale 只减轻损失、不改变档位。',
+ prec:'4bit 的表示误差风险仍在；双尺度是否改善任务精度需与同条件基线比较。',
  comp:'含训练过程，仅支持 NPU 显存 ≥64G；量化时长较久。',
  hw:'MXFP4 dual_scale 专用 scope；NPU 显存 ≥64G。',
  lim:'不保证泛化到其他模型系列；内外层尺寸需整除张量最后维。',
@@ -284,7 +284,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_sparse.md'},
 
 {id:'m-floatsparse',name:'浮点稀疏量化',en:'W16A16S / W16A16SC',axis:'对象',cat:'模式',pair:'floatsparse',steps:['s1','s9','s10'],risk:3,cost:3,
- p:'不降位宽，用 ADMM 在浮点域把部分权重置零；前向仍为 16bit，零值由硬件稀疏算子跳过，导出 W16A16S，二次压缩 W16A16SC。',
+ p:'ModelSlim 的 16bit 浮点稀疏配置，不降低 W/A 位宽；导出 W16A16S，采用对应压缩编码时为 W16A16SC。ADMM 方法见关联算法。',
  pros:'保护数值小但重要的方向；稀疏率可控；可作为稀疏量化精度基线。',
  cons:'无位宽压缩收益；置零引入中等精度损失；依赖稀疏算子与压缩单元。',
  scope:'Atlas 推理系列产品的稀疏压缩；W8A8S 稀疏率不足时的补充评估。',
@@ -296,7 +296,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_float_sparse.md'},
 
 {id:'m-svdquant',name:'SVDQuant 量化',en:'W4A4 MXFP4 SVD',axis:'对象',cat:'模式',pair:'svdquant',steps:['s1','s9','s10'],risk:3,cost:4,
- p:'离群值迁移 + SVD 低秩分解 + 残差量化：主通路低比特量化，低秩旁路以 FP16 等高精度运行，两路相加近似原变换。',
+ p:'SVDQuant 的模式登记：主通路采用 W4A4 MXFP4，另保留高精度低秩支路；rank 和目标层需与关联算法配置一致。',
  pros:'低秩旁路保护难量化方向；显著降低 4bit 精度风险；双通路近似等价。',
  cons:'Frobenius 最优不等于任务最优；rank 越大开销越高；三阶段须保持同一组线性层。',
  scope:'扩散模型（DiT）等 W4A4 极低比特；离群值呈低秩结构的线性层。',
@@ -338,7 +338,7 @@ const RAW = [
  prec:'公开资料未给统一数值；动态粒度通常优于静态。',
  comp:'逐 token 在线归约；依赖框架参数计算。',
  hw:'文档未指明具体芯片；需 INT8 注意力算子。',
- lim:'依赖逐 token 参数计算；与 KVCache Quant 一般只开其一。',
+ lim:'依赖逐 token 参数计算；与 KV 存储量化组合时需核对引擎的数据格式和尺度，不能仅凭名称判断互斥。',
  cfg:'Q/K/V: int8 / per_token / symmetric / minmax',
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_int8_dynamic.md'},
 
@@ -356,7 +356,7 @@ const RAW = [
 
 {id:'m-famx4',name:'FA MXFP4 动态量化',en:'FA MXFP4 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:4,cost:3,
  p:'Q/K/V 均 MXFP4（emax=2、max 6、尾数 1bit），沿 head_dim 每 32 元素共享 E8M0 块指数，动态量化。',
- pros:'带宽与计算收益最大的一档；块级指数保留浮点范围，比 per-token 更细。',
+ pros:'4bit 可缩小注意力输入主体；块级尺度提供局部动态范围，实际收益需匹配内核和序列长度。',
  cons:'MXFP4 精度有限；head_dim 需能被 32 整除；依赖硬件 MX 支持。',
  scope:'低比特注意力加速；离群值敏感的注意力；昇腾 MXFP 部署环境。',
  prec:'公开资料未给统一数值；4bit 精度风险高。',
@@ -474,11 +474,11 @@ const RAW = [
 
 {id:'a-tlq',name:'TLQ 可训练线性量化',en:'Trainable Linear Quant',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:4,cost:4,
  p:'以块级训练组织可插拔 OP 管线（范围估计、舍入、可选可训练平滑），用可训练参数联合优化线性量化参数；INT 与 MXFP 均支持。',
- pros:'精度上限最高的一档；OP 管线可组合；适配 W4A4 等极低比特。',
- cons:'算力要求最高，量化耗时通常成倍高于其他大多数算法；显存压力大。',
+ pros:'OP 管线可组合，能联合优化多类参数；适配 W4A4 等极低比特。',
+ cons:'需块级训练，增加激活、梯度和优化器状态；耗时与显存依赖配置。',
  scope:'W4A4（INT / MXFP）极低比特；多模态生成低比特（DAOS 组合）。',
  prec:'公开资料未给统一数值；TLQ 以精度优先为定位。',
- comp:'块级训练，资源与时延显著高于其他算法。',
+ comp:'主要成本是块级前向、反向与迭代次数；没有同条件实测时不作跨算法排名。',
  hw:'依赖量化阶段 NPU 训练算力。',
  lim:'资源/时延受限时不建议；上线前需评估量化耗时预算。',
  cfg:'method: tlq；ext 中的 OP 管线与训练超参见 usage 文档',
@@ -571,29 +571,29 @@ const RAW = [
 {id:'a-kvcache',name:'KVCache Quant KV 缓存量化',en:'KVCache Quant',axis:'对象',cat:'算法',pair:'kvcache',steps:['s5','s6','s7','s8'],risk:3,cost:2,
  p:'对写入缓存的 Key / Value 做量化，缩小 KV Cache 体积以缓解长序列推理显存压力；与量化 Attention 路径的 FA3 Quant 机制不同。',
  pros:'直接降低 KV Cache 显存占用；长序列场景收益明显；产品上归入 C8 能力。减半口径见核心概念。',
- cons:'KV 量化误差在长上下文持续累积；静态方案依赖校准；与 FA3 Quant 同时开启收益重叠。',
+ cons:'缓存误差会影响后续注意力输出；静态方案依赖校准；与 FA 计算量化组合可能增加误差，收益需分别测量。',
  scope:'长序列推理、KV Cache 显存瓶颈明显的模型。',
  prec:'公开资料未给统一数值；需按序列长度实测。',
  comp:'离线统计或在线动态归约，开销依实现而定。',
  hw:'需部署框架支持 KV Cache 低比特存储。',
- lim:'与 FA3 Quant 一般只开其一，按显存或算力瓶颈选择。',
+ lim:'所引 ModelSlim 配方分别选择 KVCache 或 FA3；其他实现能否组合须核对缓存格式、尺度及注意力内核。',
  cfg:'kv_cache: int8 / per_head；method: kvcache_quant',
  src:'knowledge_base/quantization_algorithms/kvcache_quant/term_kvcache_quant.md'},
 
 {id:'a-fa3',name:'FA3 Quant 注意力激活量化',en:'FA3 Quant',axis:'对象',cat:'算法',pair:'fa',steps:['s5','s6','s7','s8'],risk:4,cost:3,
- p:'针对 Attention 路径上的 Q/K/V 激活做 per-head INT8 量化，以加速注意力运算；当前仅支持 MLA 架构。',
+ p:'本条的 ModelSlim FA3 Quant 对 Attention 路径上的 Q/K/V 激活做 per-head INT8 量化，文档实现范围为 MLA；不等同于所有 FlashAttention-3 实现。',
  pros:'直接加速 Attention 计算；per-head 粒度贴合头间差异；产品上归入 C8。',
  cons:'仅支持 MLA；头内离群值仍可能拉低精度；需 FA 算子支持。',
  scope:'长序列、MLA 架构模型（如 DeepSeek 系列）。',
  prec:'公开资料未给统一数值；建议配合 attn 范围敏感度分析。',
  comp:'需 per-head 统计与 FA 算子支持，量化阶段开销中等。',
  hw:'需 NPU FA INT8 算子能力。',
- lim:'仅 MLA；与 KVCache Quant 一般只开其一；低精度需回退部分头。',
+ lim:'本实现范围为 MLA；与缓存量化的组合需目标引擎验证，敏感头是否回退由误差分析决定。',
  cfg:'fa: int8 / per_head；method: fa3_quant',
  src:'knowledge_base/quantization_algorithms/fa3_quant/term_fa3_quant.md'},
 
 {id:'a-pdmix',name:'PDMIX 分阶段混合量化',en:'PDMIX',axis:'对象',cat:'算法',pair:'pdmix',steps:['s5','s6','s7','s8'],risk:3,cost:2,
- p:'Prefilling 阶段采用动态量化以适应逐条变化的激活分布，Decoding 阶段采用静态量化以降低逐 token 归约开销，两套参数随引擎调度切换。',
+ p:'ModelSlim 的 PDMIX 处理方法登记；使用专用激活 scope 生成分阶段参数，部署侧负责选择。阶段语义与约束统一见模式页。',
  pros:'兼顾首 token 时延与解码吞吐；避免单一模式在某一阶段的劣势。',
  cons:'需引擎侧支持两套参数切换；静态侧仍依赖校准；配置与验证成本更高。',
  scope:'Prefill 与 Decode 负载特征差异明显的大模型推理服务。',
@@ -634,7 +634,7 @@ const RAW = [
  cons:'不补偿。低比特权重上常常不够。',
  scope:'作为基线，或作为求解失败时的退路。',
  prec:'知识库尚未给出统一数值。',
- comp:'知识库尚未给出统一数值。方法页表里的分钟级写法没有单独出处，条目不采纳。',
+ comp:'逐值取整，无 Hessian 或迭代训练成本；端到端耗时仍包含读取、统计和保存。',
  hw:'知识库尚未给出统一数值。',
  lim:'方法页把 RTN 放在补偿强度的最低一档。INT4 权重通常要换更强的算法，这条边界以方法页对照表为准。',
  cfg:'取最近格点；不单开校准求解',
@@ -655,7 +655,7 @@ const RAW = [
 {id:'a-sparse-24',name:'2:4 结构化稀疏',en:'2:4 Structured Sparsity',axis:'对象',cat:'算法',steps:['s5','s8'],risk:3,cost:2,
  p:'每 4 个权重里保留 2 个非零。它不是 W8A8S 的码本收窄，不是 W16A16S 的浮点置零，也不是 MoE 专家剪枝。',
  pros:'内核若实现了对应的稀疏矩阵运算，有机会同时减权重和加速。',
- cons:'内核不支持该形态时，通常只减少体积，不提高吞吐。',
+ cons:'仅把稠密权重置零不会自动缩小文件；压缩存储格式决定体积，匹配的稀疏内核决定能否跳过计算。',
  scope:'后端声明支持 2:4 的权重稀疏。',
  prec:'知识库尚未给出统一数值。',
  comp:'知识库尚未给出统一数值。',
@@ -775,7 +775,7 @@ const RAW = [
 {id:'s-std',name:'Std 动态范围比值敏感度',en:'Std',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,
  p:'在线性层上统计激活的动态范围与标准差之比值，比值越大说明尾部越重、量化后越容易失真，据此给出敏感度排序。',
  pros:'计算极简；无需 YAML 回退配置即可先粗筛；默认策略之一。',
- cons:'仅使用一阶统计，对多峰分布不敏感；不反映权重量化误差。',
+ cons:'只用范围与标准差概括分布，不能完整描述多峰或尾部形状，也不反映权重量化误差。',
  scope:'linear（线性层）范围；量化前粗筛。',
  prec:'用于排序而非精度指标；未给固定阈值数值。',
  comp:'一次前向统计，开销低。',
@@ -813,7 +813,7 @@ const RAW = [
  pros:'直接度量 Attention 结构误差；常见推荐 attn 范围首选；配合 FA3 Quant 使用。',
  cons:'需适配器接口支持；需两次前向；结果依赖校准样本。',
  scope:'attn（Attention 结构）；FA3 Quant 相关回退决策。',
- prec:'输出 MSE 数值，可直接比较不同配置。',
+ prec:'输出 MSE；比较配置须固定数据、目标张量、规约方式与数值尺度。',
  comp:'需浮点/量化两次前向并计算 MSE，开销中等。',
  hw:'分析阶段需 NPU 前向。',
  lim:'需模型适配器提供的接口；仅用于 Attention 结构评估。',
@@ -825,7 +825,7 @@ const RAW = [
  pros:'常见推荐 layer 范围首选；适合整层/整块（MLP、Attention 段）回退；粒度贴合回退操作。',
  cons:'块内均值会掩盖个别子模块的极端误差；需两次前向。',
  scope:'layer（Decoder 块）；整层或整块回退决策。',
- prec:'输出 MSE 数值，可直接比较。',
+ prec:'输出块级 MSE；比较时须固定样本、目标模块与规约方式。',
  comp:'逐块前向对比，开销中等。',
  hw:'分析阶段需 NPU 前向。',
  lim:'仅 layer 范围；回退后需重新评估全局精度。',
@@ -835,10 +835,10 @@ const RAW = [
 {id:'s-model-mse',name:'模型级 MSE 敏感度',en:'mse_model_wise',axis:'目的',cat:'分析',steps:['s4','s7'],risk:3,cost:4,
  p:'以链式前向方式逐层注入量化扰动，度量其对模型最终输出（最终隐藏状态）的 MSE，从全局视角评估每层的敏感程度。',
  pros:'与最终输出直接挂钩；能反映误差在层间的传播放大；比局部指标更贴近真实影响。',
- cons:'需逐层链式前向，耗时最长；显存与调度要求高。',
+ cons:'需逐层注入扰动并运行后续网络，候选较多时前向成本高；显存依赖调度。',
  scope:'layer（链式前向）；需要全局视角的敏感度评估。',
  prec:'输出 MSE 数值；反映最终输出层面影响。',
- comp:'逐层扰动前向，开销最高。',
+ comp:'成本随候选层数和后续网络长度增长；可先用局部指标筛选。',
  hw:'分析阶段需 NPU 前向，显存需求较高。',
  lim:'大模型上耗时明显；建议先做局部评估缩小候选。',
  cfg:'msmodelslim analyze --sensitive_type layer --method mse_model_wise',
@@ -881,14 +881,14 @@ const RAW = [
  src:'knowledge_base/tuning_strategies/README.md'},
 
 {id:'t-binary-fallback',name:'binary_fallback 二分回退策略',en:'binary_fallback',axis:'目的',cat:'调优',steps:['s5','s7'],risk:2,cost:2,
- p:'对敏感层集合做二分式回退：按敏感度排序后以二分方式确定需要回退的层数，快速逼近满足精度门槛的最小回退集合。',
- pros:'回退数量接近最小；评估轮次为对数级；对精度门槛明确的场景高效。',
+ p:'在给定敏感度排序的前缀中，二分搜索达到精度门槛的回退层数；搜索范围不包含所有层子集。',
+ pros:'当门槛判断随前缀长度单调时，可用对数级轮次搜索边界。',
  cons:'依赖敏感度排序质量；门槛设置不合理会反复震荡。',
  scope:'敏感层分析已有排序结果、需最小化回退范围的低比特场景。',
- prec:'以评测得分为门槛；回退越多精度越高但性能收益下降。',
- comp:'对数级评估轮次，总体开销可控。',
+ prec:'回退更多层通常减少量化扰动，但任务分数不保证单调；边界候选需复测。',
+ comp:'单调判断下为对数级搜索；噪声或非单调时需补充候选评估。',
  hw:'需 NPU 前向与评测链路。',
- lim:'必须先有可靠敏感度排序；门槛需按业务定。',
+ lim:'依赖排序和门槛稳定性；不能保证找到全局最小回退集合。',
  cfg:'tuning strategy: binary_fallback',
  src:'knowledge_base/tuning_strategies/README.md'},
 
@@ -898,7 +898,7 @@ const RAW = [
  cons:'逐层加载带来额外 IO；层间无法并行，总耗时较长。',
  scope:'单卡显存不足以整模型加载的大模型量化。',
  prec:'不影响量化算法本身的精度，仅改变执行方式。',
- comp:'峰值显存≈单层；IO 开销增加。',
+ comp:'峰值包含当前层、激活缓存、辅助矩阵与常驻模块；加载和落盘增加 IO。',
  hw:'单卡 NPU 即可；需磁盘读写带宽支撑。',
  lim:'需模型结构与适配器支持逐层加载；不适合需要全局统计的算法。',
  cfg:'spec.runner: layer_wise',
@@ -910,7 +910,7 @@ const RAW = [
  cons:'需要多卡与通信配置；失败排查复杂度上升。',
  scope:'多卡环境下的超大模型、多模态模型量化。',
  prec:'不改变算法精度，仅改变执行方式。',
- comp:'多卡并行，单卡显存仍≈单层；通信开销增加。',
+ comp:'多卡调度需计入每卡层权重、缓存和辅助状态，另有同步及通信成本。',
  hw:'需多张 NPU 与可用通信链路。',
  lim:'需正确的设备可见性配置；进程数受卡数限制。',
  cfg:'spec.runner: dp_layer_wise',
@@ -929,7 +929,7 @@ const RAW = [
  src:'api_reference/config/quant/modelslim_v1.md'},
 
 {id:'r-auto',name:'auto 调度自动选择',en:'auto',axis:'资源',cat:'调度',steps:['s6','s8'],risk:1,cost:1,
- p:'由框架根据模型规模、显存余量与算法需求自动选择逐层、分布式逐层或整模型调度，避免人工判断调度方式。',
+ p:'所引版本的 auto 按设备数选择：单设备 layer_wise，多设备 dp_layer_wise；适配器与处理器仍需支持所选 runner。',
  pros:'降低配置门槛；一键量化默认走自动路径；可按环境自适应。',
  cons:'自动决策不可见时不利于排障；极端环境下可能选到非最优策略。',
  scope:'一键量化与首次上手；不确定显存余量的场景。',
@@ -1037,16 +1037,16 @@ const RAW = [
  src:'knowledge_base/quantization_format/README.md'},
 
 {id:'c-mix-calib',name:'mix_calib.jsonl 默认校准集',en:'mix_calib.jsonl',axis:'资源',cat:'数据',steps:['s3'],risk:1,cost:1,
- p:'常见的默认校准集文件 mix_calib.jsonl，默认 48 条 Prompt，覆盖通用与多领域样本，一键量化默认使用。',
+ p:'ModelSlim 默认校准文件 mix_calib.jsonl；样本规模、模板和业务配比统一见工程实践。',
  pros:'开箱即用，无需自备数据；已按经验配比；适合快速验证。',
  cons:'与业务分布可能不一致；对垂直领域精度支撑有限。',
  scope:'通用 LLM 快速量化；一键量化默认路径。',
- prec:'默认文件本身是 48 条。推荐规模见工程实践，不在这里另写一套。',
+ prec:'样本数量不能保证精度；代表性与独立验收方法见工程实践。',
  comp:'校准前向开销随条数与序列长度线性增长。',
  hw:'无特殊硬件要求。',
  lim:'更换校准集需重新执行统计类算法。',
- cfg:'dataset: mix_calib.jsonl（默认 48 条）',
- src:'knowledge_base/quantization_dataset/README.md'},
+ cfg:'dataset: mix_calib.jsonl',
+ src:'knowledge_base/ptq/llm/usage_large_language_model_quantization.md'},
 
 {id:'c-custom-calib',name:'自定义业务校准集',en:'Custom Calibration Set',axis:'资源',cat:'数据',steps:['s3'],risk:2,cost:2,
  p:'按 jsonl 格式自建校准集，每条为一条 Prompt。条数、序列长度和业务/通用配比以工程实践为准。',
@@ -1058,7 +1058,7 @@ const RAW = [
  hw:'无特殊硬件要求。',
  lim:'数据需合规脱敏；条数过少或过长都会影响统计质量。',
  cfg:'--calibration_dataset <path>.jsonl',
- src:'knowledge_base/quantization_dataset/README.md'},
+ src:'knowledge_base/ptq/llm/usage_large_language_model_quantization.md'},
 
 {id:'c-calib-scale',name:'校准条数与序列长度配置',en:'Calibration Scale',axis:'资源',cat:'数据',steps:['s3'],risk:2,cost:2,
  p:'校准数据的条数与序列长度决定激活统计的代表性。推荐范围以工程实践为准。',
@@ -1070,7 +1070,7 @@ const RAW = [
  hw:'显存需容纳最长序列的前向。',
  lim:'序列超长可能 OOM；条数与长度需在精度与耗时间权衡。',
  cfg:'dataset 条数 / 序列长度参数见 modelslim_v1 配置说明',
- src:'knowledge_base/quantization_dataset/README.md'},
+ src:'knowledge_base/ptq/llm/usage_large_language_model_quantization.md'},
 
 {id:'c-calib-risk',name:'校准数据分布偏差风险',en:'Calibration Distribution Risk',axis:'资源',cat:'数据',steps:['s3','s4'],risk:3,cost:1,
  p:'校准集分布与线上请求分布不一致时，静态量化参数（尤其激活 scale）会产生系统性偏差，表现为特定任务精度骤降而通用 benchmark 正常。',
@@ -1082,7 +1082,7 @@ const RAW = [
  hw:'无特殊硬件要求。',
  lim:'需有可用的业务验证集；数据合规需提前确认。',
  cfg:'业务与通用的配比见工程实践',
- src:'knowledge_base/quantization_dataset/README.md'},
+ src:'knowledge_base/ptq/llm/usage_large_language_model_quantization.md'},
 
 {id:'d-adapter',name:'模型适配器结构解析',en:'Model Adapter',axis:'资源',cat:'适配',steps:['s2'],risk:2,cost:1,
  p:'量化框架通常通过适配器识别模型结构（Decoder 层、Attention、MLP、MoE 专家、视觉塔等），把统一的量化配置映射到具体模块名与权重张量。',
@@ -1121,7 +1121,7 @@ const RAW = [
  src:'knowledge_base/README.md'},
 
 {id:'d-arch-original',name:'模型结构：Original Transformer',en:'Original Transformer',axis:'资源',cat:'适配',steps:['s2'],risk:1,cost:1,
- p:'3D 对照里的 2017 年编码器-解码器：65M，6 层编码器加 6 层解码器，稠密注意力，词嵌入与输出头绑定。结构以 3d/models/catalog.js 为准。',
+ p:'编码器—解码器结构的教学对照起点；层数、参数及绑定关系统一由三维目录与资料来源面板维护。',
  pros:'给后续模型一个对照起点。',
  cons:'不是本知识库的量化对象。',
  scope:'架构对照。没有量化案例。',
@@ -1133,7 +1133,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-deepseek-v41',name:'模型结构：DeepSeek V4.1 Flash',en:'DeepSeek V4.1 Flash',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照里的 DeepSeek V4.1 Flash：20+20 层，主干 552B 加 Engram 196B；CSA2 与局部滑动窗口；384 个路由专家取 6 个，另有 1 个共享专家；四流残差；带视觉编码器。',
+ p:'V4.1 Flash 的多模态架构对照；与量化案例 V4-Flash、结构条目 V4-Pro 分属不同检查点。',
  pros:'结构参数可从模型名查到。',
  cons:'和文字案例 DeepSeek-V4-Flash 不是同一个检查点。',
  scope:'架构对照。量化组合未记录。',
@@ -1145,7 +1145,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-deepseek-v4',name:'模型结构：DeepSeek V4',en:'DeepSeek V4-Pro',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照按 V4-Pro 配置绘制：61 层，1.6T / 49B；前 2 层 HCA，之后 CSA/HCA；384 个路由专家取 6 个加 1 个共享，前 3 层为 Hash-MoE；四流 mHC。此图仅文本。',
+ p:'按 V4-Pro 配置绘制的文本架构对照；不能借用 V4-Flash 案例作为该检查点的量化证据。',
  pros:'和 V4-Flash（43 层、256 专家）、V4.1 Flash 分开登记。',
  cons:'没有对应该检查点的量化案例。',
  scope:'架构对照。量化组合未记录。',
@@ -1157,7 +1157,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-qwen38',name:'模型结构：Qwen3.8-Flash-Next',en:'Qwen3.8-Flash-Next',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照里的 Qwen3.8-Flash-Next：48 层混合结构，125B 加 51B n-gram，激活 6B；512 个路由专家取 10 个加 1 个共享；Gated DeltaNet 为 24 个 Q / 2 个 KV；每第 4 层为 QSA。带原生视觉编码器。',
+ p:'Qwen3.8-Flash-Next 的混合注意力与 MoE 架构对照；二维与三维共享已核对的结构事实。',
  pros:'结构参数可从模型名查到。',
  cons:'和 Qwen3.6-27B、Qwen3-32B 的量化案例不是同一个检查点。',
  scope:'架构对照。量化组合未记录。',
@@ -1169,7 +1169,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-kimi-k3',name:'模型结构：Kimi K3',en:'Kimi K3',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照里的 Kimi K3：93 层，2.8T / 104B；896 个路由专家取 16 个加 2 个共享；KDA 与每第 4 层的 Gated MLA；视觉侧为 MoonViT-V2 401M。',
+ p:'Kimi K3 的混合注意力与 MoE 架构对照；同名 W4A8 适配案例由实测页保存。',
  pros:'同名 W4A8 适配已有案例，结构与实测分开写。',
  cons:'结构条目不复述任务分数。',
  scope:'架构对照，并指向已有的 W4A8 案例。',
@@ -1181,7 +1181,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-glm5',name:'模型结构：GLM-5',en:'GLM-5',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照采用官方 744B / 40B，不用有些笔记里的 774B。78 层，前 3 层稠密；256 个路由专家取 8 个加 1 个共享；DSA 在压缩 KV 上取 top-k 2048。此图仅文本。',
+ p:'GLM-5 的 MLA / DSA 架构对照；与二维工具的 GLM-5.3 分开标识，参数由三维资料来源维护。',
  pros:'参数规模以目录里核对过的官方数字为准。',
  cons:'没有量化案例。',
  scope:'架构对照。量化组合未记录。',
@@ -1193,7 +1193,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-gemma4',name:'模型结构：Gemma 4 31B',en:'Gemma 4 31B',axis:'资源',cat:'适配',steps:['s2'],risk:2,cost:1,
- p:'3D 对照的是 31B 稠密检查点，不是 26B-A4B MoE，也不是 12B。60 层，10 组「5 层滑动窗口加 1 层全局」；没有专家；滑动窗口 1024；视觉侧 550M ViT，31B 无音频编码器。',
+ p:'Gemma 4 31B 稠密多模态检查点的架构对照；与 MoE 版本分开识别，专家剪枝不适用。',
  pros:'稠密模型，专家剪枝和 MoE 路由都不适用。',
  cons:'没有量化案例。',
  scope:'架构对照。量化组合未记录。',
@@ -1205,7 +1205,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-minimax',name:'模型结构：MiniMax M2.5',en:'MiniMax M2.5',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照里的 MiniMax M2.5：62 层同构，229B / 10B；每层都是 GQA；256 个路由专家取 8 个，没有共享专家；另有 3 个 MTP 模块。此图仅文本。',
+ p:'MiniMax M2.5 的同构 MoE 架构对照；无共享专家，包含 MTP 分支，详细结构见三维目录。',
  pros:'共享专家数为 0，和带共享专家的 MoE 分开看。',
  cons:'没有量化案例。',
  scope:'架构对照。量化组合未记录。',
@@ -1217,7 +1217,7 @@ const RAW = [
  src:'3d/models/catalog.js'},
 
 {id:'d-arch-step35',name:'模型结构：Step 3.5 Flash',en:'Step 3.5 Flash',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
- p:'3D 对照里的 Step 3.5 Flash：45 层，196B / 11B；先全注意力，再 11 组「3 层滑动窗口加 1 层全注意力」；288 个路由专家取 8 个加 1 个共享，前 3 层 FFN 为稠密；滑动窗口 512。此图仅文本。',
+ p:'Step 3.5 Flash 的混合注意力架构对照；与量化案例 Step-3.7-Flash 分属不同检查点。',
  pros:'和 Step-3.7-Flash 分开登记。',
  cons:'没有对应该检查点的量化案例。',
  scope:'架构对照。量化组合未记录。',
@@ -1284,7 +1284,7 @@ const RAW = [
  prec:'失败起点的任务分数在实测页。方差、显著性、多 seed：知识库尚未给出统一数值。',
  comp:'知识库尚未给出统一数值。',
  hw:'知识库尚未给出统一数值。',
- lim:'不宜将「量化后分数不降」记为增益。实测页指出该结果落在波动范围内，但波动本身没有数值。',
+ lim:'不能由单次分差判断等效、显著提升或统计无损；需要同条件比较与适当的差值不确定性分析。',
  cfg:'同集同参。数据集版本与样本量见实测页复现表',
  src:'benchmarks.html'},
 
@@ -1348,6 +1348,71 @@ const RAW = [
  cfg:'quant_type 选择 MXFP8 对应枚举，参考仓库发布说明',
  src:'README.md'}
 ];
+const CONTENT_TOPICS = {
+  modes: ['模式与配置组合', 'modes.html'],
+  mechanisms: ['误差补偿机制', 'methods.html#md2'],
+  observers: ['观察器与粒度', 'methods.html#md3'],
+  cache: ['KV 缓存读写机制', 'methods.html#md5'],
+  attention: ['缓存与注意力的区别', 'concepts.html#c8'],
+  stages: ['Prefill / Decode 选择', 'modes.html#m-stage'],
+  outliers: ['离群值与处理机制', 'concepts.html#c6'],
+  sensitivity: ['敏感度与误差定位', 'concepts.html#c7'],
+  tuning: ['算法组合与回退', 'practices.html#p2'],
+  resources: ['显存与量化耗时', 'practices.html#p3'],
+  calibration: ['校准规模与数据隔离', 'practices.html#p1'],
+  formats: ['格式与引擎兼容范围', 'hardware.html#h-format'],
+  engines: ['部署前提与引擎范围', 'hardware.html#h-gate'],
+  performance: ['性能收益的条件', 'hardware.html#h-performance'],
+  evaluation: ['评测与复现协议', 'benchmarks.html#b-eval'],
+  gaps: ['方差与证据缺口', 'benchmarks.html#b-gap'],
+  cases: ['模型案例与原始记录', 'benchmarks.html#b-cases'],
+  structure: ['结构与量化证据', 'runtime.html#explorer'],
+  comparison: ['三维架构与资料来源', '3d/']
+};
+const CATEGORY_TOPICS = {
+  '模式': ['modes', 'engines'],
+  '算法': ['mechanisms'],
+  '抑制': ['outliers', 'tuning'],
+  '分析': ['sensitivity'],
+  '调优': ['tuning', 'evaluation'],
+  '调度': ['resources'],
+  '格式': ['formats'],
+  '引擎': ['engines', 'performance'],
+  '数据': ['calibration'],
+  '适配': ['structure'],
+  '评测': ['evaluation', 'gaps'],
+  '案例': ['cases']
+};
+const ENTRY_TOPICS = {
+  'm-w4a16': ['modes', 'performance'],
+  'm-w8a16': ['modes', 'performance'],
+  'm-nvfp4': ['modes', 'performance'],
+  'a-minmax': ['observers'],
+  'a-linear': ['observers'],
+  'a-hist': ['observers'],
+  'm-c8': ['cache', 'engines'],
+  'a-kvcache': ['cache', 'engines'],
+  'a-fa3': ['attention', 'engines'],
+  'm-w8a8mix': ['stages', 'engines'],
+  'a-pdmix': ['stages', 'engines'],
+  'v-perf': ['performance', 'evaluation'],
+  'v-logprobs': ['sensitivity', 'evaluation'],
+  'v-spread': ['gaps']
+};
+const MODEL_SLIM_SOURCE = 'https://gitcode.com/Ascend/msmodelslim/blob/1520f29827939977b035abd6da0e0c91b7ac5b6d/';
+function sourceReference(source) {
+  if (/^https:\/\//.test(source)) return [source, source];
+  if (/^(?:3d\/|[\w-]+\.html)/.test(source)) return [source, source];
+  if (/^(?:knowledge_base|user_guide|quick_start|api_reference|best_practices)\//.test(source)) return [source, MODEL_SLIM_SOURCE + 'docs/zh/' + source];
+  if (/^(?:docs\/|lab_|README\.md)/.test(source)) return [source, MODEL_SLIM_SOURCE + source];
+  return null;
+}
+RAW.forEach(entry => {
+  entry.topics = entry.id.startsWith('d-arch-') ? ['comparison'] : entry.id.startsWith('m-fa') ? ['attention', 'engines'] : ENTRY_TOPICS[entry.id] || CATEGORY_TOPICS[entry.cat];
+  entry.read = entry.topics.map(topic => CONTENT_TOPICS[topic]);
+  const source = sourceReference(entry.src);
+  entry.sources = source ? [source] : entry.read.map(reference => ['站内整理：' + reference[0], reference[1]]);
+});
 const DATA = RAW.map(x => Object.assign({}, x, {
   principle: x.p, precision: x.prec, compute: x.comp, hardware: x.hw,
   constraint: x.lim, config: x.cfg, source: x.src, ext: x.ext || {}
@@ -1357,6 +1422,11 @@ const DATA = RAW.map(x => Object.assign({}, x, {
 window.STEPS = STEPS;
 window.RAW = RAW;
 window.AXES = AXES;
+window.CONTENT_TOPICS = CONTENT_TOPICS;
+window.CATEGORY_TOPICS = CATEGORY_TOPICS;
+window.ENTRY_TOPICS = ENTRY_TOPICS;
+window.MODEL_SLIM_SOURCE = MODEL_SLIM_SOURCE;
+window.sourceReference = sourceReference;
 
 /* 术语计数的唯一清单，与 glossary.html #termList 里的 .term 逐条同名、同组。
    页面上的术语条数与分组数只从这里推导；词条释义仍写在术语表，供无脚本阅读。 */

@@ -27,7 +27,6 @@
     { id: 'reference', label: '验证查阅' }
   ];
 
-  var REPO = 'https://gitcode.com/Ascend/msmodelslim/blob/master/';
 
   var ICON_SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle>' +
     '<path d="M16.6 16.6 21 21"></path></svg>';
@@ -556,11 +555,11 @@
     }
     return '<div class="algo-body">' +
       '<dl class="kv">' +
-      row('技术原理', r.p) +
+      row('实现概要', r.p) +
       row('优点', r.pros) +
       row('代价与局限', r.cons) +
       row('适配模型', r.scope) +
-      row('精度表现', r.prec) +
+      row('精度证据', r.prec) +
       row('算力开销', r.comp) +
       row('硬件平台', r.hw) +
       row('落地约束', r.lim) +
@@ -570,7 +569,13 @@
       (r.steps || []).map(function (s) { return stepChip(s); }).join('') +
       '<a class="badge ghost" href="pipeline.html">查看完整流程</a>' +
       '</div>' +
-      (r.src ? '<div class="src">来源：' + esc(r.src) + '</div>' : '') +
+      '<div class="flexrow" style="margin-top:14px"><b class="small">主题正文</b>' + (r.read || []).map(function (reference) {
+        return '<a class="badge ghost" href="' + esc(reference[1]) + '">' + esc(reference[0]) + '</a>';
+      }).join('') + '</div>' +
+      (r.src ? '<div class="src">来源：' + (r.sources || []).map(function (reference) {
+        var external = /^https:\/\//.test(reference[1]);
+        return '<a href="' + esc(reference[1]) + '"' + (external ? ' target="_blank" rel="noopener"' : '') + '>' + esc(reference[0]) + '</a>';
+      }).join(' · ') + '</div>' : '') +
       pairNote(r) +
       '</div>';
   }
@@ -723,7 +728,8 @@
       var more = rel.length > 6
         ? '<a class="badge ghost" href="algorithms.html?step=' + encodeURIComponent(s.id) + '">查看全部</a>' : '';
       var docs = (s.docs || []).map(function (d) {
-        return '<a class="badge ghost" href="' + REPO + d[1] + '" target="_blank" rel="noopener">' + esc(d[0]) + '</a>';
+        var reference = window.sourceReference(d[1]);
+        return '<a class="badge ghost" href="' + esc(reference[1]) + '" target="_blank" rel="noopener">' + esc(d[0]) + '</a>';
       }).join('');
 
       return '<article class="step-card" id="' + s.id + '">' +
