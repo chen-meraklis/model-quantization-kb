@@ -4,7 +4,8 @@
 
 ## 浏览
 
-- 从模型总览双击 Decoder，或从左侧直接选择具体层。
+- 从模型总览双击 Decoder，或展开左侧重复层组。目录按主干结构和已知精度压缩为 `×N`，组合模式也能压缩，例如 Qwen 的 `(GDN ×3 → QSA) ×12`。下拉框可定位每一个具体层；重复表示主干模式相同，权重各自独立。已知的逐层精度例外会拆开分组。PLE 等特殊辅助分支单列，Qwen 配置的 `ple_layer_ids: [2]` 从 1 起始，对应权重与界面从 0 起始的 Layer 1。
+- 内置模型可从目录或总览的 MTP 节点打开“生成与验证”：主干 hidden 与已接受 token 嵌入进入预测分支，草稿经过目标模型验证，接受前缀或在拒绝处修正，再反馈至下一轮。紫线表示草稿，绿线表示验证，虚线表示反馈。该循环在 Decode 阶段由引擎启用。
 - 层视图中双击 Attention、Dense MLP 或 MoE，打开内部结构；单击节点在右侧查看详情和上下游。
 - 搜索层号、算子名称或完整模板路径。`/` 聚焦搜索；画布内 `+` / `-` 缩放、`0` 适配、`Enter` 选择、右方向键展开；`Esc` 取消选择或返回上级。
 - 结构、实际配置、方案预览是独立模式。实际配置展示配置声明与存储元数据，不等同于实测内核执行；方案预览不修改模型配置。
@@ -29,18 +30,30 @@ JSON 文件上限 16 MB；safetensors 只读取前 8 字节长度和不超过 32
 | 文件 | 职责 |
 | --- | --- |
 | `assets/runtime/model.js` | 内置事实、config 适配、层调度与图校验 |
+| `assets/runtime/model-evidence.js` | 官方 config、固定 revision、文件哈希与权重索引的精简快照 |
 | `assets/runtime/quantization.js` | 量化声明、规则匹配、头部读取；不依赖 DOM |
 | `assets/runtime/graph.js` | 逻辑节点与边、布局、连线路由；不依赖 DOM |
 | `assets/runtime/app.js` | 浏览器交互、详情面板、本地导入导出 |
 | `assets/runtime/runtime.css` | 运行链路页面独立样式 |
 
-Qwen3.8 的二维、三维目录和重复层框共享 `model.js` 中的事实。旧二维图中的 64 层与目录中的 48 层冲突，当前统一采用仓库目录的 48 层；没有声称已验证官方版本。GLM-5.3 沿用旧二维图的记录，保留版本待核对提示；三维 GLM-5 是另一个条目，不混用其版本。
+Qwen3.8 的二维、三维目录和重复层框共享 `model.js` 中的事实。官方 `Qwen/Qwen3.8-Flash-Next` 的配置与索引确认主干 48 层、1 层 MTP，主干路径为 `model.language_model.layers`；路由专家融合存储，参数没有 `.weight` 后缀。官方 `zai-org/GLM-5.3` 确认主干 78 层、MTP 在 `model.layers.78`，专家按编号和 gate/up/down 分开存储。该 GLM 权重声明 FP8 E4M3、128×128 分块及逐模块排除项。三维 GLM-5 是另一个条目，不混用版本。
+
+更新公开元数据（只下载 config 与索引，不下载权重 payload）：
+
+```powershell
+python scripts/sync-runtime-evidence.py
+python scripts/sync-runtime-evidence.py --offline
+```
+
+脚本将原始文件缓存到忽略的 `_refs/model-metadata`，生成可离线使用的浏览器快照。在线模式先读取 Hugging Face 当前模型 SHA，再以该 SHA 下载文件，记录 SHA256。离线模式要求每个仓库仅有一个缓存版本，避免随意挑选。可选的 `_refs/transformers` 浅克隆用于源码核对并记录源码 SHA；网页运行无需安装 Transformers。
+
+本次核对 Transformers `58d05ca5724a434979a9fb26d4ed65dce856b854`：Qwen 的 `_keys_to_ignore_on_load_unexpected` 包含 `^mtp.*`，GLM 的模型文件没有 MTP/nextn 分支，主干仅构建 `num_hidden_layers` 层。因此权重索引补全了仅从 Transformers 模块清单无法得到的 MTP 结构；图中的完整投机解码仍需要对应推理引擎实现。Transformers 内部可能将分开存储的 GLM 专家转换为融合参数；二维参数浏览以 checkpoint 的名字为准，模块快照另行核对。
 
 增加适配器时，先在模型层识别 config，再为图模板提供专属语义与精确参数路径。未知模型仅展示通用概览，不展开假定为标准注意力的内部图。GDN 使用递归状态，MLA 显示压缩 KV，与标准 QKᵀ Attention 分开。
 
 ## 证据边界与后续接入
 
-当前实现不执行 Transformers 或下载权重。模块路径和逻辑 shape 来自架构模板，尚未与 `named_modules()` 清单逐项核对；没有真实 token 路由、耗时、逐算子 dtype 或 Quantize/Dequantize 边界的测量数据。Prefill/Decode 切换解释状态建立和复用，不是时间线回放。
+当前实现不执行 Transformers 或下载权重 payload。内置模型用固定版本权重索引验证参数名称；索引不包含 shape 或 dtype，逻辑 shape 仍为模板推导。没有真实 token 路由、耗时、逐算子 dtype 或 Quantize/Dequantize 边界的测量数据。Prefill/Decode 切换解释状态建立和复用，不是时间线回放。MTP 参数存在不代表当前引擎启用投机解码，也不能证明草稿长度、独立或共享输出 head、接受率或实际执行顺序；节点详情明确区分这些边界。
 
 `scripts/export-runtime-model.py` 提供离线导出。基础模式仅用 Python 标准库读取 config 和权重头部；加 `--inspect-transformers` 时使用本地安装的 torch / transformers，在 meta device 上构建模块，记录 `named_modules()`、参数 shape 与 Transformers 版本，不读取权重 payload，不执行 forward，不启用自定义远程代码。某些模型不支持 meta 初始化或需要专用模型类，此时可先使用基础模式。
 
