@@ -6,6 +6,8 @@ msmodelslim_src/
 
 # 本地运行产物
 node_modules/
+__pycache__/
+*.pyc
 .err
 .log
 

@@ -1,0 +1,25 @@
+{
+  "_name_or_path": "演示模型 · 非真实权重",
+  "model_type": "llama",
+  "num_hidden_layers": 8,
+  "hidden_size": 512,
+  "intermediate_size": 1536,
+  "vocab_size": 32000,
+  "tie_word_embeddings": false,
+  "torch_dtype": "bfloat16",
+  "quantization_config": {
+    "quant_method": "compressed-tensors",
+    "config_groups": {
+      "attention_int8": {
+        "targets": ["re:^model\\.layers\\.[0-9]+\\.self_attn\\..*_proj$"],
+        "weights": { "num_bits": 8, "type": "int", "strategy": "channel", "symmetric": true },
+        "input_activations": { "num_bits": 8, "type": "int", "strategy": "token", "dynamic": true }
+      },
+      "mlp_int4": {
+        "targets": ["re:^model\\.layers\\.[0-9]+\\.mlp\\..*_proj$"],
+        "weights": { "num_bits": 4, "type": "int", "strategy": "group", "group_size": 128, "symmetric": true }
+      }
+    },
+    "ignore": ["lm_head", "model.layers.3.mlp.down_proj"]
+  }
+}

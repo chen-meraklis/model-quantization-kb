@@ -213,12 +213,12 @@ export function quantInfoFor(node) {
     ...scheme,
     tensor,
     effect,
-    html: `<span class="q-scheme" style="color:${scheme.ink}">${scheme.label}</span><small>${scheme.name} · ${tensor}</small>`,
+    html: `<span class="q-scheme" style="color:${scheme.ink}">${scheme.label}</span><small>方案示意 · ${scheme.name} · ${tensor}</small>`,
   };
 }
 
 export function legendHTML() {
-  return `<span class="ql-title">量化落点</span>${QUANT_LEGEND.map(
+  return `<span class="ql-title">方案示意 · 非权重配置</span>${QUANT_LEGEND.map(
     (item) => `<span class="ql-item"><i style="background:${item.ink}"></i>${item.label}</span>`,
   ).join('')}`;
 }

@@ -288,7 +288,7 @@ function tickInterior(v,d){const {n,g}=d,col=v.accent,pos=new THREE.Vector3(n.x,
  else if(n.part==='position')d.metric.el.innerHTML='Sinusoidal positions<small>added to token embeddings</small>';
  else if(n.part==='hidden')d.metric.el.innerHTML=v.facts.metricHidden||'Final encoder states<small>decoder global KV is projected from these states</small>';
  else d.metric.el.innerHTML=zhLabel(n.label);
- if(state.quant){const q=quantInfoFor(n);d.metric.el.innerHTML=`<span class="q-scheme" style="color:${q.ink}">${q.label}</span> · ${q.name}<small>${q.tensor}</small>`;}
+ if(state.quant){const q=quantInfoFor(n);d.metric.el.innerHTML=`<span class="q-scheme" style="color:${q.ink}">${q.label}</span> · 方案示意<small>${q.tensor}</small>`;}
  if(d.annotations){g.updateWorldMatrix(true,false);for(const a of d.annotations){a.l.point.copy(a.p).applyMatrix4(g.matrixWorld);a.l.opacity=smooth(.6,.9,zoom)*otherFade;}}
 }
 function findHot(v){if(story.active)return;if(v.selected){v.hot=v.components.find(d=>d.n.id===v.selected.id)||null;return;}const vp=viewport(v);let best=null,bestScore=-1;for(const d of v.components){const n=d.n,p=new THREE.Vector3(n.x,n.y,.7).project(v.camera);if(p.z<0||p.z>1||Math.abs(p.x)>1.15||Math.abs(p.y)>.9)continue;const pixels=Math.max(n.w,2.6)*height/(2*Math.tan(v.camera.fov*Math.PI/360)*v.camera.position.distanceTo(new THREE.Vector3(n.x,n.y,.7))),center=Math.hypot(p.x-(v.zoomPoint?.x??0),(p.y-(v.zoomPoint?.y??0))*.8),score=pixels/(1+center*8)*(v.selected?.id===n.id?3:1);if(pixels>125&&score>bestScore){best=d;bestScore=score}}v.hot=best;}
@@ -379,7 +379,7 @@ function setQuantMode(on){
  state.quant=on;
  document.body.classList.toggle('quant-mode',on);
  const btn=$('#quant-toggle');btn.setAttribute('aria-pressed',on?'true':'false');
- btn.title=on?'回到结构配色':'按量化落点给组件着色';
+ btn.title=on?'回到结构配色':'教学量化方案，未绑定实际权重';
  $('#quant-legend').hidden=!on;
  $('#story-toggle').title=on?'当前为量化剖面：播放量化落点导览':'播放架构对照导览';
  if(story.active)stopStory();
