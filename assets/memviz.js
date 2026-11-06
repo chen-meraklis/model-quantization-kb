@@ -79,7 +79,7 @@
     var svg = svgEl('svg', {
       viewBox: '0 0 ' + W + ' ' + H,
       role: 'img',
-      'aria-label': 'FP16 参照与当前设置的显存横条。权重、激活、KV 三段分开。当前权重 ' +
+      'aria-label': 'FP16 参照与当前设置的简化存储横条。权重、一份中间激活、KV 三段分开。当前权重 ' +
         gbText(cur.w) + ' GB，激活 ' + gbText(cur.a) + ' GB，KV ' + gbText(cur.k) + ' GB'
     });
     host.appendChild(svg);
@@ -180,7 +180,7 @@
         y: 30,
         'text-anchor': lineX > X1 - 110 ? 'end' : 'start',
         'font-size': 10.5, fill: '#b42318'
-      }, '48 GB'));
+      }, '48 GB 参考线'));
     }
 
     var legY = top + n * rowH + 6;
@@ -200,7 +200,7 @@
     }));
     svg.appendChild(svgEl('text', {
       x: X0 + 274, y: legY + 12, 'font-size': 13, fill: '#344054'
-    }, '48 GB'));
+    }, '48 GB 参考线'));
 
     if (sub) {
       sub.textContent = m.label + ' · ' + m.note + ' · ' + fmtS(state.S) + ' · batch ' + state.batch;
