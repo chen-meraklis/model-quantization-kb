@@ -16,8 +16,7 @@
     { k: 'practices', group: 'delivery', href: 'practices.html', label: '工程实践', d: '校准、显存、精度回归与常见故障处理' },
     { k: 'hardware', group: 'delivery', href: 'hardware.html', label: '硬件与部署', d: '硬件平台、推理引擎与导出格式的对应关系' },
     { k: 'benchmarks', group: 'reference', href: 'benchmarks.html', label: '实测数据', d: '公开实测数据与吞吐 / 精度权衡' },
-    { k: 'algorithms', group: 'reference', href: 'algorithms.html', label: '条目索引', d: '全部条目，按对象、目的、产物、资源、证据检索' },
-    { k: 'glossary', group: 'reference', href: 'glossary.html', label: '术语表', d: '术语速查与相近概念辨析' }
+    { k: 'algorithms', group: 'reference', href: 'algorithms.html', label: '术语与条目', d: '按主题查定义、实现配置、约束与来源' }
   ];
 
   var GROUPS = [
@@ -699,6 +698,132 @@
     }
   }
 
+  function bindReference() {
+    var host = el('termList'), input = el('referenceQ');
+    if (!host || !input || !window.RAW) return;
+    var topics = [
+      { name: '数值表示', hint: '格式、位宽与量化参数' },
+      { name: '粒度与参数获取', hint: '共享范围、静态与动态' },
+      { name: '模式与结构', hint: '权重、激活与注意力缓存' },
+      { name: '算法与机制', hint: '平滑、旋转、舍入与补偿' },
+      { name: '工程与部署', hint: '校准、调优、导出与引擎' },
+      { name: '评测与案例', hint: '精度、性能与复现证据' }
+    ];
+    var associations = {
+      'W8A8': ['m-w8a8s', 'm-w8a8d', 'm-w8a8fp8', 'm-w8a8mx'],
+      'W4A4': ['m-w4a4', 'm-w4a4mx', 'm-w4a4ds'],
+      'W4A8': ['m-w4a8', 'm-w4a8mx'],
+      'W4A16': ['m-w4a16'], 'W8A16': ['m-w8a16'],
+      'NVFP4': ['m-nvfp4'], 'PD-Mix': ['m-w8a8mix', 'a-pdmix'],
+      'KVCache 量化': ['m-c8', 'a-kvcache'],
+      'FA 量化': ['a-fa3', 'm-fa8h', 'm-fa8d', 'm-fafp8', 'm-famx4', 'm-faq8kv8', 'm-faqkmx8', 'm-fafp8kv8'],
+      '稀疏量化（S）': ['m-w8a8spr', 'm-floatsparse', 'a-floatsparse'],
+      'RTN': ['a-rtn'], 'QAT': ['a-qat'], '2:4 结构化稀疏': ['a-sparse-24'],
+      'MinMax': ['a-minmax'], 'SmoothQuant': ['o-smoothquant'],
+      'Iterative Smooth': ['o-iterative-smooth'], 'Flex Smooth Quant': ['o-flex-smooth'],
+      'AWQ': ['o-awq', 'o-flex-awq-ssz'], 'GPTQ': ['a-gptq'],
+      '旋转类方法': ['o-quarot', 'o-adapt-rotation'],
+      '敏感层分析': ['s-std', 's-quantile', 's-kurtosis', 's-attn-mse', 's-layer-mse', 's-model-mse'],
+      '注意力头分析': ['s-ra-compress'],
+      '校准集': ['c-mix-calib', 'c-custom-calib', 'c-calib-scale', 'c-calib-risk'],
+      '自动调优': ['t-standing-high', 't-standing-high-exp', 't-binary-fallback'],
+      'AscendV1': ['f-ascendv1'], 'compressed-tensors': ['f-compressed-tensors'],
+      'AISBench': ['v-aisbench'], '伪量化': ['v-msmodelslim-eval']
+    };
+    var records = window.RAW;
+    var assigned = {};
+    var cards = $$('.term', host).map(function (term, index) {
+      var name = $('b', term).textContent;
+      var group = window.TERMS[index].g;
+      if (group === '工程与评测') group = /^(AISBench|badcase)$/.test(name) ? '评测与案例' : '工程与部署';
+      var entries = records.filter(function (record) { return (associations[name] || []).indexOf(record.id) >= 0; });
+      entries.forEach(function (record) { assigned[record.id] = true; });
+      return { id: 'term-' + (index + 1), name: name, group: group, definition: term.innerHTML, entries: entries };
+    });
+    records.filter(function (record) { return !assigned[record.id]; }).forEach(function (record) {
+      var group = record.cat === '模式' ? '模式与结构'
+        : ['算法', '抑制', '分析'].indexOf(record.cat) >= 0 ? '算法与机制'
+        : ['评测', '案例'].indexOf(record.cat) >= 0 ? '评测与案例' : '工程与部署';
+      cards.push({ id: 'entry-' + record.id, name: record.name, group: group,
+        definition: '<b>' + esc(record.name) + '</b><span class="en">' + esc(record.en || '') + '</span><p>' + esc(record.p) + '</p>', entries: [record] });
+    });
+    cards.forEach(function (card) {
+      var plain = document.createElement('div');
+      plain.innerHTML = card.definition;
+      card.search = (plain.textContent + ' ' + card.entries.map(function (record) {
+        return [record.name, record.en, record.cat, record.p, record.cfg, record.hw, record.lim, record.scope, record.pros, record.cons, record.prec, record.comp].join(' ');
+      }).join(' ')).toLowerCase();
+    });
+    var state = { topic: 'all', q: '', step: 'all', risk: 'all' };
+    var step = el('referenceStep'), risk = el('referenceRisk');
+    (window.STEPS || []).forEach(function (item) {
+      var option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.no + ' ' + item.title;
+      step.appendChild(option);
+    });
+    function matchingEntries(card) {
+      return card.entries.filter(function (record) {
+        return (state.step === 'all' || (record.steps || []).indexOf(state.step) >= 0) &&
+          (state.risk === 'all' || riskClass(record.risk) === state.risk);
+      });
+    }
+    function matches(card) {
+      return (!state.q || card.search.indexOf(state.q) >= 0) &&
+        (state.step === 'all' && state.risk === 'all' || matchingEntries(card).length > 0);
+    }
+    function render() {
+      var matched = cards.filter(matches);
+      var visible = matched.filter(function (card) { return state.topic === 'all' || card.group === state.topic; });
+      var availableTopics = [{ name: 'all', label: '全部主题' }].concat(topics);
+      el('referenceTopics').innerHTML = availableTopics.map(function (topic) {
+        var total = matched.filter(function (card) { return topic.name === 'all' || card.group === topic.name; }).length;
+        return '<button type="button" class="reference-topic" data-topic="' + esc(topic.name) + '" aria-pressed="' + (state.topic === topic.name) + '">' + esc(topic.label || topic.name) + '<span>' + total + '</span></button>';
+      }).join('');
+      host.innerHTML = topics.map(function (topic) {
+        var rows = visible.filter(function (card) { return card.group === topic.name; });
+        if (!rows.length) return '';
+        return '<section class="reference-group"><div class="reference-group-head"><h3>' + esc(topic.name) + '</h3><span>' + esc(topic.hint) + ' · ' + rows.length + ' 项</span></div><div class="reference-grid">' + rows.map(function (card) {
+          var entries = matchingEntries(card);
+          return '<article class="reference-item" id="' + card.id + '"><div class="term reference-definition">' + card.definition + '</div>' +
+            (entries.length ? '<div class="reference-implementations"><span class="reference-caption">实现与约束 · ' + entries.length + '</span>' + entries.map(function (record) {
+              return '<details class="algo" id="algo-' + esc(record.id) + '"><summary><span class="title"><b>' + esc(record.name) + '</b></span><span class="riskcell">风险' + riskBadge(record.risk) + '</span><span class="arrow">▶</span></summary>' + algoDetail(record) + '</details>';
+            }).join('') + '</div>' : '') + '</article>';
+        }).join('') + '</div></section>';
+      }).join('') || '<div class="card empty"><b>没有匹配的术语或实现</b><p>试试更短的关键词，或使用“重置筛选”查看全部主题。</p></div>';
+      el('referenceCount').textContent = '显示 ' + visible.length + ' / ' + cards.length + ' 项 · ' + visible.reduce(function (total, card) { return total + matchingEntries(card).length; }, 0) + ' 条实现';
+    }
+    input.addEventListener('input', function () { state.q = input.value.trim().toLowerCase(); render(); });
+    el('referenceTopics').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-topic]');
+      if (!button) return;
+      state.topic = button.getAttribute('data-topic');
+      render();
+      var selected = $$('[data-topic]', el('referenceTopics')).filter(function (item) { return item.getAttribute('data-topic') === state.topic; })[0];
+      if (selected) selected.focus();
+    });
+    step.addEventListener('change', function () { state.step = step.value; render(); });
+    risk.addEventListener('change', function () { state.risk = risk.value; render(); });
+    function reset() {
+      state = { topic: 'all', q: '', step: 'all', risk: 'all' };
+      input.value = ''; step.value = 'all'; risk.value = 'all';
+    }
+    el('referenceReset').addEventListener('click', function () { reset(); render(); input.focus(); });
+    function revealHash() {
+      var anchor = location.hash.slice(1);
+      if (!cards.some(function (card) { return card.id === anchor || card.entries.some(function (record) { return 'algo-' + record.id === anchor; }); })) return;
+      reset(); render(); openFromHash();
+    }
+    var params = new URLSearchParams(location.search);
+    input.value = params.get('q') || '';
+    state.q = input.value.trim().toLowerCase();
+    if ((window.STEPS || []).some(function (item) { return item.id === params.get('step'); })) state.step = step.value = params.get('step');
+    if (state.step !== 'all') el('referenceStep').closest('details').open = true;
+    render();
+    revealHash();
+    window.addEventListener('hashchange', revealHash);
+  }
+
   function openFromHash() {
     if (!location.hash) return;
     var id = location.hash.slice(1);
@@ -918,7 +1043,7 @@
   function revealOnScroll() {
     if (!('IntersectionObserver' in window)) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var targets = $$('.page-head, section.block, .hero .inner, .kpis, .panel');
+    var targets = $$('.page-head, section.block:not(#reference), .hero .inner, .kpis, .panel');
     if (!targets.length) return;
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
@@ -972,15 +1097,12 @@
       });
     });
 
-    $$('#termList .term').forEach(function (t) {
-      var name = t.querySelector('b');
-      if (!name) return;
-      var nm = name.textContent.trim();
-      var en = t.querySelector('.en'), p = t.querySelector('p');
+    (window.TERMS || []).forEach(function (term) {
+      var nm = term.name;
       idx.push({
-        g: '术语', t: nm, s: (en ? en.textContent : '') || (p ? p.textContent : ''),
-        href: 'glossary.html?q=' + encodeURIComponent(nm),
-        k: [nm, en ? en.textContent : '', p ? p.textContent : ''].join(' ').toLowerCase()
+        g: '术语', t: nm, s: term.g,
+        href: 'algorithms.html?q=' + encodeURIComponent(nm),
+        k: [nm, term.g].join(' ').toLowerCase()
       });
     });
 
@@ -1140,6 +1262,7 @@
     renderCasePointers();
     applyHighlight();
     bindTermFilter();
+    bindReference();
     bindMotion();
     bindToc();
     mountIcons();
