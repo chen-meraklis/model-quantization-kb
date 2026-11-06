@@ -1428,8 +1428,8 @@ window.ENTRY_TOPICS = ENTRY_TOPICS;
 window.MODEL_SLIM_SOURCE = MODEL_SLIM_SOURCE;
 window.sourceReference = sourceReference;
 
-/* 术语计数的唯一清单，与 glossary.html #termList 里的 .term 逐条同名、同组。
-   页面上的术语条数与分组数只从这里推导；词条释义仍写在术语表，供无脚本阅读。 */
+/* 术语计数的唯一清单，与 algorithms.html #termList 里的静态 .term 逐条同名、同组。
+   页面上的术语条数与分组数只从这里推导；词条释义写在统一查阅页，供无脚本阅读。 */
 window.TERMS = [
   { g: '数值表示', name: 'INT8' },
   { g: '数值表示', name: 'INT4' },

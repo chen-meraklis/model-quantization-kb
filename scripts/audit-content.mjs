@@ -140,7 +140,7 @@ for (const [topic, [, reference]] of Object.entries(context.window.CONTENT_TOPIC
   if (!entries.some(entry => entry.topics.includes(topic))) errors.push(`unused topic ${topic}`);
 }
 for (const id of Object.keys(context.window.ENTRY_TOPICS)) if (!entryIds.has(id)) errors.push(`topic override without entry ${id}`);
-const glossaryNames = [...documents.get('glossary.html').html.matchAll(/class=["']term["'][^>]*>\s*<b>([\s\S]*?)<\/b>/g)].map(match => strip(match[1]));
+const glossaryNames = [...documents.get('algorithms.html').html.matchAll(/class=["']term["'][^>]*>\s*<b>([\s\S]*?)<\/b>/g)].map(match => strip(match[1]));
 if (glossaryNames.join('|') !== context.window.TERMS.map(term => term.name).join('|')) errors.push('glossary: term names/order differ from data');
 const dynamicModels = [...MODELS.map(model => ({surface: '3d', ...model})), ...BUILTIN_MODELS.map(model => ({surface: 'runtime', ...model}))];
 for (const model of dynamicModels) for (const source of model.sources || []) checkSource(model.surface === '3d' ? '3d/index.html' : 'runtime.html', source.url);
