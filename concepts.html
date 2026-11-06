@@ -6,7 +6,7 @@
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="从量化对象、数值格式与映射，到粒度、校准、误差控制，最后组合完整方案。八节交互课程建立连贯的量化基础。">
 <link rel="stylesheet" href="assets/site.css?v=23">
-<link rel="stylesheet" href="assets/concepts.css?v=8">
+<link rel="stylesheet" href="assets/concepts.css?v=9">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -23,7 +23,7 @@
 
     <div class="split">
       <aside class="toc" id="toc"><div class="t">八节学习路径</div><a href="#c8">01 量化对象</a>
-<a href="#c2">02 数值格式</a>
+<a href="#c2">02 数值表示</a>
 <a href="#c5">03 数值映射</a>
 <a href="#c3">04 量化粒度</a>
 <a href="#c4">05 参数获取</a>
@@ -77,15 +77,61 @@
 </section>
 
 <section class="block lesson" id="c2">
-<h2><span class="num">02</span>数值格式：同样的位数，能表达什么</h2>
-<p class="lesson-question">先看格式自身的刻度，再在下一节把真实张量映射到这把尺上。</p>
+<h2><span class="num">02</span>数值表示：位分配、格点与还原误差</h2>
+<p class="lesson-question">用同一张图看清：一串位怎样表示一个数，又为什么不能总是还原成原值。</p>
 <p>整数格式的数值等距；浮点格式用符号、指数和尾数分配位数，格点随数值变大而变疏。动态范围和局部分辨率是两件事，不能只按位宽判断误差。</p>
-<figure class="qv" data-viz="format-grid" aria-labelledby="formatTitle">
-<div class="qv-head"><div><b id="formatTitle">两种格式，共用一条数值轴</b><small>只画格式原生值，scale 固定为 1；没有按各自范围重新归一化</small></div><div class="qseg" role="group" aria-label="比较格式位宽"><button type="button" data-format-bits="4" class="on" aria-pressed="true">4 bit</button><button type="button" data-format-bits="8" aria-pressed="false">8 bit</button></div></div>
-<div class="qv-controls"><span class="lab">观察范围</span><div class="qseg" role="group" aria-label="数值轴观察范围"><button type="button" data-format-view="whole" class="on" aria-pressed="true">完整范围</button><button type="button" data-format-view="local" aria-pressed="false">放大 0～2</button></div></div>
-<div class="format-chart" data-format-chart></div><div class="format-readout" data-format-readout aria-live="polite"></div>
-<figcaption>每条短线是一个可表示的有限数值；正负零在轴上重合。放大只改变观察窗口，不改变格式的数值。原生整数范围与对称量化选用的码值子集需要区分。</figcaption>
-</figure>
+<figure class="qv qv-bits" data-viz="bits" aria-labelledby="bitTitle">
+            <div class="qv-head">
+              <div>
+                <b id="bitTitle">数值表示实验：位编码、格点与还原误差</b>
+                <small>切换格式、拖动原值、点击 0 / 1 翻位，观察编码、还原值与误差一起变化</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择数值格式">
+                <button type="button" data-bit-fmt="int8" class="on" aria-pressed="true">INT8</button>
+                <button type="button" data-bit-fmt="fp8" aria-pressed="false">FP8 E4M3</button>
+                <button type="button" data-bit-fmt="mxfp8" aria-pressed="false">MXFP8</button>
+                <button type="button" data-bit-fmt="nvfp4" aria-pressed="false">NVFP4</button>
+                <button type="button" data-bit-fmt="mxfp4" aria-pressed="false">MXFP4</button>
+              </div>
+            </div>
+
+            <div class="bit-layout">
+              <div class="bit-main">
+                <p class="bit-hint">点击下方任意一位，可直接修改存储编码。</p>
+                <div class="bit-legend" data-bit-legend></div>
+                <div class="bit-cells" data-bit-cells></div>
+                <div class="bit-aux" data-bit-aux></div>
+                <div class="bit-bounds">
+                  <label>实际最小<input id="bitMin" type="number" step="any" value="-1" data-bit-min></label>
+                  <label>实际最大<input id="bitMax" type="number" step="any" value="1" data-bit-max></label>
+                </div>
+                <p class="bit-map" data-bit-map></p>
+                <div class="bit-axis" data-bit-axis></div>
+                <div class="bit-probe">
+                  <label for="bitW">原始值 w</label>
+                  <input id="bitW" type="range" min="-1000" max="1000" value="117" step="1" data-bit-slider>
+                  <output data-bit-w>0.1173</output>
+                  <button type="button" class="qv-btn" data-bit-reset>按原值重新编码</button>
+                </div>
+                <p class="scroll-hint">窄屏可左右滑动坐标轴</p>
+              </div>
+
+              <div class="bit-side">
+                <div class="bit-read"><span>当前编码</span><b data-bit-code>—</b></div>
+                <div class="bit-read"><span>量化值 q</span><b data-bit-q>—</b></div>
+                <div class="bit-read"><span>张量 scale</span><b data-bit-scale>—</b></div>
+                <div class="bit-read"><span>还原值 ŵ</span><b data-bit-deq>—</b></div>
+                <div class="bit-read"><span>误差 ŵ − w</span><b data-bit-err>—</b></div>
+              </div>
+            </div>
+
+            <p class="bit-compare-note">同一个原值，五种格式的自动量化结果。短条表示绝对误差，使用同一刻度；手动翻位只改变上方实验。</p>
+            <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
+
+            <figcaption>
+              数值实验 · <b>同样的位宽，格点形状不同</b>。对称 minmax 用 scale 把实际范围对齐到 qmax，还原值是 q × scale。MX / NVFP4 的块 scale 是里面另外一层。
+            </figcaption>
+          </figure>
 <div class="table-wrap"><table><thead><tr><th>格式</th><th>位数如何使用</th><th>读图时记住</th></tr></thead><tbody>
 <tr><td>INT4 / INT8</td><td>4 / 8 位补码整数</td><td>原生范围 −8～7 / −128～127；通过 scale 确定真实数值间距。</td></tr>
 <tr><td>FP4 E2M1 / FP8 E4M3</td><td>符号 + 指数 + 尾数</td><td>E2M1 最大幅值 6；本页 E4M3 使用最大有限值 448 的编码约定。</td></tr>
@@ -203,10 +249,9 @@
 </section>
 
 <section class="block lesson" id="c9">
-<h2><span class="num">06</span>误差：从单个数，到模型输出</h2>
-<p class="lesson-question">局部还原误差怎样产生？经过模型后，又该看什么？</p>
-<p>范围内的数会因取整落在附近格点；范围外的数会被裁剪到端点。少量离群值可能拉大 scale，让主体分辨率变低。下面固定 INT4 码值 −7～7，只改变覆盖范围。</p>
-<figure class="qv" data-viz="error-budget" aria-labelledby="errorTitle"><div class="qv-head"><div><b id="errorTitle">保留极值，还是照顾大多数数值？</b><small>同一组 8 个数；保留范围 ±7 或裁剪到 ±1</small></div><div class="qseg" role="group" aria-label="误差覆盖范围"><button type="button" data-error-range="7" class="on" aria-pressed="true">保留极值</button><button type="button" data-error-range="1" aria-pressed="false">裁剪到 ±1</button></div></div><div class="error-chart" data-error-chart></div><div class="format-readout" data-error-readout aria-live="polite"></div><figcaption>表中误差为还原值 − 原值。缩小范围让主体更细，却可能大幅损伤离群值；不能只看主体数值就决定阈值。</figcaption></figure>
+<h2><span class="num">06</span>误差传播：从局部数值到模型输出</h2>
+<p class="lesson-question">数值实验已经展示了单点还原误差。它进入后续计算后，怎样判断对模型的影响？</p>
+<p><a href="#bitTitle">回到数值表示实验</a>，可以直接对照原值、编码、还原值与误差。本节继续追踪这些偏差怎样影响层输出与最终任务；离群值和裁剪的实验放在下一节「控制误差」。</p>
 <div class="propagation-flow" role="img" aria-label="局部量化偏差经后续运算传递，需分别检查层输出、最终分布和任务结果"><div><b>局部偏差</b><span>取整 / 裁剪</span></div><i aria-hidden="true">→</i><div><b>后续运算</b><span>矩阵乘、残差、归一化等</span></div><i aria-hidden="true">→</i><div><b>输出分布</b><span>比较 logits / 概率</span></div><i aria-hidden="true">→</i><div><b>实际任务</b><span>质量、稳定性与长上下文</span></div></div>
 <div class="lesson-takeaway"><b>误差会传递，不保证逐层变大。</b>后续运算可能放大、抑制或抵消偏差。用相同输入对齐浮点与量化输出，定位明显偏离的位置，再结合任务评测判断影响。</div>
 <p class="small muted">继续：<a href="pipeline.html#s7">精度对齐校验</a> · <a href="benchmarks.html">任务评测与验收证据</a></p>
@@ -375,7 +420,7 @@
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=4"></script>
 <script src="assets/bitcodes.js?v=3"></script>
-<script src="assets/concepts-viz.js?v=10"></script>
+<script src="assets/concepts-viz.js?v=11"></script>
 <script src="assets/site.js?v=16"></script>
 </body>
 </html>
