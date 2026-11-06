@@ -470,7 +470,7 @@
     }
     vals[3][2] = 3.42;
 
-    var svg = svgIn(host, W, H, '四张 8×8 热力图：原始值、量化值、还原值，以及原始值减还原值');
+    var svg = svgIn(host, W, H, '四张 8×8 热力图：原始值、量化值、还原值，以及还原值减原始值');
     var negC = d3.rgb('#1d4f91');
     var midC = d3.rgb('#f4f7fb');
     var posC = d3.rgb('#b42318');
@@ -487,7 +487,7 @@
       { id: 'w', title: '原始值', note: '量化前' },
       { id: 'q', title: '量化值', note: '取整后的整数' },
       { id: 'deq', title: '还原值', note: '量化值 × scale' },
-      { id: 'diff', title: '误差', note: '原始 − 还原' }
+      { id: 'diff', title: '误差', note: '还原 − 原始' }
     ];
     var panels = specs.map(function (spec, i) {
       var col = i % 2, row = Math.floor(i / 2);
@@ -565,11 +565,11 @@
       if (id === 'w') return d.w;
       if (id === 'q') return d.code;
       if (id === 'deq') return d.deq;
-      return d.w - d.deq;
+      return d.deq - d.w;
     }
     function textOf(id, d) {
       if (id === 'q') return codeText(d.code);
-      if (id === 'diff') return sign(d.w - d.deq, 2);
+      if (id === 'diff') return sign(d.deq - d.w, 2);
       return fmt(valueOf(id, d), 2);
     }
 
@@ -678,7 +678,7 @@
     var meta = root.querySelector('[data-qv-meta]');
     if (!host) return;
 
-    var MAXV = 6, W = 560, H = 330, X0 = 64, X1 = 516;
+    var MAXV = 6, W = 560, H = 350, X0 = 64, X1 = 516;
     var mode = 'sym';
     var x = d3.scaleLinear().domain([0, MAXV]).range([X0, X1]);
     var svg = svgIn(host, W, H, '对称与非对称量化的码点分配对比');
@@ -748,10 +748,10 @@
     function conf() {
       if (mode === 'sym') {
         var s = MAXV / 127;
-        return { scale: s, zp: 128, used: 128, err: s / 2, code: function (v) { return Math.round(v / s) + 128; }, deq: function (c) { return (c - 128) * s; } };
+        return { scale: s, zp: 0, used: 128, err: s / 2, code: function (v) { return Math.round(v / s); }, deq: function (c) { return c * s; } };
       }
       var s2 = MAXV / 255;
-      return { scale: s2, zp: 0, used: 256, err: s2 / 2, code: function (v) { return Math.round(v / s2); }, deq: function (c) { return c * s2; } };
+      return { scale: s2, zp: -128, used: 256, err: s2 / 2, code: function (v) { return Math.round(v / s2) - 128; }, deq: function (c) { return (c + 128) * s2; } };
     }
 
     function render() {
@@ -763,8 +763,9 @@
       used.transition().duration(420).attr('x', usedX).attr('width', usedW);
       unused.transition().duration(420).attr('x', X0).attr('width', X1 - X0 - usedW);
       unusedLabel.transition().duration(300).attr('opacity', mode === 'sym' ? 1 : 0);
-      var zpX = X0 + (c.zp / 256) * (X1 - X0);
+      var zpX = X0 + ((c.zp + 128) / 256) * (X1 - X0);
       zpLine.transition().duration(420).attr('x1', zpX).attr('x2', zpX);
+      zpText.attr('text-anchor', mode === 'sym' ? 'middle' : 'start');
       zpText.transition().duration(420).attr('x', zpX).text('zero-point = ' + c.zp);
 
       tableRows.forEach(function (r) {
@@ -784,7 +785,7 @@
       if (meta) {
         meta.textContent = mode === 'sym'
           ? '对称：零点固定为 0，负半轴 128 个码点留给不存在的负值'
-          : '非对称：zero-point 平移，256 个码点全部覆盖 [0, 6]';
+          : '非对称：有符号 INT8 的 zero-point = −128，256 个码点覆盖 [0, 6]';
       }
     }
 

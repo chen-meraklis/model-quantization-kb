@@ -100,7 +100,7 @@
       timings: ['static', 'dynamic'],
       defaultRoles: ['expert_weights', 'expert_activations'],
       defaultGrans: ['per-group'],
-      why: 'MoE 要按专家分别统计；专家负载不均时，per-group 比 per-tensor 更稳。'
+      why: 'MoE 需明确专家覆盖与统计轴；分组收益还要结合专家分布和实际负载评测。'
     },
     kvcache: {
       label: 'KV Cache · 缓存',
@@ -303,7 +303,7 @@
         '</div>' +
         '<p class="sc-why">' + (complete
           ? m.why
-          : '只写 W8A8 这类简写无法说明粒度、时序与覆盖范围；补齐四个维度后，方案才可复现。') + '</p>';
+          : '只写 W8A8 这类简写无法说明粒度、时序与覆盖范围；补齐维度后可形成摘要，复现还需完整实现与实验记录。') + '</p>';
 
       var warn = warnings();
       if (warn) out.insertAdjacentHTML('beforeend', '<p class="sc-warn">' + warn + '</p>');
@@ -320,7 +320,7 @@
         list.push('bias / norm 通常保留 BF16 / FP16，不建议随权重一起压。');
       }
       if (state.module === 'kvcache' && state.format === 'fp8') {
-        list.push('FP8 KV 的引擎支持少于 INT8，部署前先确认。');
+        list.push('FP8 KV 需确认目标引擎、硬件与模型的支持。');
       }
       if ((state.format === 'mxfp8' || state.format === 'mxfp4') &&
           (state.module === 'attention' || state.module === 'kvcache')) {
@@ -346,10 +346,10 @@
       if (cover) cover.textContent = SC_MODULES[state.module].label.split(' · ')[0];
       if (mem) mem.textContent = f ? f.mem : '—';
       if (risk) {
-        risk.textContent = f ? f.risk : '—';
+        risk.textContent = f ? (state.format === 'bf16' ? '保留基线' : '需要评测') : '—';
         risk.className = f ? 'is-' + f.riskCls : '';
       }
-      if (runtime) runtime.textContent = state.timing === 'dynamic' ? '每批归约' : '0 额外统计';
+      if (runtime) runtime.textContent = !state.timing ? '—' : state.timing === 'dynamic' ? '在线更新' : '离线固定';
     }
 
     function render(focusAttr) {
@@ -405,502 +405,84 @@
   /* ======================================================================
      02 位实验室
      ====================================================================== */
-  var BC = global.BitCodes;
-  var FP8_FIELDS = ['sign', 'exp', 'exp', 'exp', 'exp', 'man', 'man', 'man'];
-  var INT8_FIELDS = ['sign', 'int', 'int', 'int', 'int', 'int', 'int', 'int'];
-  var FP4_FIELDS = ['sign', 'exp', 'exp', 'man'];
-  var NV_BLOCK_SCALES = BC ? BC.NV_BLOCK_SCALES : [];
-
-  function intBits(u, n) {
-    var out = [];
-    for (var i = n - 1; i >= 0; i--) out.push((u >> i) & 1);
-    return out;
-  }
-  function bitsToU(bits) {
-    var u = 0;
-    bits.forEach(function (b) { u = (u << 1) | b; });
-    return u;
-  }
-
-  function bitConfig(key) {
-    if (key === 'int8') {
-      return {
-        key: key, name: 'INT8', bits: 8, fields: INT8_FIELDS,
-        legend: [['sign', '符号 1'], ['int', '数值 7（补码）']],
-        aux: null, range: '±1.008', note: '1 个 scale 覆盖整个张量 / 通道'
-      };
-    }
-    if (key === 'fp8') {
-      return {
-        key: key, name: 'FP8 E4M3', bits: 8, fields: FP8_FIELDS,
-        legend: [['sign', '符号 1'], ['exp', '指数 4'], ['man', '尾数 3']],
-        aux: null, range: '±448', note: '指数承担动态范围，尾数决定精细度'
-      };
-    }
-    if (key === 'mxfp8') {
-      return {
-        key: key, name: 'MXFP8', bits: 8, fields: FP8_FIELDS,
-        legend: [['sign', '符号 1'], ['exp', '指数 4'], ['man', '尾数 3']],
-        aux: 'e8m0', range: '块内自适应', note: '每 32 个元素共享 1 个 E8M0 块指数'
-      };
-    }
-    if (key === 'nvfp4') {
-      return {
-        key: key, name: 'NVFP4', bits: 4, fields: FP4_FIELDS,
-        legend: [['sign', '符号 1'], ['exp', '指数 2'], ['man', '尾数 1']],
-        aux: 'fp8scale', range: '块内自适应', note: '每 16 个元素共享 1 个 FP8 块 scale'
-      };
-    }
-    return {
-      key: 'mxfp4', name: 'MXFP4', bits: 4, fields: FP4_FIELDS,
-      legend: [['sign', '符号 1'], ['exp', '指数 2'], ['man', '尾数 1']],
-      aux: 'e8m0', range: '块内自适应', note: '每 32 个元素共享 1 个 E8M0 块指数'
-    };
-  }
-
-  function bitOpt(state) {
-    return { auxExp: state.auxExp, blockScale: state.blockScale };
-  }
-
-  function bits(root) {
-    var cellsHost = $('[data-bit-cells]', root);
-    var legendHost = $('[data-bit-legend]', root);
-    var auxHost = $('[data-bit-aux]', root);
-    var axisHost = $('[data-bit-axis]', root);
-    var slider = $('[data-bit-slider]', root);
-    var wOut = $('[data-bit-w]', root);
-    var compareHost = $('[data-bit-compare]', root);
-    if (!cellsHost || !axisHost) return;
-
-    var minIn = $('[data-bit-min]', root);
-    var maxIn = $('[data-bit-max]', root);
-    var mapNote = $('[data-bit-map]', root);
-    var state = {
-      fmt: 'int8',
-      w: 0.1173,
-      bits: [],
-      auxExp: 127,
-      blockScale: 0.15625,
-      amin: -1,
-      amax: 1,
-      span: { lo: -1, hi: 1 }
-    };
-
-    function syncSlider() {
-      if (state.amin > state.amax) {
-        var swap = state.amin;
-        state.amin = state.amax;
-        state.amax = swap;
-      }
-      state.span = { lo: state.amin, hi: state.amax };
-      if (state.w < state.amin) state.w = state.amin;
-      if (state.w > state.amax) state.w = state.amax;
-      if (!slider) return;
-      slider.min = '0';
-      slider.max = String(BC.SLIDER_STEPS);
-      slider.step = '1';
-      slider.value = String(sliderFromW(state.w));
-    }
-
-    function sliderFromW(w) {
-      var lo = state.span.lo, hi = state.span.hi;
-      if (w <= lo) return 0;
-      if (w >= hi) return BC.SLIDER_STEPS;
-      return Math.round((w - lo) / (hi - lo) * BC.SLIDER_STEPS);
-    }
-
-    function encodeFromW() {
-      var hit = BC.quantize(state.fmt, bitOpt(state), state.w, state.amin, state.amax);
-      state.bits = intBits(hit.u, bitConfig(state.fmt).bits);
-    }
-
-    function viewModel() {
-      var grid = BC.quantGrid(state.fmt, bitOpt(state), state.amin, state.amax);
-      var u = bitsToU(state.bits);
-      var d = BC.decode(state.fmt, u, bitOpt(state));
-      var q = state.fmt === 'int8' ? (u < 128 ? u : u - 256) : d.value;
-      var dequant = d.nan ? NaN : q * grid.scale;
-      return { grid: grid, u: u, q: q, raw: d.raw, nan: d.nan, dequant: dequant, err: d.nan ? NaN : dequant - state.w };
-    }
-
-    function renderCells() {
-      var cfg = bitConfig(state.fmt);
-      var need = cfg.bits;
-      if (cellsHost.children.length !== need) {
-        cellsHost.innerHTML = '';
-        for (var i = 0; i < need; i++) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'bit-cell';
-          b.setAttribute('data-field', cfg.fields[i]);
-          b.setAttribute('data-index', String(need - 1 - i));
-          b.addEventListener('click', function () {
-            var idx = Number(this.getAttribute('data-i'));
-            state.bits[idx] = state.bits[idx] ? 0 : 1;
-            render();
-          });
-          cellsHost.appendChild(b);
-        }
-      }
-      $$('.bit-cell', cellsHost).forEach(function (b, i) {
-        b.setAttribute('data-field', cfg.fields[i]);
-        b.setAttribute('data-index', String(need - 1 - i));
-        b.setAttribute('data-i', String(i));
-        var on = state.bits[i] === 1;
-        b.classList.toggle('is-on', on);
-        b.textContent = on ? '1' : '0';
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        b.setAttribute('aria-label', '第 ' + (need - 1 - i) + ' 位，当前 ' + (on ? 1 : 0) + '，点击翻转');
-      });
-
-      legendHost.innerHTML = cfg.legend.map(function (l) {
-        return '<span><i data-field="' + l[0] + '"></i>' + l[1] + '</span>';
-      }).join('');
-    }
-
-    function renderAux() {
-      var cfg = bitConfig(state.fmt);
-      auxHost.innerHTML = '';
-      if (cfg.aux === 'e8m0') {
-        var label = document.createElement('span');
-        label.innerHTML = '块指数 E8M0 <span class="sub">第二层 · × 1 / 32 元素</span>';
-        auxHost.appendChild(label);
-        var wrap = document.createElement('div');
-        wrap.className = 'bit-cells';
-        var be = state.auxExp;
-        for (var i = 7; i >= 0; i--) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'bit-cell' + (((be >> i) & 1) ? ' is-on' : '');
-          b.setAttribute('data-field', 'exp');
-          b.textContent = String((be >> i) & 1);
-          b.setAttribute('aria-label', '块指数第 ' + i + ' 位，点击翻转');
-          (function (bit) {
-            b.addEventListener('click', function () {
-              state.auxExp = state.auxExp ^ (1 << bit);
-              encodeFromW();
-              renderAux();
-              render();
-            });
-          })(i);
-          wrap.appendChild(b);
-        }
-        auxHost.appendChild(wrap);
-        var mult = Math.pow(2, state.auxExp - 127);
-        var out = document.createElement('b');
-        out.textContent = '块 scale = 2^' + (state.auxExp - 127) + ' = ' + (mult >= 1 ? mult.toFixed(3) : mult.toFixed(5));
-        auxHost.appendChild(out);
-      } else if (cfg.aux === 'fp8scale') {
-        var lab = document.createElement('span');
-        lab.innerHTML = '块 scale（FP8 E4M3）<span class="sub">第二层 · × 1 / 16 元素</span>';
-        auxHost.appendChild(lab);
-        var input = document.createElement('input');
-        input.type = 'range';
-        input.min = '0';
-        input.max = String(NV_BLOCK_SCALES.length - 1);
-        input.step = '1';
-        input.value = String(Math.max(0, NV_BLOCK_SCALES.indexOf(state.blockScale)));
-        input.setAttribute('aria-label', 'NVFP4 块 scale');
-        input.addEventListener('input', function () {
-          state.blockScale = NV_BLOCK_SCALES[Number(input.value)];
-          encodeFromW();
-          auxOut.textContent = state.blockScale.toFixed(5);
-          render();
-        });
-        auxHost.appendChild(input);
-        var auxOut = document.createElement('b');
-        auxOut.textContent = state.blockScale.toFixed(5);
-        auxHost.appendChild(auxOut);
-      } else {
-        auxHost.innerHTML = '<span>无共享块参数：每个权重独立编码</span>';
-      }
-    }
-
-    function renderAxis() {
-      var cfg = bitConfig(state.fmt);
-      var vm = viewModel();
-      var W = 620, H = 150, X0 = 26, X1 = 596, AX = 92;
-      axisHost.innerHTML = '';
-      var svg = svgEl('svg', {
-        viewBox: '0 0 ' + W + ' ' + H, role: 'img',
-        'aria-label': cfg.name + ' 在张量 scale 下的格点，以及当前权重的吸附位置'
-      });
-      axisHost.appendChild(svg);
-
-      var reach = Math.max(vm.grid.amax, Math.abs(state.w), isFinite(vm.dequant) ? Math.abs(vm.dequant) : 0);
-      if (!(reach > 0)) reach = 1;
-      var dom = reach * 1.08;
-      var x = d3.scaleLinear().domain([-dom, dom]).range([X0, X1]);
-      var labels = [-vm.grid.amax, 0, vm.grid.amax];
-
-      var x0 = x(clamp(state.amin, -dom, dom));
-      var x1 = x(clamp(state.amax, -dom, dom));
-      svg.appendChild(svgEl('rect', {
-        x: Math.min(x0, x1), y: AX - 16, width: Math.max(1, Math.abs(x1 - x0)), height: 32,
-        fill: '#e7f3f4'
-      }));
-      svg.appendChild(svgEl('line', { x1: X0, x2: X1, y1: AX, y2: AX, stroke: '#d0d5dd' }));
-      labels.forEach(function (v) {
-        if (v < -dom || v > dom) return;
-        svg.appendChild(svgEl('line', { x1: x(v), x2: x(v), y1: AX - 4, y2: AX + 4, stroke: '#98a2b3' }));
-        svg.appendChild(svgEl('text', {
-          x: x(v), y: AX + 20, 'text-anchor': 'middle', 'font-size': 10, fill: '#98a2b3'
-        }, v === 0 ? '0' : fmtQ(v)));
-      });
-
-      var tickOpacity = state.fmt === 'int8' ? 0.28 : 0.55;
-      vm.grid.levels.forEach(function (e) {
-        if (e.real < -dom || e.real > dom) return;
-        svg.appendChild(svgEl('line', {
-          x1: x(e.real), x2: x(e.real), y1: AX - 8, y2: AX + 8,
-          stroke: '#0e7c86', 'stroke-width': 1, opacity: tickOpacity
-        }));
-      });
-
-      var reals = vm.grid.levels.map(function (e) { return e.real; }).sort(function (a, b) { return a - b; });
-      var minStep = Infinity;
-      var maxStep = 0;
-      for (var si = 1; si < reals.length; si++) {
-        var gap = reals[si] - reals[si - 1];
-        if (gap > 1e-12 && gap < minStep) minStep = gap;
-        if (gap > maxStep) maxStep = gap;
-      }
-      var stepNote = !(maxStep > 0) ? '' : (Math.abs(maxStep - minStep) < 1e-8
-        ? '格距 ' + fmtQ(minStep)
-        : '格距 ' + fmtQ(minStep) + ' … ' + fmtQ(maxStep));
-      svg.appendChild(svgEl('text', {
-        x: X0, y: 18, 'font-size': 10.5, fill: '#6b7889'
-      }, 'q × scale 后的实际格点。' + stepNote + '。scale 变大，格距一起变大'));
-      svg.appendChild(svgEl('text', { x: X1, y: 18, 'font-size': 10, fill: '#98a2b3', 'text-anchor': 'end' }, cfg.name));
-
-      var xw = x(clamp(state.w, -dom, dom));
-      var shown = isFinite(vm.dequant) ? vm.dequant : 0;
-      var xd = x(clamp(shown, -dom, dom));
-      svg.appendChild(svgEl('line', {
-        x1: xw, x2: xw, y1: 48, y2: AX, stroke: '#0b4a7a',
-        'stroke-dasharray': '3 3', opacity: .55
-      }));
-      svg.appendChild(svgEl('line', {
-        x1: xw, x2: xd, y1: AX, y2: AX, stroke: '#b42318',
-        'stroke-width': 3, 'stroke-linecap': 'round'
-      }));
-      svg.appendChild(svgEl('circle', {
-        cx: xw, cy: 44, r: 5, fill: '#fff', stroke: '#0b4a7a', 'stroke-width': 1.8
-      }));
-      svg.appendChild(svgEl('text', {
-        x: xw, y: 33, 'text-anchor': 'middle', 'font-size': 10, fill: '#0b4a7a'
-      }, 'w'));
-      svg.appendChild(svgEl('circle', {
-        cx: xd, cy: AX, r: 4.6, fill: '#0e7c86', stroke: '#fff', 'stroke-width': 1.4
-      }));
-    }
-
-    function qText(vm) {
-      if (vm.nan) return 'NaN';
-      if (state.fmt === 'int8') return fmtQ(vm.q);
-      if (vm.grid.block !== 1 && isFinite(vm.grid.block)) {
-        return fmtQ(vm.raw) + ' × ' + fmtQ(vm.grid.block) + ' = ' + fmtQ(vm.q);
-      }
-      return fmtQ(vm.q);
-    }
-
-    function mapText(grid) {
-      var qmax = fmtQ(grid.qmax);
-      var base = grid.symmetric
-        ? '对称 minmax：最小 → −qmax，最大 → +qmax。scale = |端点| / qmax（qmax = ' + qmax + '）。'
-        : '对称 minmax：按绝对值较大的一端对齐。scale = max(|最小|, |最大|) / qmax（qmax = ' + qmax + '）。较大的一端落到 ±qmax，较小的一端落不到相反端。';
-      if (state.fmt === 'nvfp4') {
-        base += ' 块 scale 是另一层：q = E2M1 × 块 scale，ŵ = q × 张量 scale。';
-      } else if (state.fmt === 'mxfp4' || state.fmt === 'mxfp8') {
-        base += ' 块指数是另一层：q = 元素 × 2^(E8M0−127)，ŵ = q × 张量 scale。';
-      }
-      return base;
-    }
-
-    function renderReadouts() {
-      var vm = viewModel();
-      var code = $('[data-bit-code]', root);
-      var qOut = $('[data-bit-q]', root);
-      var scaleOut = $('[data-bit-scale]', root);
-      var deq = $('[data-bit-deq]', root);
-      var errOut = $('[data-bit-err]', root);
-      if (wOut) wOut.textContent = fmt(state.w, 4);
-      if (code) {
-        var label = BC.formatCode(state.fmt, vm.u);
-        code.textContent = vm.nan ? label.text + ' · NaN' : label.text;
-      }
-      if (qOut) qOut.textContent = qText(vm);
-      if (scaleOut) scaleOut.textContent = fmtQ(vm.grid.scale);
-      if (deq) deq.textContent = vm.nan ? 'NaN' : fmtLevel(vm.dequant, 5);
-      if (errOut) {
-        errOut.textContent = vm.nan ? '—' : sign(vm.err, 5);
-        errOut.classList.toggle('is-bad', Math.abs(vm.err) > 1e-9);
-      }
-      if (mapNote) mapNote.textContent = mapText(vm.grid);
-      renderCompare();
-    }
-
-    function renderCompare() {
-      if (!compareHost) return;
-      var keys = ['int8', 'fp8', 'nvfp4', 'mxfp8', 'mxfp4'];
-      var items = keys.map(function (k) {
-        var auxExp = state.fmt === k ? state.auxExp : 127;
-        var hit = BC.quantize(k, { auxExp: auxExp, blockScale: state.blockScale }, state.w, state.amin, state.amax);
-        return { k: k, deq: hit.dequant, err: hit.err };
-      });
-      var maxErr = d3.max(items, function (d) { return Math.abs(d.err) || 0; }) || 1e-9;
-      compareHost.innerHTML = items.map(function (d) {
-        var w = Math.max(2, Math.round(Math.abs(d.err) / maxErr * 100));
-        return '<div class="bit-cmp' + (d.k === state.fmt ? ' is-current' : '') + '">' +
-          '<span class="k">' + bitConfig(d.k).name + '</span>' +
-          '<b>' + (isFinite(d.deq) ? fmtLevel(d.deq, 5) : 'NaN') + '</b>' +
-          '<div class="bar"><i style="width:' + w + '%"></i></div>' +
-          '</div>';
-      }).join('');
-    }
-
+  function formatGrid(root) {
+    var bits = 4;
+    var view = 'whole';
+    var host = $('[data-format-chart]', root);
     function render() {
-      renderCells();
-      renderAxis();
-      renderReadouts();
-    }
-
-    $$('[data-bit-fmt]', root).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        $$('[data-bit-fmt]', root).forEach(function (b) {
-          b.classList.remove('on');
-          b.setAttribute('aria-pressed', 'false');
+      var limit = bits === 4 ? 8 : 448;
+      var lower = view === 'local' ? 0 : -limit;
+      var upper = view === 'local' ? 2 : limit;
+      var integerLimit = Math.pow(2, bits - 1);
+      var integer = Array.from({ length: integerLimit * 2 }, function (_, index) { return index - integerLimit; });
+      var floating = Array.from(new Set(Array.from({ length: Math.pow(2, bits) }, function (_, index) {
+        return bits === 4 ? global.BitCodes.e2m1(index) : global.BitCodes.fp8(index);
+      }).filter(Number.isFinite))).sort(function (left, right) { return left - right; });
+      var floatName = bits === 4 ? 'E2M1' : 'E4M3';
+      var svg = svgEl('svg', { viewBox: '0 0 660 220', role: 'img', 'aria-label': '原生 INT' + bits + ' 与 ' + floatName + ' 在同一数值轴上的刻度' });
+      function position(value) { return 100 + (value - lower) / (upper - lower) * 526; }
+      [integer, floating].forEach(function (values, row) {
+        var baseline = 58 + row * 92;
+        var color = row ? 'var(--purple)' : 'var(--brand)';
+        svg.appendChild(svgEl('text', { x: 12, y: baseline + 5, fill: color, 'font-size': 14 }, row ? floatName : 'INT' + bits));
+        svg.appendChild(svgEl('line', { x1: 100, x2: 626, y1: baseline, y2: baseline, stroke: 'var(--line)' }));
+        values.filter(function (value) { return value >= lower && value <= upper; }).forEach(function (value) {
+          var mark = svgEl('line', { x1: position(value), x2: position(value), y1: baseline - 13, y2: baseline + 13, stroke: color, 'stroke-width': 1.5 });
+          mark.appendChild(svgEl('title', null, String(value)));
+          svg.appendChild(mark);
         });
-        btn.classList.add('on');
-        btn.setAttribute('aria-pressed', 'true');
-        state.fmt = btn.getAttribute('data-bit-fmt');
-        state.auxExp = 127;
-        syncSlider();
-        encodeFromW();
-        renderAux();
-        render();
+        [lower, (upper + lower) / 2, upper].forEach(function (value) {
+          svg.appendChild(svgEl('text', { x: position(value), y: baseline + 34, 'text-anchor': 'middle', fill: 'var(--ink-3)', 'font-size': 13 }, String(value)));
+        });
       });
-    });
-
-    if (slider) {
-      slider.addEventListener('input', function () {
-        state.w = BC.sliderWeight(Number(slider.value), state.span.lo, state.span.hi);
-        encodeFromW();
-        render();
-      });
+      host.replaceChildren(svg);
+      $('[data-format-readout]', root).textContent = 'INT' + bits + '：' + (-integerLimit) + '～' + (integerLimit - 1) + '，等间距 1。' + floatName + '：最大幅值 ' + (bits === 4 ? 6 : 448) + '，靠近零更密。' + (view === 'local' ? '当前只放大 0～2，未改变 scale。' : '浮点靠近零的刻度密集重叠，可放大观察。');
     }
-
-    function onBounds() {
-      if (!minIn || !maxIn) return;
-      if (minIn.value === '' || maxIn.value === '') return;
-      var lo = Number(minIn.value);
-      var hi = Number(maxIn.value);
-      if (!isFinite(lo) || !isFinite(hi)) return;
-      state.amin = lo;
-      state.amax = hi;
-      syncSlider();
-      if (state.amin !== lo) minIn.value = String(state.amin);
-      if (state.amax !== hi) maxIn.value = String(state.amax);
-      encodeFromW();
-      render();
-    }
-    if (minIn) minIn.addEventListener('input', onBounds);
-    if (maxIn) maxIn.addEventListener('input', onBounds);
-
-    var cfg0 = bitConfig(state.fmt);
-    state.bits = intBits(0, cfg0.bits);
-    syncSlider();
-    encodeFromW();
-    renderAux();
+    bindGroup(root, 'data-format-bits', function (value) { bits = Number(value); render(); });
+    bindGroup(root, 'data-format-view', function (value) { view = value; render(); });
     render();
   }
 
-  /* ======================================================================
-     04 统计时机
-     ====================================================================== */
   function timing(root) {
-    var host = $('[data-tm-compare]', root);
-    if (!host) return;
-
-    var data = [
-      [0.12, -0.28, 0.44, -0.11, 0.31, -0.52, 0.08, 0.61, -0.35, 0.19, -0.07, 0.26],
-      [0.15, -0.22, 0.38, -0.09, 0.27, -0.48, 0.11, 0.95, -0.31, 0.21, -0.05, 0.24],
-      [0.10, -0.31, 0.41, -0.13, 0.29, -0.45, 0.06, 0.33, -0.38, 0.17, -0.09, 0.22]
+    var batches = [
+      { label: '范围较小', values: [0.12, -0.28, 0.44, -0.11, 0.31, -0.52] },
+      { label: '接近校准范围', values: [0.15, -0.22, 0.93, -0.48, 0.27, -0.81] },
+      { label: '超过校准范围', values: [0.15, -0.22, 1.8, -1.26, 0.27, -0.48] }
     ];
-
-    function scaleOf(arr) {
-      return d3.max(arr, function (v) { return Math.abs(v); }) / 127;
+    var host = $('[data-tm-compare]', root);
+    var controls = document.createElement('div');
+    controls.className = 'qv-controls';
+    controls.innerHTML = '<span class="lab">当前输入批次</span><div class="qseg" role="group" aria-label="激活输入批次">' + batches.map(function (batch, index) {
+      return '<button type="button" data-timing-batch="' + index + '" aria-pressed="' + (index === 0) + '" class="' + (index === 0 ? 'on' : '') + '">' + batch.label + '</button>';
+    }).join('') + '</div>';
+    host.before(controls);
+    function render(index) {
+      var values = batches[index].values;
+      var dynamicRange = Math.max.apply(null, values.map(Math.abs));
+      function panel(dynamic) {
+        var range = dynamic ? dynamicRange : 1;
+        var stats = global.QuantMath.quantize(values, range, 127);
+        return '<div class="timing-card"><h3>' + (dynamic ? '动态 · 当前张量计算' : '静态 · 复用离线校准') + '</h3><p>' + (dynamic ? '先统计 → 更新 scale → 量化' : '校准范围固定 → 直接量化') + '</p><dl><div><dt>覆盖范围</dt><dd>±' + range.toFixed(2) + '</dd></div><div><dt>scale</dt><dd>' + stats.scale.toFixed(6) + '</dd></div><div><dt>范围外元素</dt><dd>' + stats.clipped + ' / ' + values.length + '</dd></div><div><dt>还原 RMSE</dt><dd>' + stats.rmse.toFixed(6) + '</dd></div></dl><div class="timing-values"><span>本批还原值</span><code>' + stats.entries.map(function (entry) { return entry.restored.toFixed(3); }).join(' · ') + '</code></div></div>';
+      }
+      host.innerHTML = '<div class="timing-input"><b>两边共同输入 · 一个 2×3 激活张量</b><code>' + values.slice(0, 3).join(' / ') + '<br>' + values.slice(3).join(' / ') + '</code><span>整张张量共享 1 个 scale；就近舍入，居中取偶数。</span></div><div class="timing-panels">' + panel(false) + panel(true) + '</div>';
     }
-    var globalScale = scaleOf([].concat.apply([], data));
-    var tokenScales = data.map(scaleOf);
-    var maxScale = d3.max(tokenScales) || globalScale;
-
-    function gridPx(scale) {
-      return (7 + (scale / maxScale) * 9).toFixed(1) + 'px';
-    }
-
-    function dotsHtml(arr) {
-      return arr.map(function (v) {
-        var x = ((v + 1) / 2) * 100;
-        var cls = Math.abs(v) > 0.9 ? ' is-outlier' : '';
-        return '<i class="tm-dot' + cls + '" style="left:' + x.toFixed(2) + '%"></i>';
-      }).join('');
-    }
-
-    function stepsHtml(steps) {
-      return steps.map(function (s) {
-        return '<div class="tm-step' + (s.free ? ' free' : ' cost') + '">' +
-          '<b>' + s.t + '</b><span>' + s.s + '</span></div>';
-      }).join('<i class="tm-arrow" aria-hidden="true">→</i>');
-    }
-
-    function panel(mode) {
-      var isStatic = mode === 'static';
-      var steps = isStatic ? [
-        { t: '校准数据', s: '离线样本' },
-        { t: '统计 min/max', s: '一次' },
-        { t: '冻结 scale', s: '随权重保存' },
-        { t: '推理', s: '直接乘加，无额外统计', free: true }
-      ] : [
-        { t: '本 token 激活', s: '输入相关' },
-        { t: '在线统计', s: '一次归约' },
-        { t: '本 token scale', s: '不落盘' },
-        { t: '计算', s: '多一次归约' }
-      ];
-
-      var rows = data.map(function (arr, i) {
-        var scale = isStatic ? globalScale : tokenScales[i];
-        var outlier = i === 1 ? '<em>离群</em>' : '';
-        return '<div class="tm-token">' +
-          '<span class="lab">token ' + (i + 1) + outlier + '</span>' +
-          '<div class="tm-track" style="--grid:' + gridPx(scale) + '">' + dotsHtml(arr) + '</div>' +
-          '<span class="tm-scale-pill">格距 ' + scale.toFixed(4) + '</span>' +
-          '</div>';
-      }).join('');
-
-      var caption = isStatic
-        ? '<b>共用同一个 scale：</b>token 2 的离群值把 scale 撑大，token 1 / 3 也被迫使用粗格距。'
-        : '<b>每个 token 独立 scale：</b>token 2 的离群值只影响自己的 scale，token 1 / 3 仍用细格距。';
-
-      return '<section class="tm-panel' + (isStatic ? '' : ' is-dynamic') + '">' +
-        '<header class="tm-panel-head">' +
-        '<b>' + (isStatic ? '静态' : '动态') + '</b>' +
-        '<span>' + (isStatic ? '一次校准，所有 token 共用同一个 scale' : '每个 token 独立统计，各用独立 scale') + '</span>' +
-        '<em>' + (isStatic ? '1 个 scale' : '3 个 scale') + '</em>' +
-        '</header>' +
-        '<div class="tm-steps">' + stepsHtml(steps) + '</div>' +
-        '<div class="tm-token-list">' + rows + '</div>' +
-        '<p class="tm-caption">' + caption + '</p>' +
-        '</section>';
-    }
-
-    host.innerHTML = panel('static') + panel('dynamic');
+    bindGroup(root, 'data-timing-batch', function (value) { render(Number(value)); });
+    render(0);
   }
 
-  /* ======================================================================
-     06 离群值：16 个 INT4 格子
-     同一组 64 个权重：60 个在 ±1 内，4 个在 ±8～10。
-     ====================================================================== */
+  function errorBudget(root) {
+    var values = [-0.82, -0.55, -0.24, -0.09, 0.12, 0.31, 0.74, 7];
+    function render(range) {
+      var stats = global.QuantMath.quantize(values, range, 7);
+      $('[data-error-chart]', root).innerHTML = '<table><thead><tr><th>原值</th><th>整数码</th><th>还原值</th><th>误差</th><th>主要来源</th></tr></thead><tbody>' + stats.entries.map(function (entry) {
+        return '<tr' + (entry.clipped ? ' class="is-clipped"' : '') + '><td>' + entry.value.toFixed(2) + '</td><td>' + entry.code + '</td><td>' + entry.restored.toFixed(3) + '</td><td>' + sign(entry.error, 3) + '</td><td>' + (entry.clipped ? '范围外裁剪' : entry.error === 0 ? '恰好表示' : '范围内取整') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+      $('[data-error-readout]', root).textContent = 'scale = ' + stats.scale.toFixed(4) + ' · 范围外 ' + stats.clipped + ' 个 · 全部元素 RMSE = ' + stats.rmse.toFixed(4) + '。数据与阈值仅用于教学。';
+    }
+    bindGroup(root, 'data-error-range', function (value) { render(Number(value)); });
+    render(7);
+  }
+
   var QMAX = 7;
 
   function weightFixture() {
@@ -959,7 +541,7 @@
       else body[slot]++;
       var err = q * scale - values[i];
       allSq += err * err;
-      if (clipAbs != null && Math.abs(values[i]) > clipAbs) {
+      if (hot && hot[i]) {
         var ae = Math.abs(err);
         if (ae > tailMax) tailMax = ae;
       } else {
@@ -1181,14 +763,14 @@
       var note = '';
       if (state.tab === 'direct') {
         html = '<div class="out-cols">' +
-          col('处理前', 'scale 按 ±1', bodyScale, peakCount(bodyScale), 'before') +
-          col('处理后', '直接量化', direct, peakCount(direct), 'after') +
+          col('窄范围参照', '覆盖 ±1，裁剪极值', bodyScale, peakCount(bodyScale), 'before') +
+          col('完整范围', '直接覆盖 ±10', direct, peakCount(direct), 'after') +
           '</div>' +
           stats([
             ['直接 scale', fmt(direct.scale, 2), 'scale'],
             ['0 这一格', String(binCount(direct, 0)), 'zero'],
             ['空格子', String(emptyBins(direct)), 'empty'],
-            ['主体误差', fmt(direct.rmse, 2), 'rmse']
+            ['主体 RMSE', fmt(direct.bodyRmse, 2), 'rmse']
           ]);
         note = '直接量化的 scale 是 ' + fmt(direct.scale, 2) + '。' +
           binCount(direct, 0) + ' 个权重落在 0 这一格，' + emptyBins(direct) + ' 个格子是空的。';
@@ -1298,7 +880,8 @@
     $$('[data-viz]').forEach(function (root) {
       var kind = root.getAttribute('data-viz');
       if (kind === 'scheme') scheme(root);
-      else if (kind === 'bits') bits(root);
+      else if (kind === 'format-grid') formatGrid(root);
+      else if (kind === 'error-budget') errorBudget(root);
       else if (kind === 'timing') timing(root);
       else if (kind === 'outlier') outlier(root);
     });

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大模型量化知识库 · 首页</title>
-<meta name="description" content="首页讲两件事：把数值映射到更低精度，以及原始值与还原值的误差；并用一张横条分开权重、激活与 KV 的显存。">
+<meta name="description" content="用三个问题理解模型量化：什么是量化、有什么作用、怎样完成量化。用一个数值和一张存储图建立直觉，再按需深入学习。">
 <link rel="stylesheet" href="assets/site.css?v=23">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<link rel="stylesheet" href="assets/wf/quant-hero.css?v=5">
+<link rel="stylesheet" href="assets/wf/quant-hero.css?v=7">
 </head>
 <body data-page="home">
 
@@ -19,81 +19,43 @@
     <div class="wrap inner">
       <div>
         <div class="eyebrow">Model Quantization · 量化基础</div>
-        <h1>降低位宽后，<br>模型损失了什么</h1>
-        <p class="lead">量化把数值映射到更低精度的离散格点，每个数占用的位宽随之下降。量化误差是原始值与还原值之差。</p>
+        <h1>用更少位数，<br>表达模型中的数</h1>
+        <p class="lead">量化，就是用更少的位数近似表示模型中的数值。存储更小了，也可能带来误差；目标是在资源和模型效果之间取得合适的平衡。</p>
 
-        <div class="hero-paths" aria-label="两条量化路径">
-          <div class="hp">
-            <span class="hp-k">整型</span>
-            <div>
-              <b>bf16 → minmax → INT4</b>
-              <small>等距整数格，一个 scale 覆盖整个通道</small>
-            </div>
-          </div>
-          <div class="hp">
-            <span class="hp-k is-float">非整型</span>
-            <div>
-              <b>bf16 → 块共享 scale → MXFP4 / NVFP4</b>
-              <small>E2M1 浮点格间距不等，每 32 / 16 个元素一块</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="cta">
-          <a class="btn primary" href="concepts.html">从核心概念开始 →</a>
+        <p class="home-question"><span>01</span> 什么是量化？先看一个数。</p>
+<div class="cta">
+          <a class="btn primary" href="concepts.html">深入学习八个核心概念 →</a>
           <a class="btn line" href="runtime.html">探索二维架构与运行流程</a>
         </div>
       </div>
 
-      <figure class="qv qv-hero qh" data-viz="snap" data-stage="0" data-branch="int" aria-labelledby="qhTitle">
-        <div class="qv-head">
-          <div>
-            <b id="qhTitle">从 bf16 到低精度格点</b>
-            <small data-qh-strategy>整型 · 对称 minmax · 元素 16 → 4 bit</small>
-          </div>
-          <div class="qseg qh-fmts" role="group" aria-label="选择量化格式">
-            <button type="button" data-qh-fmt="int4" class="on" aria-pressed="true">INT4</button>
-            <button type="button" data-qh-fmt="int8" aria-pressed="false">INT8</button>
-            <button type="button" data-qh-fmt="mxfp4" aria-pressed="false">MXFP4</button>
-            <button type="button" data-qh-fmt="nvfp4" aria-pressed="false">NVFP4</button>
-          </div>
-        </div>
-
-        <div class="qh-caption" aria-live="polite">
-          <span class="qh-stepdots" aria-hidden="true"><i class="is-on"></i><i></i><i></i><i></i></span>
-          <span class="qh-cap-text" data-qh-caption></span>
-        </div>
-
-        <div class="qv-canvas qh-canvas" data-qh-canvas></div>
-
-        <div class="qv-live">
-          <div><span data-qh-label="scale">scale（每格多宽）</span><b data-qh="scale">—</b></div>
-          <div><span data-qh-label="codes">可用整数码</span><b data-qh="codes">—</b></div>
-          <div><span data-qh-label="bits">单权重体积</span><b data-qh="bits">—</b></div>
-          <div><span data-qh-label="err">最大还原误差</span><b data-qh="err">—</b></div>
-        </div>
-
-        <div class="qv-controls qh-controls">
-          <button type="button" class="qv-btn" data-qh-prev>上一步</button>
-          <button type="button" class="qv-btn" data-qh-next>下一步</button>
-          <button type="button" class="qv-btn" data-qh-play aria-pressed="true">暂停</button>
-          <button type="button" class="qv-btn qh-err-btn" data-qh-err aria-pressed="true">误差图层</button>
-          <span class="lab">空心 = bf16 原值 · 实心 = 低精度值 · 红段 = 误差</span>
-        </div>
-
-        <p class="qh-scope">整型按对称 minmax 把区间映射到整数格。非整型用块共享 scale 和 E2M1 浮点档。</p>
-      </figure>
+      <figure class="qh" data-viz="snap" data-stage="0" aria-labelledby="qhTitle">
+<div class="qh-head"><div><span class="qh-eyebrow">一个权重 · 一次近似</span><h2 id="qhTitle">位数更少，数值可能有偏差</h2></div><span class="qh-format">BF16 → INT4</span></div>
+<div class="qh-journey" role="group" aria-label="数值量化的三个阶段">
+<button type="button" class="qh-value" data-qh-step="0" aria-pressed="true"><span>① 原来的数</span><strong data-qh-original>0.6602</strong><small>BF16 · 16 bit</small></button>
+<div class="qh-connector"><span>选最近刻度</span><b aria-hidden="true">→</b></div>
+<button type="button" class="qh-value" data-qh-step="1" aria-pressed="false"><span>② 低位存储</span><strong data-qh-code>2</strong><small>INT4 · 4 bit</small></button>
+<div class="qh-connector"><span>按比例还原</span><b aria-hidden="true">→</b></div>
+<button type="button" class="qh-value" data-qh-step="2" aria-pressed="false"><span>③ 还原后的数</span><strong data-qh-restored>0.8214</strong><small>与原值对照</small></button>
+</div>
+<p class="qh-caption" data-qh-caption>原值保留在左侧，方便看清量化前后的差别。</p>
+<div class="qh-numberline" data-qh-ruler></div>
+<div class="qh-bottom"><div class="qh-storage"><b>每个元素的载荷</b><div><span>16 bit</span><i class="qh-track"><i></i></i></div><div><span>4 bit</span><i class="qh-track"><i class="qh-short"></i></i></div><small>另需保存共享的比例参数。</small></div><div class="qh-error"><span>这一次的还原误差</span><strong data-qh-error>+0.1613</strong><small>还原值 − 原值</small></div></div>
+<div class="qh-playback"><button type="button" data-qh-play>暂停演示</button><div class="qh-samples" role="group" aria-label="选择示例权重"><span>换个数看：</span><button type="button" data-qh-sample="0" aria-pressed="false">0.1172</button><button type="button" data-qh-sample="1" aria-pressed="true">0.6602</button><button type="button" data-qh-sample="2" aria-pressed="false">1.7891</button></div></div>
+<figcaption>这是权重的数值示例，激活与缓存也可以量化。图中数值保留四位小数；共享 scale 约为 0.4107。<a href="concepts.html#c5">到概念页理解刻度与映射 →</a></figcaption>
+<noscript>0.6602 用整数码 2 存储，按比例还原为 0.8214；载荷由 16 bit 变成 4 bit，同时产生约 +0.1613 的误差。</noscript>
+</figure>
     </div>
   </section>
 
   <div class="wrap">
     <section class="block" id="memory" style="margin-top:44px">
-      <h2><span class="num">01</span>量化带来的显存收益</h2>
-      <p class="section-lead">权重是固定存储，激活是计算时的存储，KV 随序列变长。滑块只改变对应的那一段。</p>
+      <h2><span class="num">02</span>有什么作用？先减少存储，再看能否加速</h2>
+      <p class="section-lead">权重更小，模型更容易装下；缓存更小，长上下文和并发更从容。激活也可以压缩，但整机性能还取决于实际执行方式。</p>
 
       <figure class="vz wide mem-fig" data-mem>
         <div class="vz-head">
-          <b>同一组设置下的显存构成</b>
+          <b>三类数据的存储变化 · 简化估算</b>
           <span class="vz-sub" data-mem-sub>32B 级 · 64 层 · 8 KV 头 · 32K · batch 1</span>
         </div>
         <div class="vz-body">
@@ -101,12 +63,12 @@
         </div>
         <div class="mem-live" data-mem-live>
           <div><span>权重</span><b data-l="w">32 GB</b></div>
-          <div><span>激活</span><b data-l="a">0.168 GB</b></div>
+          <div><span>一份中间激活</span><b data-l="a">0.168 GB</b></div>
           <div><span>KV</span><b data-l="kv">8.59 GB</b></div>
-          <div><span>当前合计</span><b data-l="total">40.8 GB</b></div>
+          <div><span>三项估算合计</span><b data-l="total">40.8 GB</b></div>
           <div><span>相对 FP16</span><b data-l="save" class="is-save">省 32.2 GB</b></div>
         </div>
-        <div class="mem-controls">
+        <details class="home-settings"><summary>调整模型、位宽、上下文与并发，观察各段变化</summary><div class="mem-controls">
           <div class="mem-field">
             <div class="row"><span class="lab">模型形状</span></div>
             <div class="mem-models" role="group" aria-label="模型形状">
@@ -139,17 +101,21 @@
             <input id="memB" type="range" min="1" max="8" step="1" value="1" data-mem-batch>
           </div>
         </div>
-      </figure>
-    </section>
-
-    <section class="block" id="catalog">
-      <h2><span class="num">02</span>知识库目录</h2>
+      </details><figcaption>仅合计权重载荷、一份 [batch, sequence, hidden] 中间激活和全层 KV；不代表运行峰值，未计 scale、其他激活、工作区与内存管理开销。位宽选项用于说明存储关系，不保证每种组合都可部署。GB 使用十进制。</figcaption></figure>
+<div class="home-benefits"><div><b>W · 参数更轻</b><p>减少权重存储与读取；带宽受限且内核适配时，生成可能更快。</p></div><div><b>A · 中间数据更轻</b><p>减少部分激活的存储和搬运；与权重及内核配合，才可能加速矩阵计算。</p></div><div><b>KV · 历史更省空间</b><p>缓存占用降低，可支持更长上下文或更多并发；速度收益依赖读写与转换成本。</p></div></div>
+<p class="home-note">位宽缩小几倍，不等于模型就快几倍。比较相同硬件与负载下的延迟、吞吐和峰值显存。<a href="hardware.html#h-performance">查看性能收益的条件 →</a></p>
+</section>
+<section class="block" id="how"><h2><span class="num">03</span>怎么量化？完成这三步</h2><p class="section-lead">把一个数编码只是局部操作；模型量化还需要选方案、做转换，再验证效果。</p>
+<ol class="home-workflow"><li><span>1</span><div><h3>选对象与方案</h3><p>先看资源瓶颈，再选择 W、A 或 KV 的格式与精度，并确认硬件和引擎支持。</p><a href="modes.html">查看量化模式 →</a></div></li><li><span>2</span><div><h3>确定参数并转换</h3><p>按方案估计 scale 等参数，按需准备校准数据，完成量化与模型导出。</p><a href="concepts.html#c4">理解参数从哪里来 →</a></div></li><li><span>3</span><div><h3>评测与部署</h3><p>对照浮点基线检查任务质量和性能；效果不达标时，调整方案再验证。</p><a href="pipeline.html">进入完整实施流程 →</a></div></li></ol>
+</section>
+<section class="block" id="catalog">
+      <h2>接下来，按需要深入</h2>
       <p class="section-lead">先理解，再选方案、实施交付，最后用证据验收。按当前任务进入相应分组。</p>
       <div class="catalog-group" id="category-basics">
       <h3>基础理解</h3>
       <p>看懂量化改变了什么，以及误差从模型的哪里进入。</p>
       <div class="jump-grid">
-        <a class="jump" href="concepts.html"><span class="ic" data-icon="layers"></span><span class="jt"><b>核心概念</b><span>方案描述、粒度热力图与误差来源</span></span></a>
+        <a class="jump" href="concepts.html"><span class="ic" data-icon="layers"></span><span class="jt"><b>核心概念</b><span>从对象、数值与参数，学到误差控制和方案组合</span></span></a>
         <a class="jump" href="runtime.html"><span class="ic teal" data-icon="route"></span><span class="jt"><b>二维架构</b><span>逐层查看结构、运行流程与量化落点</span></span></a>
         <a class="jump" href="3d/"><span class="ic purple" data-icon="cube"></span><span class="jt"><b>三维架构</b><span>九个模型的结构对照与来源</span></span></a>
       </div></div>
@@ -202,8 +168,9 @@
 </footer>
 
 <script src="assets/data.js?v=7"></script>
-<script src="assets/wf/quant-hero.js?v=5"></script>
-<script src="assets/memviz.js?v=3"></script>
+<script src="assets/quant-math.js?v=1"></script>
+<script src="assets/wf/quant-hero.js?v=7"></script>
+<script src="assets/memviz.js?v=4"></script>
 <script src="assets/site.js?v=16"></script>
 </body>
 </html>
