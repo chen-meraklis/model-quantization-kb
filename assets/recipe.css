@@ -1,0 +1,376 @@
+/* ==========================================================================
+   大模型量化知识库 — 量化配方拼图专用样式
+   复用 site.css 设计令牌（--brand / --brand-2 / --ink / --line / --radius 等）
+   ========================================================================== */
+
+body[data-page="recipe"] { --max: 1440px; }
+
+/* ---------- 1. 预设选择器 ---------- */
+.rcp-presets-bar {
+  display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+  margin-bottom: 14px;
+}
+.rcp-cat-pills { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+.rcp-pill {
+  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-3);
+  font: inherit; font-size: 13px; padding: 6px 13px; border-radius: var(--pill);
+  cursor: pointer; white-space: nowrap;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.rcp-pill:hover { border-color: #c3d5e4; color: var(--brand); background: var(--brand-4); }
+.rcp-pill[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+
+.rcp-preset-search {
+  display: flex; align-items: center; gap: 8px; flex: 0 1 280px; min-width: 210px;
+}
+.rcp-preset-search input {
+  width: 100%; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: #fff; color: var(--ink); font: inherit; font-size: 13.5px;
+}
+.rcp-preset-search input:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(14, 124, 134, .13); outline: none; }
+
+.rcp-preset-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+}
+.rcp-preset-card {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  padding: 13px 14px; border-radius: var(--radius-md);
+  border: 1px solid var(--line); background: #fff; color: inherit; font: inherit;
+  cursor: pointer; box-shadow: var(--shadow-xs); min-width: 0;
+  transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast);
+}
+.rcp-preset-card:hover { border-color: #b9d3e8; background: var(--brand-4); transform: translateY(-1px); box-shadow: var(--shadow); }
+.rcp-preset-card.on {
+  border-color: var(--brand); background: linear-gradient(180deg, #f3f9fd, #fff);
+  box-shadow: 0 0 0 3px rgba(11, 74, 122, .11);
+}
+.rcp-preset-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.rcp-preset-head .api-tag {
+  font-family: var(--mono); font-size: 10.5px; padding: 1px 7px; border-radius: var(--pill);
+  background: var(--surface-3); color: var(--ink-3); border: 1px solid var(--line); white-space: nowrap;
+}
+.rcp-preset-card.on .api-tag { background: var(--brand-3); color: var(--brand); border-color: #cfe0ee; }
+.rcp-preset-bits { font-family: var(--mono); font-size: 11px; color: var(--brand-2); font-weight: 700; white-space: nowrap; }
+.rcp-preset-card b { font-size: 14px; color: var(--ink); line-height: 1.35; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcp-preset-card .rcp-preset-sub { font-size: 12px; color: var(--ink-3); line-height: 1.45; }
+.rcp-preset-procs {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 4px;
+}
+.rcp-preset-procs span {
+  font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--ink-3);
+}
+.rcp-preset-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 12px; flex-wrap: wrap;
+}
+.rcp-preset-foot .small { font-size: 13px; color: var(--ink-3); }
+
+/* ---------- 2. 拼图工作台主布局 ---------- */
+.rcp-workbench {
+  display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 22px; align-items: start;
+}
+.rcp-workbench > * { min-width: 0; }
+.rcp-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* 拼图大块卡片 */
+.rcp-module {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.rcp-module-head {
+  display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+  border-bottom: 1px solid var(--line-2); background: linear-gradient(180deg, #fcfdff, #fff);
+  flex-wrap: wrap;
+}
+.rcp-module-no {
+  width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+  background: var(--brand); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 700; flex: none;
+}
+.rcp-module-head h3 { font-size: 16px; margin: 0; }
+.rcp-module-head .rcp-module-sub { font-size: 12.5px; color: var(--ink-3); margin-left: auto; font-family: var(--mono); }
+.rcp-module-body { padding: 16px 18px 18px; display: grid; gap: 14px; }
+
+/* 表单字段 */
+.rcp-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rcp-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rcp-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+.rcp-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rcp-field > label, .rcp-field > .rcp-lab {
+  font-size: 11.5px; color: var(--ink-3); font-weight: 650; display: flex; align-items: center; gap: 6px;
+}
+.rcp-field > label code, .rcp-field > .rcp-lab code { font-size: 11px; padding: 0 5px; }
+.rcp-field input[type="text"],
+.rcp-field input[type="number"],
+.rcp-field select,
+.rcp-field textarea {
+  font: inherit; font-size: 13.5px; color: var(--ink); background: #fff;
+  border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; min-height: 36px;
+  width: 100%; min-width: 0;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.rcp-field textarea { font-family: var(--mono); font-size: 12px; line-height: 1.5; resize: vertical; }
+.rcp-field input:focus, .rcp-field select:focus, .rcp-field textarea:focus {
+  border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(14, 124, 134, .13); outline: none;
+}
+.rcp-help { font-size: 12px; color: var(--ink-4); line-height: 1.45; }
+
+/* 开关与分段选择器 */
+.rcp-switch {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2);
+  cursor: pointer; user-select: none;
+}
+.rcp-switch input { accent-color: var(--brand); width: 15px; height: 15px; cursor: pointer; }
+
+.rcp-api-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rcp-api-card {
+  text-align: left; padding: 11px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--surface-2); font: inherit; cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.rcp-api-card:hover { border-color: #b9d3e8; background: var(--brand-4); }
+.rcp-api-card[aria-pressed="true"] {
+  border-color: var(--brand); background: var(--brand-3);
+  box-shadow: 0 0 0 2px rgba(11, 74, 122, .12);
+}
+.rcp-api-card b { display: block; font-size: 13px; color: var(--ink); font-family: var(--mono); word-break: break-all; }
+.rcp-api-card span { display: block; font-size: 11.5px; color: var(--ink-3); margin-top: 3px; line-height: 1.45; }
+
+/* 元数据内嵌块 */
+.rcp-subbox {
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2); background: var(--surface-2);
+  display: grid; gap: 12px;
+}
+.rcp-subbox-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.rcp-subbox-head b { font-size: 13px; color: var(--ink); }
+
+/* 芯片标签输入（include / exclude / models / tags） */
+.rcp-chiplist { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.rcp-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px; border-radius: 6px; font-family: var(--mono); font-size: 11.5px;
+  background: var(--brand-3); color: var(--brand-ink); border: 1px solid #d0e1ef;
+}
+.rcp-chip.exc { background: var(--amber-soft); color: #7a4c00; border-color: #efdcb9; }
+.rcp-chip button {
+  appearance: none; border: 0; background: none; color: inherit; cursor: pointer;
+  font-size: 13px; line-height: 1; padding: 0 2px; opacity: .7;
+}
+.rcp-chip button:hover { opacity: 1; }
+.rcp-chip-add { display: flex; gap: 6px; margin-top: 4px; }
+.rcp-chip-add input { flex: 1; min-height: 32px; padding: 4px 9px; font-family: var(--mono); font-size: 12px; }
+.rcp-chip-add button {
+  padding: 0 11px; min-height: 32px; border-radius: 8px; border: 1px solid var(--line);
+  background: #fff; color: var(--brand); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  white-space: nowrap;
+}
+.rcp-chip-add button:hover { background: var(--brand-4); border-color: #b9d3e8; }
+.rcp-quick-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.rcp-quick-chip {
+  font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 5px;
+  border: 1px dashed #c8d5e2; background: #fff; color: var(--ink-3); cursor: pointer;
+}
+.rcp-quick-chip:hover { border-color: var(--brand-2); color: var(--brand-2); background: #f3fafb; }
+
+/* ---------- 3. 处理器流水线拼图 ---------- */
+.rcp-chain {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line-2); background: var(--surface-3);
+}
+.rcp-chain-empty { font-size: 12.5px; color: var(--ink-4); }
+.rcp-chain-node {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border-radius: var(--pill); border: 1px solid var(--line); background: #fff;
+  font-family: var(--mono); font-size: 11.5px; color: var(--ink); cursor: pointer;
+  transition: border-color var(--t-fast), transform var(--t-fast);
+}
+.rcp-chain-node:hover { border-color: var(--brand); transform: translateY(-1px); }
+.rcp-chain-node i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.rcp-chain-arrow { color: var(--ink-4); font-size: 12px; }
+
+/* 添加拼图块面板 */
+.rcp-palette {
+  border: 1px dashed #c5d5e4; border-radius: var(--radius-md);
+  padding: 12px 14px; background: #fafcfe;
+}
+.rcp-palette-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap; margin-bottom: 10px;
+}
+.rcp-palette-head b { font-size: 13px; color: var(--brand); }
+.rcp-palette-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.rcp-ptab {
+  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-3);
+  font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: var(--pill); cursor: pointer;
+}
+.rcp-ptab[aria-pressed="true"] { background: var(--brand-2); border-color: var(--brand-2); color: #fff; font-weight: 600; }
+.rcp-palette-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.rcp-add-block {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  font: inherit; font-size: 12px; cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.rcp-add-block:hover { border-color: var(--brand); background: var(--brand-4); color: var(--brand); }
+.rcp-add-block code { font-size: 11px; padding: 0 4px; }
+
+/* 单个处理器拼图块 */
+.rcp-proc-list { display: flex; flex-direction: column; gap: 12px; }
+.rcp-block {
+  position: relative; border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: #fff; box-shadow: var(--shadow-xs); overflow: hidden;
+  border-left-width: 4px;
+}
+.rcp-block[data-phase="transform"] { border-left-color: var(--purple); }
+.rcp-block[data-phase="suppress"] { border-left-color: var(--brand-2); }
+.rcp-block[data-phase="quant"] { border-left-color: var(--brand); }
+.rcp-block[data-phase="attention"] { border-left-color: var(--green); }
+.rcp-block[data-phase="container"] { border-left-color: var(--amber); }
+
+.rcp-block-head {
+  display: flex; align-items: center; gap: 10px; padding: 11px 14px;
+  background: var(--surface-2); border-bottom: 1px solid var(--line-2); flex-wrap: wrap;
+}
+.rcp-block-idx {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--ink-3);
+  background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px;
+}
+.rcp-block-title { display: flex; align-items: baseline; gap: 8px; flex: 1 1 200px; min-width: 0; flex-wrap: wrap; }
+.rcp-block-title b { font-family: var(--mono); font-size: 13.5px; color: var(--ink); }
+.rcp-block-title span { font-size: 12px; color: var(--ink-3); }
+.rcp-block-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.rcp-mini-btn {
+  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-3);
+  border-radius: 6px; font: inherit; font-size: 11.5px; padding: 3px 8px; cursor: pointer;
+  line-height: 1.5;
+}
+.rcp-mini-btn:hover:not(:disabled) { border-color: #b9d3e8; color: var(--brand); background: var(--brand-4); }
+.rcp-mini-btn:disabled { opacity: .35; cursor: not-allowed; }
+.rcp-mini-btn.danger:hover:not(:disabled) { border-color: #f3c4c0; color: var(--red); background: var(--red-soft); }
+
+.rcp-block-body { padding: 14px; display: grid; gap: 12px; }
+.rcp-block.collapsed .rcp-block-body { display: none; }
+
+/* QConfig 编辑器 */
+.rcp-qconfig-box {
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: 12px; background: #fbfcfe; display: grid; gap: 10px;
+}
+.rcp-qpreset-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.rcp-qpreset-row > span { font-size: 11px; color: var(--ink-4); font-weight: 600; margin-right: 4px; }
+.rcp-qpreset {
+  font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: var(--pill);
+  border: 1px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer;
+}
+.rcp-qpreset:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-4); }
+.rcp-qpreset.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+.rcp-qpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rcp-qside {
+  border: 1px solid var(--line-2); border-radius: 8px; padding: 10px; background: #fff;
+  display: grid; gap: 8px; align-content: start;
+}
+.rcp-qside-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rcp-qside-head b { font-size: 12.5px; color: var(--brand); font-family: var(--mono); }
+.rcp-qstatus { font-size: 11px; padding: 1px 7px; border-radius: var(--pill); }
+.rcp-qstatus.ok { background: var(--green-soft); color: var(--green); }
+.rcp-qstatus.warn { background: var(--amber-soft); color: var(--amber); }
+
+/* Group 容器嵌套 */
+.rcp-group-children {
+  display: grid; gap: 10px; padding: 10px; border-radius: var(--radius-sm);
+  background: var(--surface-3); border: 1px dashed #d3dce6;
+}
+.rcp-group-child {
+  border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 12px;
+  display: grid; gap: 10px;
+}
+
+/* Expert tabs (SD per_expert) */
+.rcp-expert-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+/* ---------- 4. 右侧 Sticky YAML 预览与校验 ---------- */
+.rcp-preview {
+  position: sticky; top: calc(var(--header-h) + 18px);
+  display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.rcp-preview-card {
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.rcp-preview-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line-2); background: var(--surface-2);
+  flex-wrap: wrap;
+}
+.rcp-preview-head b { font-size: 14.5px; color: var(--ink); }
+.rcp-preview-opts { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line-2); background: #fff; }
+
+.rcp-summary-pills {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  padding: 10px 16px; border-bottom: 1px solid var(--line-2); background: #fcfdff;
+}
+.rcp-sum-item { font-size: 12px; color: var(--ink-3); }
+.rcp-sum-item b { display: block; font-size: 13px; color: var(--ink); font-family: var(--mono); }
+
+.rcp-yaml-wrap { background: #0e1a2b; position: relative; }
+.rcp-yaml-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 14px; background: #16253a; border-bottom: 1px solid #1f3149;
+  font-family: var(--mono); font-size: 11.5px; color: #9db4cb;
+}
+.rcp-yaml-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.rcp-yaml-btn {
+  border: 1px solid #2e4563; background: #1b2d45; color: #d7e3f2;
+  border-radius: 6px; font: inherit; font-size: 11.5px; padding: 3px 10px; cursor: pointer;
+}
+.rcp-yaml-btn:hover { background: #253d5c; border-color: #486993; }
+.rcp-yaml-btn.primary { background: #0e7c86; border-color: #1496a2; color: #fff; }
+.rcp-yaml-btn.primary:hover { background: #108e99; }
+
+.rcp-yaml-code {
+  margin: 0; padding: 14px 16px; max-height: 52vh; overflow: auto;
+  border: 0; border-radius: 0; font-size: 12px; line-height: 1.62;
+}
+.tok-anchor { color: #ff9e64; font-weight: 600; }
+
+/* 校验报告框 */
+.rcp-checks { padding: 12px 16px; display: grid; gap: 8px; }
+.rcp-check-item {
+  display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.5;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid;
+}
+.rcp-check-item.ok { background: var(--green-soft); border-color: #cfe8da; color: #175c3a; }
+.rcp-check-item.warn { background: var(--amber-soft); border-color: #f2e0c2; color: #6f4300; }
+.rcp-check-item.err { background: var(--red-soft); border-color: #f6d5d2; color: #7a2a20; }
+.rcp-check-item b { font-weight: 700; white-space: nowrap; }
+
+/* CLI 命令框 */
+.rcp-cli-box { padding: 12px 16px 14px; display: grid; gap: 8px; }
+.rcp-cli-box pre { margin: 0; padding: 11px 13px; font-size: 11.8px; line-height: 1.55; }
+
+/* ---------- 5. 响应式适配 ---------- */
+@media (max-width: 1180px) {
+  .rcp-workbench { grid-template-columns: minmax(0, 1fr); }
+  .rcp-preview { position: static; }
+  .rcp-yaml-code { max-height: 440px; }
+  .rcp-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .rcp-preset-grid,
+  .rcp-api-cards,
+  .rcp-qpair,
+  .rcp-grid-2,
+  .rcp-grid-3,
+  .rcp-grid-4,
+  .rcp-summary-pills { grid-template-columns: minmax(0, 1fr); }
+  .rcp-module-head, .rcp-module-body { padding-left: 14px; padding-right: 14px; }
+  .rcp-module-head .rcp-module-sub { margin-left: 0; flex: 1 0 100%; }
+}
