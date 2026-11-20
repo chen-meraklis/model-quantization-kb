@@ -133,7 +133,8 @@
         '<nav class="nav" id="siteNav" aria-label="主导航">' +
         '<a href="index.html"' + (page === 'home' ? ' class="on" aria-current="page"' : '') + '>首页</a>' + GROUPS.map(function (group) {
           var active = cur && cur.group === group.id;
-          return '<details class="nav-group' + (active ? ' active' : '') + '"><summary>' + group.label + '</summary>' +
+          return '<details class="nav-group' + (active ? ' active' : '') + '"><summary>' + group.label +
+            '<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>' +
             '<div class="nav-group-links">' + PAGES.filter(function (p) { return p.group === group.id; }).map(function (p) {
               return '<a href="' + p.href + '"' + (p.k === page ? ' class="on" aria-current="page"' : '') + '><b>' + p.label + '</b><span>' + p.d + '</span></a>';
             }).join('') + (group.id === 'basics' ? '<a href="3d/"><b>三维架构</b><span>模型结构对照工具</span></a>' : '') + '</div></details>';
@@ -141,7 +142,6 @@
         '<div class="ext">' +
         '<button class="icon-btn search-trigger" id="searchTrigger" type="button" aria-label="搜索全站内容">' +
         ICON_SEARCH + '<span class="btn-label">搜索</span><kbd>Ctrl K</kbd></button>' +
-        '<span class="badge ghost">公开技术资料</span>' +
         '<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="展开导航菜单" ' +
         'aria-expanded="false" aria-controls="siteNav">' + ICON_MENU + ICON_CLOSE + '</button>' +
         '</div>' +
@@ -182,8 +182,23 @@
       groups.forEach(function (group) { if (group !== except) group.open = false; });
     }
 
+    var hoverTimer = null;
+    var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     groups.forEach(function (group) {
       group.addEventListener('toggle', function () { if (group.open) closeGroups(group); });
+      if (canHover) {
+        group.addEventListener('mouseenter', function () {
+          if (window.innerWidth <= 1260) return;
+          clearTimeout(hoverTimer);
+          closeGroups(group);
+          group.open = true;
+        });
+        group.addEventListener('mouseleave', function () {
+          if (window.innerWidth <= 1260) return;
+          clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(function () { group.open = false; }, 150);
+        });
+      }
     });
     document.addEventListener('click', function (event) { if (!hdr.contains(event.target)) closeGroups(); });
     hdr.addEventListener('keydown', function (event) {
@@ -549,13 +564,17 @@
   var algoState = { q: '', axis: 'all', cat: 'all', step: 'all', risk: 'all', sort: 'cat' };
 
   function algoDetail(r) {
+    var unrecorded = [];
     function row(label, val) {
       if (!val) return '';
+      var trimmed = String(val).trim();
+      if (trimmed === '知识库尚未给出统一数值' || trimmed === '知识库尚未给出统一数值。') {
+        unrecorded.push(label);
+        return '';
+      }
       return '<dt>' + label + '</dt><dd>' + esc(val) + '</dd>';
     }
-    return '<div class="algo-body">' +
-      '<dl class="kv">' +
-      row('实现概要', r.p) +
+    var rows = row('实现概要', r.p) +
       row('优点', r.pros) +
       row('代价与局限', r.cons) +
       row('适配模型', r.scope) +
@@ -563,8 +582,12 @@
       row('算力开销', r.comp) +
       row('硬件平台', r.hw) +
       row('落地约束', r.lim) +
-      row('配置要点', r.cfg) +
-      '</dl>' +
+      row('配置要点', r.cfg);
+    if (unrecorded.length) {
+      rows += '<dt>暂无公开记录</dt><dd class="muted">' + esc(unrecorded.join('、')) + '（本库尚未收录统一数值，不作推测）</dd>';
+    }
+    return '<div class="algo-body">' +
+      '<dl class="kv">' + rows + '</dl>' +
       '<div class="flexrow" style="margin-top:14px">' +
       (r.steps || []).map(function (s) { return stepChip(s); }).join('') +
       '<a class="badge ghost" href="pipeline.html">查看完整流程</a>' +
@@ -878,6 +901,7 @@
         '<details class="step-cfg"><summary>关键配置与作用</summary>' +
         '<pre><code data-lang="bash">' + esc(s.cmd) + '</code></pre></details>' +
         '<div class="step-foot">' +
+        (s.id === 's5' ? '<a class="badge cat" href="recipe.html">打开配方拼图在线生成 YAML →</a>' : '') +
         (chips ? '<span class="badge cat">相关条目</span>' + chips + more : '') +
         (docs ? '<span class="badge cat">延伸阅读</span>' + docs : '') +
         '</div></article>';

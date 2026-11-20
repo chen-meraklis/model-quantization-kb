@@ -1365,7 +1365,7 @@ const CONTENT_TOPICS = {
   performance: ['性能收益的条件', 'hardware.html#h-performance'],
   evaluation: ['评测与复现协议', 'benchmarks.html#b-eval'],
   gaps: ['方差与证据缺口', 'benchmarks.html#b-gap'],
-  cases: ['模型案例与原始记录', 'benchmarks.html#b-cases'],
+  cases: ['模型案例与原始记录', 'benchmarks.html#b-tune'],
   structure: ['结构与量化证据', 'runtime.html#explorer'],
   comparison: ['三维架构与资料来源', '3d/']
 };

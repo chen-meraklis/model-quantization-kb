@@ -1809,7 +1809,12 @@
 
   function boot() {
     bindEvents();
-    loadPreset(PRESETS[0].id);
+    var initialPreset = PRESETS[0].id;
+    try {
+      var qp = new URLSearchParams(location.search).get('preset');
+      if (qp && PRESETS.some(function (p) { return p.id === qp; })) initialPreset = qp;
+    } catch (e) { }
+    loadPreset(initialPreset);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>工程实践 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的工程实践：校准集配置、算法组合顺序、显存与耗时调优、失败模式排查、评测口径与收益边界。">
-<link rel="stylesheet" href="assets/site.css?v=23">
+<link rel="stylesheet" href="assets/site.css?v=24">
 </head>
 <body data-page="practices" data-crumb="工程实践">
 
@@ -207,6 +207,7 @@
               保留浮点基线、最佳单方法与组合方法三组对照；用单方法消融判断组合增益，用浮点基线判断总损失。</p>
             </div>
           </div>
+          <p class="small muted" style="margin-top:12px">想直接在 YAML 中编排处理器顺序并实时检查顺序约束？可前往 <a href="recipe.html">配方拼图</a> 试配。</p>
         </section>
 
         <!-- 03 -->
@@ -361,34 +362,25 @@
         <!-- 05 -->
         <section class="block" id="p5">
           <h2><span class="num">05</span>验收与部署的下一步</h2>
-          <p>校准和故障修复完成后，按独立的质量协议验收，并在目标服务环境测性能。</p>
-          <div class="grid cols-3">
-            <a class="card" href="benchmarks.html#b-eval"><h3>固定评测口径</h3><p class="small mb0">数据隔离、浮点基线、模板、生成长度与统计报告。</p></a>
-            <a class="card" href="hardware.html#h-performance"><h3>判断性能收益</h3><p class="small mb0">权重带宽、低精度计算、融合内核与服务负载。</p></a>
-            <a class="card" href="benchmarks.html#b-kv"><h3>核对缓存基线</h3><p class="small mb0">防止检查点设置自动改变 KV 精度。</p></a>
-          </div>
-        </section>
-
-        <section class="block">
-          <h2><span class="num">06</span>继续阅读</h2>
+          <p>校准和故障修复完成后，按独立的质量协议验收，并在目标服务环境核对性能与缓存基线。</p>
           <div class="grid cols-3">
             <a class="card" href="benchmarks.html#b-tune">
-              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">这一页用到的数字</span></div>
+              <div class="card-ico-row"><span class="ic sm green" data-icon="chart"></span><span class="kicker">调优实证</span></div>
               <h3>Qwen3-32B 调优阶梯</h3>
-              <p class="small muted mb0">精度、耗时和校准/回退的边际收益只写在实测页。</p>
+              <p class="small muted mb0">精度、耗时以及校准集与回退的边际收益对比。</p>
               <span class="more">打开阶梯 →</span>
             </a>
             <a class="card" href="benchmarks.html#b-eval">
-              <div class="card-ico-row"><span class="ic sm teal" data-icon="scale"></span><span class="kicker">验收</span></div>
-              <h3>评测口径</h3>
-              <p class="small muted mb0">准确率验收、PPL 只作诊断，以及同工具对比的清单。</p>
+              <div class="card-ico-row"><span class="ic sm teal" data-icon="scale"></span><span class="kicker">验收口径</span></div>
+              <h3>固定评测与缓存基线</h3>
+              <p class="small muted mb0">准确率验收、PPL 仅作诊断，以及同工具对比与 KV 检查。</p>
               <span class="more">查看复现要求 →</span>
             </a>
-            <a class="card" href="pipeline.html#s3">
-              <div class="card-ico-row"><span class="ic sm" data-icon="route"></span><span class="kicker">流程位置</span></div>
-              <h3>环节 03 校准数据</h3>
-              <p class="small muted mb0">规模不在流程中重写，此处只标明其所处步骤。</p>
-              <span class="more">回到流程 →</span>
+            <a class="card" href="hardware.html#h-performance">
+              <div class="card-ico-row"><span class="ic sm" data-icon="cpu"></span><span class="kicker">部署收益</span></div>
+              <h3>判断性能收益条件</h3>
+              <p class="small muted mb0">权重带宽、低精度计算、融合内核与服务负载。</p>
+              <span class="more">核对部署条件 →</span>
             </a>
           </div>
         </section>
@@ -406,16 +398,17 @@
     <div class="fcol">
       <b>本页相关</b>
       <div class="links">
+        <a href="recipe.html">配方拼图</a>
         <a href="methods.html#md3">观察器与粒度</a>
         <a href="pipeline.html#s7">环节 07 精度校验</a>
-        <a href="benchmarks.html#b-tune">W8A8 调优案例</a>
+        <a href="benchmarks.html#b-kv">KV 缓存基线</a>
       </div>
     </div>
   </div>
 </footer>
 
-<script src="assets/data.js?v=7"></script>
-<script src="assets/site.js?v=16"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/site.js?v=18"></script>
 </body>
 </html>
 

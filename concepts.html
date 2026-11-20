@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
 <meta name="description" content="从量化对象、数值格式与映射，到粒度、校准、误差控制，最后组合完整方案。八节交互课程建立连贯的量化基础。">
-<link rel="stylesheet" href="assets/site.css?v=23">
+<link rel="stylesheet" href="assets/site.css?v=24">
 <link rel="stylesheet" href="assets/concepts.css?v=9">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
@@ -383,16 +383,8 @@
 
             <figcaption>摘要用于检查学习维度；格式和选项只作教学组合，实际可部署性需查模式与引擎支持。多个粒度选项不会自动指定到各张量，完整配置仍需逐张量明确。载荷比以 BF16 为参照，未计 scale 和对齐。</figcaption>
           </figure><div class="lesson-takeaway"><b>摘要完整，还不等于实验可复现。</b>还需记录模型与权重 revision、算法与超参、校准数据及预处理、舍入和裁剪规则、逐张量映射、推理后端与版本，以及评测设置。</div>
-<p class="small muted">下一步：<a href="modes.html">检查可用组合</a> · <a href="pipeline.html">按完整流程实施</a></p>
+<p class="small muted">下一步：<a href="modes.html">检查可用组合</a> · <a href="pipeline.html">按完整流程实施</a> · <a href="recipe.html">打开配方拼图</a></p>
 </section>
-        <div class="panel mt24">
-          <h3 class="panel-h3-sm">下一步</h3>
-          <p class="small muted">模式说明压缩目标与组合约束，算法说明实现路径与代价。</p>
-          <div class="flexrow">
-            <a class="btn primary" href="modes.html">量化模式矩阵 →</a>
-            <a class="btn line" href="algorithms.html">打开条目索引</a>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -408,19 +400,19 @@
       <b>本页相关</b>
       <div class="links">
         <a href="modes.html">量化模式</a>
+        <a href="recipe.html">配方拼图</a>
         <a href="algorithms.html">条目索引</a>
-        <a href="glossary.html">术语表</a>
       </div>
     </div>
   </div>
 </footer>
 
-<script src="assets/data.js?v=7"></script>
+<script src="assets/data.js?v=8"></script>
 <script src="assets/quant-math.js?v=1"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=4"></script>
 <script src="assets/bitcodes.js?v=3"></script>
 <script src="assets/concepts-viz.js?v=11"></script>
-<script src="assets/site.js?v=16"></script>
+<script src="assets/site.js?v=18"></script>
 </body>
 </html>
