@@ -38,6 +38,10 @@
   var state = {
     presetCategory: '全部',
     presetQuery: '',
+    presetsOpen: false,
+    metaExpanded: false,
+    paletteOpen: false,
+    checksExpanded: null,
     activePresetId: 'default-w8a8',
     presetSource: 'lab_practice/default/default-w8a8.yaml',
     palettePhase: 'all',
@@ -197,6 +201,33 @@
   }
 
   function renderPresets() {
+    var curHost = el('presetCurrent');
+    if (curHost) {
+      if (state.activePresetId) {
+        var activeObj = PRESETS.filter(function (p) { return p.id === state.activePresetId; })[0];
+        var bits = activeObj ? presetBitsText(activeObj) : '';
+        curHost.innerHTML =
+          '<span class="rcp-preset-label">当前底稿</span>' +
+          '<span class="rcp-preset-badge">' + esc(state.activePresetId) + (bits ? ' · ' + esc(bits) : '') + '</span>' +
+          '<span class="rcp-preset-meta" title="' + esc(state.presetSource) + '">' + esc((activeObj && activeObj.title) || state.presetSource) + '</span>';
+      } else {
+        curHost.innerHTML =
+          '<span class="rcp-preset-label">当前底稿</span>' +
+          '<span class="rcp-preset-badge">自定义空白</span>';
+      }
+    }
+
+    var toggleBtn = el('togglePresetDrawer');
+    var drawer = el('presetDrawer');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', state.presetsOpen ? 'true' : 'false');
+      toggleBtn.textContent = state.presetsOpen ? '收起配方列表 ▴' : '浏览存量配方 (' + PRESETS.length + ') ▾';
+    }
+    if (drawer) {
+      drawer.hidden = !state.presetsOpen;
+    }
+    if (!state.presetsOpen) return;
+
     var cats = ['全部', 'Dense LLM', 'MoE / MLA', 'VLM 多模态理解', 'SD / DiT 多模态生成', '通用回退与稀疏'];
     var catHost = el('presetCats');
     if (catHost) {
@@ -217,28 +248,21 @@
         var on = p.id === state.activePresetId;
         var apiShort = p.recipe.apiversion === 'multimodal_sd_modelslim_v1' ? 'SD'
           : p.recipe.apiversion === 'multimodal_vlm_modelslim_v1' ? 'VLM' : 'LLM';
-        var procs = (p.recipe.spec && p.recipe.spec.process && p.recipe.spec.process.length)
-          ? p.recipe.spec.process.map(function (x) { return x.type; })
-          : (p.recipe.spec && p.recipe.spec.per_expert ? ['per_expert'] : []);
         return '<button type="button" class="rcp-preset-card' + (on ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' +
           '<div class="rcp-preset-head"><span class="api-tag">' + apiShort + '</span><span class="rcp-preset-bits">' + esc(presetBitsText(p)) + '</span></div>' +
           '<b title="' + esc(p.id) + '">' + esc(p.id) + '</b>' +
-          '<div class="rcp-preset-sub">' + esc(p.title) + '</div>' +
-          '<div class="rcp-preset-procs">' + procs.slice(0, 4).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') +
-          (procs.length > 4 ? '<span>+' + (procs.length - 4) + '</span>' : '') + '</div></button>';
-      }).join('') : '<div class="card empty">没有匹配的存量配方，请更换关键词。</div>';
-    }
-    var srcNote = el('presetSourceNote');
-    if (srcNote) {
-      if (state.activePresetId) {
-        srcNote.innerHTML = '当前底稿：<code>' + esc(state.presetSource) + '</code>（可任意增删改下方拼图块）';
-      } else {
-        srcNote.textContent = '当前为自定义空白配方。';
-      }
+          '<div class="rcp-preset-sub" title="' + esc(p.title) + '">' + esc(p.title) + '</div></button>';
+      }).join('') : '<div class="rcp-help">没有匹配的存量配方，请更换关键词。</div>';
     }
   }
 
   /* ---------------- 拼图块 A：协议与元数据 ---------------- */
+  var API_SHORT_DESC = {
+    modelslim_v1: '通用大语言模型',
+    multimodal_vlm_modelslim_v1: '图文理解 VLM',
+    multimodal_sd_modelslim_v1: '文生图 / 视频 DiT'
+  };
+
   function renderHeaderModule() {
     var host = el('pzHeaderBody');
     if (!host) return;
@@ -256,62 +280,74 @@
       });
     }
 
-    var html = '<div class="rcp-field"><span class="rcp-lab">协议类型 <code>apiversion</code></span>' +
-      '<div class="rcp-api-cards">' + SCHEMA.apiversions.map(function (a) {
+    var html = '<div class="rcp-field"><span class="rcp-lab">协议 <code>apiversion</code></span>' +
+      '<div class="rcp-seg-cards">' + SCHEMA.apiversions.map(function (a) {
         var on = r.apiversion === a.id;
-        return '<button type="button" class="rcp-api-card" data-api="' + esc(a.id) + '" aria-pressed="' + on + '">' +
-          '<b>' + esc(a.id) + '</b><span>' + esc(a.desc) + '</span></button>';
+        return '<button type="button" class="rcp-seg-card" data-api="' + esc(a.id) + '" aria-pressed="' + on + '" title="' + esc(a.desc) + '">' +
+          '<b>' + esc(a.short || a.id) + '</b><span>' + esc(API_SHORT_DESC[a.id] || a.id) + '</span></button>';
       }).join('') + '</div></div>';
 
     html += '<div class="rcp-subbox-head">' +
-      '<label class="rcp-switch"><input type="checkbox" id="toggleMetadata"' + (state.includeMetadata ? ' checked' : '') + '> 包含 <code>metadata</code> 段（用于 <code>lab_practice</code> 最佳实践索引；仅本地 <code>--config</code> 执行可关闭）</label>' +
+      '<label class="rcp-switch"><input type="checkbox" id="toggleMetadata"' + (state.includeMetadata ? ' checked' : '') + '> 导出 <code>metadata</code> 段</label>' +
       '</div>';
 
     if (state.includeMetadata) {
-      html += '<div class="rcp-subbox">' +
-        '<div class="rcp-grid-2">' +
-          '<div class="rcp-field"><label for="metaConfigId">配置 ID <code>config_id</code></label>' +
-            '<input id="metaConfigId" type="text" data-meta="config_id" value="' + esc(m.config_id || '') + '" placeholder="my_model_w8a8"></div>' +
-          '<div class="rcp-field"><label for="metaScore">推荐评分 <code>score</code></label>' +
-            '<input id="metaScore" type="number" min="0" step="5" data-meta="score" value="' + esc(m.score != null ? m.score : 90) + '"></div>' +
-        '</div>' +
-        '<div class="rcp-subbox-head"><b>能力标签 <code>metadata.label</code></b>' +
-          '<button type="button" class="rcp-mini-btn" id="inferLabelBtn">从当前处理器自动推断</button></div>' +
-        '<div class="rcp-grid-4">' +
-          '<div class="rcp-field"><label for="lblW">权重位宽 <code>w_bit</code></label><input id="lblW" type="number" min="2" max="16" data-lbl="w_bit" value="' + esc(lbl.w_bit != null ? lbl.w_bit : 8) + '"></div>' +
-          '<div class="rcp-field"><label for="lblA">激活位宽 <code>a_bit</code></label><input id="lblA" type="number" min="2" max="16" data-lbl="a_bit" value="' + esc(lbl.a_bit != null ? lbl.a_bit : 8) + '"></div>' +
-          '<div class="rcp-field"><span class="rcp-lab">稀疏 / KV</span>' +
-            '<label class="rcp-switch"><input type="checkbox" data-lbl-bool="is_sparse"' + (lbl.is_sparse ? ' checked' : '') + '> is_sparse</label>' +
-            '<label class="rcp-switch"><input type="checkbox" data-lbl-bool="kv_cache"' + (lbl.kv_cache ? ' checked' : '') + '> kv_cache</label>' +
+      var lblTxt = 'W' + (lbl.w_bit != null ? lbl.w_bit : 8) + 'A' + (lbl.a_bit != null ? lbl.a_bit : 8) +
+        (lbl.is_sparse ? 'S' : '') + (lbl.kv_cache ? 'C8' : '') + (lbl.fa_quant ? 'F' + (lbl.fa_bit || 8) : '');
+      html += '<div class="rcp-grid-2">' +
+        '<div class="rcp-field"><label for="metaConfigId">配置 ID <code>config_id</code></label>' +
+          '<input id="metaConfigId" type="text" data-meta="config_id" value="' + esc(m.config_id || '') + '" placeholder="my_model_w8a8"></div>' +
+        '<div class="rcp-field"><label for="metaScore">推荐分 <code>score</code></label>' +
+          '<input id="metaScore" type="number" min="0" step="5" data-meta="score" value="' + esc(m.score != null ? m.score : 90) + '"></div>' +
+      '</div>' +
+      '<details class="rcp-details" id="metaDetails"' + (state.metaExpanded ? ' open' : '') + '>' +
+        '<summary><span>标签与验证信息 · <code>' + esc(lblTxt) + '</code> · ' + models.length + ' 个模型</span><span>展开/收起 ▾</span></summary>' +
+        '<div class="rcp-details-body">' +
+          '<div class="rcp-subbox-head"><b><code>metadata.label</code></b>' +
+            '<button type="button" class="rcp-mini-btn" id="inferLabelBtn">自动推断</button></div>' +
+          '<div class="rcp-grid-4">' +
+            '<div class="rcp-field"><label for="lblW"><code>w_bit</code></label><input id="lblW" type="number" min="2" max="16" data-lbl="w_bit" value="' + esc(lbl.w_bit != null ? lbl.w_bit : 8) + '"></div>' +
+            '<div class="rcp-field"><label for="lblA"><code>a_bit</code></label><input id="lblA" type="number" min="2" max="16" data-lbl="a_bit" value="' + esc(lbl.a_bit != null ? lbl.a_bit : 8) + '"></div>' +
+            '<div class="rcp-field"><span class="rcp-lab">特性</span>' +
+              '<label class="rcp-switch"><input type="checkbox" data-lbl-bool="is_sparse"' + (lbl.is_sparse ? ' checked' : '') + '> sparse</label>' +
+              '<label class="rcp-switch"><input type="checkbox" data-lbl-bool="kv_cache"' + (lbl.kv_cache ? ' checked' : '') + '> kv_cache</label>' +
+            '</div>' +
+            '<div class="rcp-field"><span class="rcp-lab">FA3</span>' +
+              '<label class="rcp-switch"><input type="checkbox" data-lbl-bool="fa_quant"' + (lbl.fa_quant ? ' checked' : '') + '> fa_quant</label>' +
+              (lbl.fa_quant ? '<input type="number" min="4" max="8" step="4" data-lbl="fa_bit" value="' + esc(lbl.fa_bit || 8) + '" title="fa_bit">' : '') +
+            '</div>' +
           '</div>' +
-          '<div class="rcp-field"><span class="rcp-lab">FA3 注意力</span>' +
-            '<label class="rcp-switch"><input type="checkbox" data-lbl-bool="fa_quant"' + (lbl.fa_quant ? ' checked' : '') + '> fa_quant</label>' +
-            (lbl.fa_quant ? '<input type="number" min="4" max="8" step="4" data-lbl="fa_bit" value="' + esc(lbl.fa_bit || 8) + '" title="fa_bit">' : '') +
+          '<div class="rcp-field"><span class="rcp-lab"><code>verified_model_types</code></span>' +
+            '<div class="rcp-chiplist">' + models.map(function (nm, i) {
+              return '<span class="rcp-chip">' + esc(nm) + '<button type="button" data-del-model="' + i + '" aria-label="移除">×</button></span>';
+            }).join('') + '</div>' +
+            '<div class="rcp-chip-add"><input type="text" id="addModelInput" placeholder="如 Qwen3-32B"><button type="button" id="addModelBtn">添加</button></div>' +
+          '</div>' +
+          '<div class="rcp-field"><span class="rcp-lab"><code>verified_tags</code></span>' +
+            (tagRows.length ? '<div class="rcp-chiplist">' + tagRows.map(function (tr) {
+              return '<span class="rcp-chip">' + esc(tr.model) + ': [' + esc((tr.pair || []).join(', ')) + ']' +
+                '<button type="button" data-del-tag="' + esc(tr.model) + '" data-del-tag-i="' + tr.idx + '" aria-label="移除">×</button></span>';
+            }).join('') + '</div>' : '') +
+            '<div class="rcp-grid-3">' +
+              '<input type="text" id="tagModelIn" value="' + esc(state.targetModelType) + '" placeholder="模型">' +
+              '<select id="tagEngSel">' + SCHEMA.tagEngines.map(function (e) { return '<option value="' + esc(e) + '">' + esc(e) + '</option>'; }).join('') + '</select>' +
+              '<div style="display:flex;gap:5px"><select id="tagHwSel">' + SCHEMA.tagHardwares.map(function (h) { return '<option value="' + esc(h) + '">' + esc(h) + '</option>'; }).join('') + '</select><button type="button" class="rcp-mini-btn" id="addTagBtn">添加</button></div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="rcp-field"><span class="rcp-lab">已验证模型 <code>verified_model_types</code></span>' +
-          '<div class="rcp-chiplist">' + models.map(function (nm, i) {
-            return '<span class="rcp-chip">' + esc(nm) + '<button type="button" data-del-model="' + i + '" aria-label="移除">×</button></span>';
-          }).join('') + '</div>' +
-          '<div class="rcp-chip-add"><input type="text" id="addModelInput" placeholder="例如 Qwen3-32B 或 DeepSeek-V3.2"><button type="button" id="addModelBtn">添加</button></div>' +
-        '</div>' +
-        '<div class="rcp-field"><span class="rcp-lab">引擎 × 硬件标签 <code>verified_tags</code></span>' +
-          (tagRows.length ? '<div class="rcp-chiplist">' + tagRows.map(function (tr) {
-            return '<span class="rcp-chip">' + esc(tr.model) + ': [' + esc((tr.pair || []).join(', ')) + ']' +
-              '<button type="button" data-del-tag="' + esc(tr.model) + '" data-del-tag-i="' + tr.idx + '" aria-label="移除">×</button></span>';
-          }).join('') + '</div>' : '<div class="rcp-help">暂无场景标签，可在下方添加。</div>') +
-          '<div class="rcp-grid-3">' +
-            '<input type="text" id="tagModelIn" value="' + esc(state.targetModelType) + '" placeholder="模型名">' +
-            '<select id="tagEngSel">' + SCHEMA.tagEngines.map(function (e) { return '<option value="' + esc(e) + '">' + esc(e) + '</option>'; }).join('') + '</select>' +
-            '<div style="display:flex;gap:6px"><select id="tagHwSel">' + SCHEMA.tagHardwares.map(function (h) { return '<option value="' + esc(h) + '">' + esc(h) + '</option>'; }).join('') + '</select><button type="button" class="rcp-mini-btn" id="addTagBtn">添加</button></div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
+      '</details>';
     }
     host.innerHTML = html;
   }
 
   /* ---------------- 拼图块 B：调度、校准集与协议扩展 ---------------- */
+  var RUNNER_SHORT = {
+    auto: 'auto（自动选型）',
+    layer_wise: 'layer_wise（逐层）',
+    dp_layer_wise: 'dp_layer_wise（多卡逐层）',
+    model_wise: 'model_wise（整模型）'
+  };
+
   function renderRuntimeModule() {
     var host = el('pzRuntimeBody');
     if (!host) return;
@@ -322,32 +358,31 @@
     var isKnownDs = SCHEMA.datasets.some(function (d) { return d.id === dsVal; });
 
     var html = '<div class="rcp-grid-2">' +
-      '<div class="rcp-field"><label for="specRunner">执行调度 <code>spec.runner</code></label>' +
+      '<div class="rcp-field"><label for="specRunner">调度 <code>spec.runner</code></label>' +
         '<select id="specRunner">' + SCHEMA.runners.map(function (rn) {
-          return '<option value="' + esc(rn.id) + '"' + (runnerVal === rn.id ? ' selected' : '') + '>' + esc(rn.label + ' — ' + rn.desc) + '</option>';
+          return '<option value="' + esc(rn.id) + '" title="' + esc(rn.desc) + '"' + (runnerVal === rn.id ? ' selected' : '') + '>' + esc(RUNNER_SHORT[rn.id] || rn.label) + '</option>';
         }).join('') + '</select>' +
       '</div>' +
-      '<div class="rcp-field"><label for="specDatasetSel">校准数据集 <code>spec.dataset</code></label>' +
+      '<div class="rcp-field"><label for="specDatasetSel">校准集 <code>spec.dataset</code></label>' +
         '<select id="specDatasetSel">' +
-          '<optgroup label="文本大模型 (LLM)">' + SCHEMA.datasets.filter(function (d) { return d.modality === 'text'; }).map(function (d) {
-            return '<option value="' + esc(d.id) + '"' + (dsVal === d.id ? ' selected' : '') + '>' + esc(d.id + ' · ' + d.desc) + '</option>';
+          '<optgroup label="LLM">' + SCHEMA.datasets.filter(function (d) { return d.modality === 'text'; }).map(function (d) {
+            return '<option value="' + esc(d.id) + '"' + (dsVal === d.id ? ' selected' : '') + '>' + esc(d.id) + '</option>';
           }).join('') + '</optgroup>' +
-          '<optgroup label="多模态理解 (VLM / Omni)">' + SCHEMA.datasets.filter(function (d) { return d.modality === 'vlm'; }).map(function (d) {
-            return '<option value="' + esc(d.id) + '"' + (dsVal === d.id ? ' selected' : '') + '>' + esc(d.id + ' · ' + d.desc) + '</option>';
+          '<optgroup label="VLM / Omni">' + SCHEMA.datasets.filter(function (d) { return d.modality === 'vlm'; }).map(function (d) {
+            return '<option value="' + esc(d.id) + '"' + (dsVal === d.id ? ' selected' : '') + '>' + esc(d.id) + '</option>';
           }).join('') + '</optgroup>' +
-          '<optgroup label="多模态生成 (SD / 视频)">' + SCHEMA.datasets.filter(function (d) { return d.modality === 'sd'; }).map(function (d) {
-            return '<option value="' + esc(d.id) + '"' + (dsVal === d.id ? ' selected' : '') + '>' + esc(d.id + ' · ' + d.desc) + '</option>';
+          '<optgroup label="SD / 视频">' + SCHEMA.datasets.filter(function (d) { return d.modality === 'sd'; }).map(function (d) {
+            return '<option value="' + esc(d.id) + '"' + (dsVal === d.id ? ' selected' : '') + '>' + esc(d.id) + '</option>';
           }).join('') + '</optgroup>' +
           '<option value="__custom__"' + (!isKnownDs ? ' selected' : '') + '>自定义路径…</option>' +
         '</select>' +
-        '<input type="text" id="specDatasetText" value="' + esc(dsVal) + '" placeholder="lab_calib 文件名或本地路径，如 ./my_calib.jsonl">' +
+        '<input type="text" id="specDatasetText" value="' + esc(dsVal) + '" placeholder="lab_calib 文件名或本地路径">' +
       '</div>' +
     '</div>';
 
     if (r.apiversion === 'multimodal_vlm_modelslim_v1') {
-      html += '<div class="rcp-field"><label for="specDefaultText">默认图文提示词 <code>spec.default_text</code></label>' +
-        '<input id="specDefaultText" type="text" value="' + esc(spec.default_text != null ? spec.default_text : 'Describe this image in detail.') + '" placeholder="Describe this image in detail.">' +
-        '<span class="rcp-help">当校准图片缺少伴随文本时使用该默认提示词。</span></div>';
+      html += '<div class="rcp-field"><label for="specDefaultText">默认提示词 <code>spec.default_text</code></label>' +
+        '<input id="specDefaultText" type="text" value="' + esc(spec.default_text != null ? spec.default_text : 'Describe this image in detail.') + '" placeholder="Describe this image in detail."></div>';
     }
 
     if (r.apiversion === 'multimodal_sd_modelslim_v1') {
@@ -355,36 +390,34 @@
       var dc = sd.dump_config || { enable_dump: true, capture_mode: 'args', dump_data_dir: '' };
       var infObj = sd.inference_config || sd.model_config || null;
       html += '<div class="rcp-subbox">' +
-        '<div class="rcp-subbox-head"><b>多模态生成专有配置 <code>spec.multimodal_sd_config</code></b></div>' +
+        '<div class="rcp-subbox-head"><b><code>spec.multimodal_sd_config</code></b></div>' +
         '<div class="rcp-grid-3">' +
           '<div class="rcp-field"><span class="rcp-lab">浮点 Dump</span>' +
             '<label class="rcp-switch"><input type="checkbox" id="sdEnableDump"' + (dc.enable_dump !== false ? ' checked' : '') + '> enable_dump</label></div>' +
           '<div class="rcp-field"><label for="sdCaptureMode"><code>capture_mode</code></label>' +
             '<input id="sdCaptureMode" type="text" value="' + esc(dc.capture_mode || 'args') + '"></div>' +
           '<div class="rcp-field"><label for="sdDumpDir"><code>dump_data_dir</code></label>' +
-            '<input id="sdDumpDir" type="text" value="' + esc(dc.dump_data_dir || '') + '" placeholder="留空默认使用 save_path"></div>' +
+            '<input id="sdDumpDir" type="text" value="' + esc(dc.dump_data_dir || '') + '" placeholder="留空默认 save_path"></div>' +
         '</div>' +
-        '<div class="rcp-field"><label for="sdInfJson">推理配置 <code>inference_config</code> (JSON)</label>' +
-          '<textarea id="sdInfJson" rows="3" placeholder=\'{"size": "1280*720", "frame_num": 41}\'>' + esc(infObj ? JSON.stringify(infObj, null, 2) : '') + '</textarea>' +
-          '<span id="sdInfErr" class="rcp-help">用于声明生成推理步数、分辨率、任务名等；留空则省略。</span></div>' +
+        '<div class="rcp-field"><label for="sdInfJson"><code>inference_config</code> (JSON)</label>' +
+          '<textarea id="sdInfJson" rows="2" placeholder=\'{"size": "1280*720", "frame_num": 41}\'>' + esc(infObj ? JSON.stringify(infObj, null, 2) : '') + '</textarea>' +
+          '<span id="sdInfErr" class="rcp-help"></span></div>' +
       '</div>';
     }
 
     var hasPrior = Array.isArray(spec.prior) && spec.prior.length > 0;
     var p1 = (hasPrior && spec.prior[0].process && spec.prior[0].process[0]) || { type: 'adapt_rotation', stage: 1, steps: 20, quant_dtype: 'int4', layer_type: ['up_proj'] };
-    html += '<div class="rcp-subbox">' +
-      '<div class="rcp-subbox-head">' +
-        '<label class="rcp-switch"><input type="checkbox" id="togglePrior"' + (hasPrior ? ' checked' : '') + '> 启用前置先验阶段 <code>spec.prior</code>（用于 <code>adapt_rotation</code> Stage 1 激活训练）</label>' +
+    html += '<div class="rcp-subbox-head">' +
+      '<label class="rcp-switch"><input type="checkbox" id="togglePrior"' + (hasPrior ? ' checked' : '') + '> 前置先验 <code>spec.prior</code>（<code>adapt_rotation</code> Stage 1）</label>' +
       '</div>';
     if (hasPrior) {
-      html += '<div class="rcp-grid-4">' +
-        '<div class="rcp-field"><label>迭代步数 <code>steps</code></label><input type="number" min="1" max="1000" id="priorSteps" value="' + esc(p1.steps != null ? p1.steps : 20) + '"></div>' +
-        '<div class="rcp-field"><label>目标精度 <code>quant_dtype</code></label><select id="priorDtype"><option value="int4"' + ((p1.quant_dtype || 'int4') === 'int4' ? ' selected' : '') + '>int4</option><option value="int8"' + (p1.quant_dtype === 'int8' ? ' selected' : '') + '>int8</option></select></div>' +
-        '<div class="rcp-field"><label>收集层 <code>layer_type</code></label><input type="text" id="priorLayers" value="' + esc((p1.layer_type || ['up_proj']).join(', ')) + '"></div>' +
-        '<div class="rcp-field"><label>块大小 <code>block_size</code></label><input type="number" id="priorBlock" value="' + esc(p1.block_size != null ? p1.block_size : -1) + '"></div>' +
-      '</div>';
+      html += '<div class="rcp-subbox"><div class="rcp-grid-4">' +
+        '<div class="rcp-field"><label><code>steps</code></label><input type="number" min="1" max="1000" id="priorSteps" value="' + esc(p1.steps != null ? p1.steps : 20) + '"></div>' +
+        '<div class="rcp-field"><label><code>quant_dtype</code></label><select id="priorDtype"><option value="int4"' + ((p1.quant_dtype || 'int4') === 'int4' ? ' selected' : '') + '>int4</option><option value="int8"' + (p1.quant_dtype === 'int8' ? ' selected' : '') + '>int8</option></select></div>' +
+        '<div class="rcp-field"><label><code>layer_type</code></label><input type="text" id="priorLayers" value="' + esc((p1.layer_type || ['up_proj']).join(', ')) + '"></div>' +
+        '<div class="rcp-field"><label><code>block_size</code></label><input type="number" id="priorBlock" value="' + esc(p1.block_size != null ? p1.block_size : -1) + '"></div>' +
+      '</div></div>';
     }
-    html += '</div>';
 
     host.innerHTML = html;
   }
@@ -405,28 +438,28 @@
         : ['minmax', 'ssz', 'gptq', 'mse_round', 'ceil_x', 'fouroversix', 'dualscale', 'hqq', 'autoround'];
 
     var isValid = true;
-    var statusText = '已就绪';
+    var statusText = '✓ 标准';
     if (enabled) {
       if (sideName === 'act') isValid = isQuantizerRegistered('act', q);
       else if (sideName === 'weight') isValid = isQuantizerRegistered('weight', q) || q.method === 'autoround';
       else isValid = true;
-      statusText = isValid ? '已注册组合' : '注意：非标准组合';
+      statusText = isValid ? '✓ 标准' : '非标组合';
     }
 
-    var title = sideName === 'act' ? 'act · 激活配置' : sideName === 'weight' ? 'weight · 权重配置' : (sideName + ' 配置');
+    var title = sideName === 'act' ? 'act · 激活' : sideName === 'weight' ? 'weight · 权重' : sideName;
     var html = '<div class="rcp-qside">' +
       '<div class="rcp-qside-head"><b>' + esc(title) + '</b>' +
       (allowDisable
-        ? '<label class="rcp-switch"><input type="checkbox" data-qtoggle="' + esc(pathPrefix) + '"' + (enabled ? ' checked' : '') + '> 量化</label>'
+        ? '<label class="rcp-switch"><input type="checkbox" data-qtoggle="' + esc(pathPrefix) + '"' + (enabled ? ' checked' : '') + '> 启用</label>'
         : '<span class="rcp-qstatus ' + (isValid ? 'ok' : 'warn') + '">' + esc(statusText) + '</span>') +
       '</div>';
 
     if (!enabled) {
-      html += '<div class="rcp-help">当前保持浮点激活（仅权重量化，如 W8A16 / W4A16）。勾选上方开关可开启激活量化。</div></div>';
+      html += '<div class="rcp-help">保持 FP16 浮点（勾选启用量化）</div></div>';
       return html;
     }
-    if (allowDisable) {
-      html += '<div><span class="rcp-qstatus ' + (isValid ? 'ok' : 'warn') + '">' + esc(statusText) + '</span></div>';
+    if (allowDisable && !isValid) {
+      html += '<div><span class="rcp-qstatus warn">' + esc(statusText) + '</span></div>';
     }
 
     html += '<div class="rcp-grid-2">' +
@@ -440,19 +473,18 @@
         methods.map(function (m) { return '<option value="' + m + '"' + (q.method === m ? ' selected' : '') + '>' + m + '</option>'; }).join('') +
       '</select></div>' +
       '<div class="rcp-field"><label><code>symmetric</code></label><select data-qbool="' + esc(pathPrefix) + '.symmetric">' +
-        '<option value="true"' + (q.symmetric ? ' selected' : '') + '>true（对称）</option>' +
-        '<option value="false"' + (!q.symmetric ? ' selected' : '') + '>false（非对称）</option>' +
+        '<option value="true"' + (q.symmetric ? ' selected' : '') + '>true</option>' +
+        '<option value="false"' + (!q.symmetric ? ' selected' : '') + '>false</option>' +
       '</select></div>' +
     '</div>';
 
-    // 扩展参数 ext 提示与编辑
     if (q.scope === 'per_block' || q.method === 'gptq' || q.method === 'ssz' || q.method === 'ceil_x' || q.method === 'dualscale' || (q.ext && Object.keys(q.ext).length)) {
       var extStr = q.ext && Object.keys(q.ext).length ? JSON.stringify(q.ext) : '';
       var placeholder = q.method === 'gptq' ? '{"group_size": 128, "block_size": 128, "percdamp": 0.01}'
         : q.scope === 'per_block' ? '{"axes": -1}'
         : q.method === 'ssz' ? '{"step": 10}'
         : '{"axes": -1}';
-      html += '<div class="rcp-field"><label>扩展参数 <code>ext</code> (JSON)</label>' +
+      html += '<div class="rcp-field"><label><code>ext</code> (JSON)</label>' +
         '<input type="text" data-qext="' + esc(pathPrefix) + '" value="' + esc(extStr) + '" placeholder=\'' + esc(placeholder) + '\'></div>';
     }
 
@@ -464,7 +496,7 @@
     opts = opts || {};
     var html = '<div class="rcp-qconfig-box">';
     if (!opts.weightOnly) {
-      html += '<div class="rcp-qpreset-row"><span>快捷组合：</span>' + SCHEMA.qconfigPresets.map(function (qp) {
+      html += '<div class="rcp-qpreset-row">' + SCHEMA.qconfigPresets.map(function (qp) {
         return '<button type="button" class="rcp-qpreset" data-qpreset-target="' + esc(pathPrefix) + '" data-qpreset="' + esc(qp.id) + '">' + esc(qp.label) + '</button>';
       }).join('') + '</div>';
       html += '<div class="rcp-qpair">' +
@@ -483,19 +515,20 @@
     var arr = Array.isArray(items) ? items : [];
     return '<div class="rcp-field">' +
       '<span class="rcp-lab">' + esc(label) + ' <code>' + (isExclude ? 'exclude' : 'include') + '</code></span>' +
-      '<div class="rcp-chiplist">' +
-        (arr.length ? arr.map(function (pat, i) {
-          return '<span class="rcp-chip' + (isExclude ? ' exc' : '') + '">' + esc(pat) +
-            '<button type="button" data-pdel="' + esc(pathPrefix) + '" data-pi="' + i + '" aria-label="删除">×</button></span>';
-        }).join('') : '<span class="rcp-help">' + (isExclude ? '无排除模块' : '默认（未指定时通常由算子决定）') + '</span>') +
-      '</div>' +
+      (arr.length ? '<div class="rcp-chiplist">' + arr.map(function (pat, i) {
+        return '<span class="rcp-chip' + (isExclude ? ' exc' : '') + '">' + esc(pat) +
+          '<button type="button" data-pdel="' + esc(pathPrefix) + '" data-pi="' + i + '" aria-label="删除">×</button></span>';
+      }).join('') + '</div>' : '') +
       '<div class="rcp-chip-add">' +
-        '<input type="text" data-pinput="' + esc(pathPrefix) + '" placeholder="输入通配符如 *mlp.experts* 后按添加">' +
+        '<input type="text" data-pinput="' + esc(pathPrefix) + '" placeholder="通配符如 *mlp.experts*">' +
+        '<select data-pquick-sel="' + esc(pathPrefix) + '" aria-label="常用模式">' +
+          '<option value="">+ 常用</option>' +
+          SCHEMA.patternChips.map(function (ch) {
+            return '<option value="' + esc(ch) + '">' + esc(ch) + '</option>';
+          }).join('') +
+        '</select>' +
         '<button type="button" data-padd="' + esc(pathPrefix) + '">添加</button>' +
       '</div>' +
-      '<div class="rcp-quick-chips">' + SCHEMA.patternChips.slice(0, 10).map(function (ch) {
-        return '<button type="button" class="rcp-quick-chip" data-pquick="' + esc(pathPrefix) + '" data-pval="' + esc(ch) + '">+ ' + esc(ch) + '</button>';
-      }).join('') + '</div>' +
     '</div>';
   }
 
@@ -744,39 +777,49 @@
     // 流水线链条预览条
     html += '<div class="rcp-chain" aria-label="当前处理器执行顺序">';
     if (!procs.length) {
-      html += '<span class="rcp-chain-empty">流水线为空，请从下方拼图盘添加处理器。</span>';
+      html += '<span class="rcp-chain-empty">流水线为空，请添加处理器</span>';
     } else {
       html += procs.map(function (p, i) {
         var meta = procMeta(p.type);
         var color = PHASE_COLORS[meta.phase] || '#0b4a7a';
         return (i > 0 ? '<span class="rcp-chain-arrow">→</span>' : '') +
-          '<button type="button" class="rcp-chain-node" data-focus-proc="' + i + '">' +
+          '<button type="button" class="rcp-chain-node" data-focus-proc="' + i + '" title="' + esc(meta.title) + '">' +
           '<i style="background:' + color + '"></i>' + (i + 1) + '. ' + esc(p.type) + '</button>';
       }).join('');
     }
     html += '</div>';
 
-    // 添加拼图块调色板
-    var phaseTabs = [
-      { id: 'all', label: '全部块' },
-      { id: 'transform', label: '① 分布变换' },
-      { id: 'suppress', label: '② 离群抑制' },
-      { id: 'quant', label: '③ 线性量化' },
-      { id: 'attention', label: '④ 注意/KV/稀疏' },
-      { id: 'container', label: '⑤ 容器/分析' }
-    ];
-    html += '<div class="rcp-palette">' +
-      '<div class="rcp-palette-head"><b>+ 添加处理器拼图块</b>' +
+    // 紧凑添加栏 + 可展开全量调色板
+    var quickProcs = ['quarot', 'iter_smooth', 'flex_smooth_quant', 'linear_quant', 'fa3_quant', 'dynamic_cache'];
+    html += '<div class="rcp-addbar"><span class="rcp-addbar-label">+ 添加</span>' +
+      quickProcs.map(function (pt) {
+        var pm = procMeta(pt);
+        return '<button type="button" class="rcp-add-chip" data-add-proc="' + esc(pt) + '" title="' + esc(pm.title + '：' + pm.desc) + '">' + esc(pt) + '</button>';
+      }).join('') +
+      '<button type="button" class="rcp-add-more" id="togglePaletteBtn" aria-expanded="' + (state.paletteOpen ? 'true' : 'false') + '">' +
+        (state.paletteOpen ? '收起全部 ▴' : '更多 (' + SCHEMA.processors.length + ') ▾') +
+      '</button></div>';
+
+    if (state.paletteOpen) {
+      var phaseTabs = [
+        { id: 'all', label: '全部' },
+        { id: 'transform', label: '变换' },
+        { id: 'suppress', label: '抑制' },
+        { id: 'quant', label: '量化' },
+        { id: 'attention', label: '注意/KV/稀疏' },
+        { id: 'container', label: '容器/分析' }
+      ];
+      html += '<div class="rcp-palette">' +
         '<div class="rcp-palette-tabs">' + phaseTabs.map(function (tb) {
           return '<button type="button" class="rcp-ptab" data-ptab="' + tb.id + '" aria-pressed="' + (state.palettePhase === tb.id) + '">' + esc(tb.label) + '</button>';
         }).join('') + '</div>' +
-      '</div>' +
-      '<div class="rcp-palette-grid">' + SCHEMA.processors.filter(function (pm) {
-        return state.palettePhase === 'all' || pm.phase === state.palettePhase;
-      }).map(function (pm) {
-        return '<button type="button" class="rcp-add-block" data-add-proc="' + esc(pm.type) + '" title="' + esc(pm.desc) + '">' +
-          '<code>' + esc(pm.type) + '</code><span>' + esc(pm.title.split(' ').slice(1).join(' ') || pm.title) + '</span></button>';
-      }).join('') + '</div></div>';
+        '<div class="rcp-palette-grid">' + SCHEMA.processors.filter(function (pm) {
+          return state.palettePhase === 'all' || pm.phase === state.palettePhase;
+        }).map(function (pm) {
+          return '<button type="button" class="rcp-add-block" data-add-proc="' + esc(pm.type) + '" title="' + esc(pm.desc) + '">' +
+            '<code>' + esc(pm.type) + '</code><span>' + esc(pm.title.split(' ').slice(1).join(' ') || pm.title) + '</span></button>';
+        }).join('') + '</div></div>';
+    }
 
     // 处理器拼图列表
     var basePath = useExpert ? ('spec.per_expert.' + state.activeExpert) : 'spec.process';
@@ -784,21 +827,20 @@
       var meta = procMeta(p.type);
       var key = basePath + '.' + i;
       var collapsed = !!state.collapsed[key];
-      var summary = p.qconfig ? formatQConfigBadge(p.qconfig) : (p.type === 'group' ? (p.configs || []).length + ' 个子块' : meta.phaseLabel);
+      var summary = p.qconfig ? formatQConfigBadge(p.qconfig) : (p.type === 'group' ? (p.configs || []).length + ' 项' : meta.phaseLabel);
       return '<article class="rcp-block' + (collapsed ? ' collapsed' : '') + '" id="proc-card-' + i + '" data-phase="' + esc(meta.phase) + '">' +
-        '<div class="rcp-block-head">' +
+        '<div class="rcp-block-head" title="' + esc(meta.desc) + '">' +
           '<span class="rcp-block-idx">#' + (i + 1) + '</span>' +
-          '<div class="rcp-block-title"><b>' + esc(p.type) + '</b><span>' + esc(meta.title) + ' · ' + esc(summary) + '</span></div>' +
+          '<div class="rcp-block-title"><b>' + esc(p.type) + '</b><span>' + esc(summary) + '</span></div>' +
           '<div class="rcp-block-actions">' +
             '<button type="button" class="rcp-mini-btn" data-pmove="' + i + '" data-dir="-1"' + (i === 0 ? ' disabled' : '') + ' title="上移">↑</button>' +
             '<button type="button" class="rcp-mini-btn" data-pmove="' + i + '" data-dir="1"' + (i === procs.length - 1 ? ' disabled' : '') + ' title="下移">↓</button>' +
-            '<button type="button" class="rcp-mini-btn" data-pdup="' + i + '" title="复制一份">复制</button>' +
+            '<button type="button" class="rcp-mini-btn" data-pdup="' + i + '" title="复制">复制</button>' +
             '<button type="button" class="rcp-mini-btn" data-pcol="' + esc(key) + '">' + (collapsed ? '展开' : '收起') + '</button>' +
             '<button type="button" class="rcp-mini-btn danger" data-pdel-proc="' + i + '">删除</button>' +
           '</div>' +
         '</div>' +
         '<div class="rcp-block-body">' +
-          '<div class="rcp-help">' + esc(meta.desc) + '</div>' +
           renderProcessorFields(p, key) +
         '</div>' +
       '</article>';
@@ -808,21 +850,27 @@
   }
 
   /* ---------------- 拼图块 D：保存格式 ---------------- */
+  var SAVER_SHORT_DESC = {
+    ascendv1_saver: 'MindIE-LLM / vLLM-Ascend',
+    mindie_format_saver: 'MindIE-SD 扩散生成',
+    compressed_tensors: '开源标准 safetensors'
+  };
+
   function renderSaveModule() {
     var host = el('pzSaveBody');
     if (!host) return;
     var saves = state.recipe.spec.save || [];
     var sv = saves[0] || { type: 'ascendv1_saver', part_file_size: 4 };
-    var html = '<div class="rcp-field"><span class="rcp-lab">落盘保存格式 <code>spec.save[0].type</code></span>' +
-      '<div class="rcp-api-cards">' + SCHEMA.savers.map(function (s) {
+    var html = '<div class="rcp-field"><span class="rcp-lab">格式 <code>spec.save[0].type</code></span>' +
+      '<div class="rcp-seg-cards">' + SCHEMA.savers.map(function (s) {
         var on = sv.type === s.id;
-        return '<button type="button" class="rcp-api-card" data-saver="' + esc(s.id) + '" aria-pressed="' + on + '">' +
-          '<b>' + esc(s.label) + '</b><span>' + esc(s.desc) + '</span></button>';
+        return '<button type="button" class="rcp-seg-card" data-saver="' + esc(s.id) + '" aria-pressed="' + on + '" title="' + esc(s.desc) + '">' +
+          '<b>' + esc(s.id) + '</b><span>' + esc(SAVER_SHORT_DESC[s.id] || s.desc) + '</span></button>';
       }).join('') + '</div></div>' +
       '<div class="rcp-grid-2">' +
-        '<div class="rcp-field"><label for="savePartSize">分片上限 <code>part_file_size</code> (GB，0 = 不分片)</label>' +
+        '<div class="rcp-field"><label for="savePartSize">分片 <code>part_file_size</code> (GB, 0=不切)</label>' +
           '<input id="savePartSize" type="number" min="0" max="64" step="1" value="' + esc(sv.part_file_size != null ? sv.part_file_size : 4) + '"></div>' +
-        '<div class="rcp-field"><label for="cliModelType">CLI 目标模型类型 <code>--model_type</code></label>' +
+        '<div class="rcp-field"><label for="cliModelType">CLI <code>--model_type</code></label>' +
           '<input id="cliModelType" type="text" value="' + esc(state.targetModelType) + '" placeholder="Qwen3-32B"></div>' +
       '</div>';
     host.innerHTML = html;
@@ -1147,26 +1195,32 @@
       cliEl.textContent = cli;
     }
 
-    // 摘要读数
-    var procs = activeProcessList();
-    var sumHost = el('rcpSummary');
-    if (sumHost) {
-      var saver = (state.recipe.spec.save && state.recipe.spec.save[0] && state.recipe.spec.save[0].type) || '未配置';
-      var ds = state.recipe.spec.dataset || 'mix_calib.jsonl';
-      sumHost.innerHTML =
-        '<div class="rcp-sum-item"><span>协议</span><b>' + esc(state.recipe.apiversion) + '</b></div>' +
-        '<div class="rcp-sum-item"><span>处理器链</span><b>' + procs.length + ' 块</b></div>' +
-        '<div class="rcp-sum-item"><span>校准数据集</span><b>' + esc(ds) + '</b></div>' +
-        '<div class="rcp-sum-item"><span>导出格式</span><b>' + esc(saver) + '</b></div>';
-    }
-
-    // 校验输出
+    // 校验状态胶囊（仅在有错误/提示或手动点击展开时显示详情）
+    var issues = validateRecipe();
+    var errs = issues.filter(function (x) { return x.level === 'err'; });
+    var warns = issues.filter(function (x) { return x.level === 'warn'; });
+    var statusPill = el('rcpStatusPill');
     var checksHost = el('rcpChecks');
-    if (checksHost) {
-      var issues = validateRecipe();
-      checksHost.innerHTML = issues.map(function (it) {
-        return '<div class="rcp-check-item ' + it.level + '"><b>' + esc(it.title) + '</b><span>' + esc(it.msg) + '</span></div>';
-      }).join('');
+    if (statusPill) {
+      if (errs.length) {
+        statusPill.className = 'rcp-status-pill err';
+        statusPill.textContent = '✕ ' + errs.length + ' 项错误';
+      } else if (warns.length) {
+        statusPill.className = 'rcp-status-pill warn';
+        statusPill.textContent = '⚠ ' + warns.length + ' 项提示';
+      } else {
+        statusPill.className = 'rcp-status-pill ok';
+        statusPill.textContent = '✓ 校验通过';
+      }
+      var hasAlert = errs.length > 0 || warns.length > 0;
+      var showChecks = state.checksExpanded === null ? hasAlert : state.checksExpanded;
+      statusPill.setAttribute('aria-expanded', showChecks ? 'true' : 'false');
+      if (checksHost) {
+        checksHost.hidden = !showChecks;
+        checksHost.innerHTML = issues.map(function (it) {
+          return '<div class="rcp-check-item ' + it.level + '"><b>' + esc(it.title) + '</b><span>' + esc(it.msg) + '</span></div>';
+        }).join('');
+      }
     }
   }
 
@@ -1184,7 +1238,12 @@
     var root = el('recipeApp');
     if (!root) return;
 
-    // 预设分类 & 搜索
+    // 折叠式存量配方抽屉
+    var togglePresetBtn = el('togglePresetDrawer');
+    if (togglePresetBtn) togglePresetBtn.addEventListener('click', function () {
+      state.presetsOpen = !state.presetsOpen;
+      renderPresets();
+    });
     var presetCats = el('presetCats');
     if (presetCats) presetCats.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-pcat]');
@@ -1201,6 +1260,7 @@
     if (presetGrid) presetGrid.addEventListener('click', function (e) {
       var card = e.target.closest('[data-pid]');
       if (!card) return;
+      state.presetsOpen = false;
       loadPreset(card.getAttribute('data-pid'));
     });
     var resetBtn = el('resetBlankBtn');
@@ -1209,6 +1269,9 @@
     // 模块 A：协议 & 元数据
     var hdr = el('pzHeaderBody');
     if (hdr) {
+      hdr.addEventListener('toggle', function (e) {
+        if (e.target && e.target.id === 'metaDetails') state.metaExpanded = e.target.open;
+      }, true);
       hdr.addEventListener('click', function (e) {
         var apiBtn = e.target.closest('[data-api]');
         if (apiBtn) {
@@ -1380,6 +1443,12 @@
 
         var ptab = t.closest('[data-ptab]');
         if (ptab) { state.palettePhase = ptab.getAttribute('data-ptab'); renderProcessModule(); return; }
+
+        if (t.id === 'togglePaletteBtn') {
+          state.paletteOpen = !state.paletteOpen;
+          renderProcessModule();
+          return;
+        }
 
         var addProc = t.closest('[data-add-proc]');
         if (addProc) {
@@ -1571,6 +1640,17 @@
           }
           renderProcessModule(); updateOutput(); return;
         }
+        var pqs = t.getAttribute('data-pquick-sel');
+        if (pqs) {
+          var qval = t.value;
+          if (qval) {
+            var arrQ = getByPath(state.recipe, pqs);
+            if (!Array.isArray(arrQ)) { arrQ = []; setByPath(state.recipe, pqs, arrQ); }
+            if (arrQ.indexOf(qval) < 0) arrQ.push(qval);
+            renderProcessModule(); updateOutput();
+          }
+          return;
+        }
         var qt = t.getAttribute('data-qtoggle');
         if (qt) {
           if (t.checked) {
@@ -1674,6 +1754,16 @@
     }
 
     // 右侧输出面板选项与导出
+    var statusPill = el('rcpStatusPill');
+    if (statusPill) statusPill.addEventListener('click', function () {
+      var checksHost = el('rcpChecks');
+      var next = checksHost ? checksHost.hidden : !state.checksExpanded;
+      state.checksExpanded = next;
+      if (checksHost) {
+        checksHost.hidden = !next;
+        statusPill.setAttribute('aria-expanded', next ? 'true' : 'false');
+      }
+    });
     var anchorToggle = el('toggleAnchors');
     if (anchorToggle) anchorToggle.addEventListener('change', function () {
       state.useAnchors = anchorToggle.checked; updateOutput();
@@ -1697,11 +1787,11 @@
 
     var copyYamlBtn = el('copyYamlBtn');
     if (copyYamlBtn) copyYamlBtn.addEventListener('click', function () {
-      copyText(serializeYaml(), copyYamlBtn, '复制 YAML');
+      copyText(serializeYaml(), copyYamlBtn, '复制');
     });
     var copyCliBtn = el('copyCliBtn');
     if (copyCliBtn) copyCliBtn.addEventListener('click', function () {
-      copyText(el('cliPreviewCode').textContent, copyCliBtn, '复制命令');
+      copyText(el('cliPreviewCode').textContent, copyCliBtn, '复制');
     });
     var dlYamlBtn = el('downloadYamlBtn');
     if (dlYamlBtn) dlYamlBtn.addEventListener('click', function () {

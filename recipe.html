@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化配方拼图 · 大模型量化知识库</title>
-<meta name="description" content="参考 Ascend/msmodelslim 配置规范与存量 lab_practice 配方，交互式拼装并校验可执行的 YAML 量化配方文档。">
+<meta name="description" content="参考 Ascend/msmodelslim 配置规范与存量 lab_practice 配方，交互式拼装并导出可执行 YAML 量化配方文档。">
 <link rel="stylesheet" href="assets/site.css?v=23">
-<link rel="stylesheet" href="assets/recipe.css?v=1">
+<link rel="stylesheet" href="assets/recipe.css?v=2">
 </head>
 <body data-page="recipe" data-crumb="配方拼图">
 
@@ -15,55 +15,44 @@
 
 <main id="main">
   <div class="wrap" id="recipeApp">
-    <div class="page-head">
-      <div class="eyebrow">YAML Recipe Puzzle · msModelSlim v1</div>
+    <div class="page-head rcp-head">
+      <div class="eyebrow">YAML Recipe Builder · msModelSlim v1</div>
       <h1>量化配方拼图</h1>
       <p class="lead">
-        将量化模式、离群值抑制、粒度配置与保存格式拆成可拼接的积木。
-        参考 <code>Ascend/msmodelslim</code> 的配置规范与存量 <code>lab_practice</code> 配方，实时生成并校验可执行 YAML 文档。
+        按协议、调度校准、处理器链与保存格式拼装积木，实时生成并校验可执行的 <code>Ascend/msmodelslim</code> YAML 配方。
       </p>
-      <div class="meta">
-        <a class="badge cat" href="#r-presets">从存量配方起步</a>
-        <a class="badge ghost" href="#r-builder">交互式拼图工作台</a>
-        <a class="badge ghost" href="#r-schema">字段与选项速查</a>
-        <a class="badge ghost" href="https://gitcode.com/Ascend/msmodelslim/tree/master/lab_practice" target="_blank" rel="noopener">msmodelslim lab_practice ↗</a>
-      </div>
     </div>
 
-    <section class="block" id="r-presets">
-      <h2><span class="num">01</span>从存量配方或模板起步</h2>
-      <p>
-        点击任意存量配方载入完整拼图，随后可按需要增删处理器、调整位宽或修改模块匹配规则；也可从空白模板开始拼装。
-      </p>
-
-      <div class="rcp-presets-bar">
-        <div class="rcp-cat-pills" id="presetCats" role="group" aria-label="按模型与场景筛选存量配方"></div>
-        <div class="rcp-preset-search">
-          <input id="presetQ" type="search" placeholder="搜索模型、模式或算子（如 Qwen3、MXFP4、FA3）" aria-label="搜索存量配方">
+    <section class="rcp-preset-shell" id="r-presets" aria-label="存量配方模板">
+      <div class="rcp-preset-bar">
+        <div class="rcp-preset-current" id="presetCurrent"></div>
+        <div class="rcp-preset-bar-actions">
+          <button type="button" class="rcp-bar-btn" id="togglePresetDrawer" aria-expanded="false" aria-controls="presetDrawer">
+            浏览存量配方 (20) ▾
+          </button>
+          <button type="button" class="rcp-bar-btn ghost" id="resetBlankBtn">重置空白</button>
         </div>
       </div>
 
-      <div class="rcp-preset-grid" id="presetGrid"></div>
-
-      <div class="rcp-preset-foot">
-        <span class="small" id="presetSourceNote">载入预设后可在下方自由修改。</span>
-        <button type="button" class="ghost-btn" id="resetBlankBtn">重置为 W8A8 空白起步</button>
+      <div class="rcp-preset-drawer" id="presetDrawer" hidden>
+        <div class="rcp-presets-filter">
+          <div class="rcp-cat-pills" id="presetCats" role="group" aria-label="按模型与场景筛选存量配方"></div>
+          <div class="rcp-preset-search">
+            <input id="presetQ" type="search" placeholder="搜索模型、位宽或算子…" aria-label="搜索存量配方">
+          </div>
+        </div>
+        <div class="rcp-preset-grid" id="presetGrid"></div>
       </div>
     </section>
 
-    <section class="block" id="r-builder">
-      <h2><span class="num">02</span>交互式配方拼图工作台</h2>
-      <p>
-        左侧按 YAML 四段结构拼装协议、调度校准、处理器链与保存器；右侧实时生成语法高亮 YAML、执行规范校验与 <code>msmodelslim quant</code> 启动命令。
-      </p>
-
+    <section class="rcp-builder-sec" id="r-builder" aria-label="配方拼图工作台">
       <div class="rcp-workbench">
         <div class="rcp-stack">
           <article class="rcp-module" id="pzHeader">
             <div class="rcp-module-head">
               <span class="rcp-module-no">A</span>
-              <h3>协议头与元数据</h3>
-              <span class="rcp-module-sub">apiversion + metadata</span>
+              <h3>协议与元数据</h3>
+              <span class="rcp-module-sub">apiversion · metadata</span>
             </div>
             <div class="rcp-module-body" id="pzHeaderBody"></div>
           </article>
@@ -71,8 +60,8 @@
           <article class="rcp-module" id="pzRuntime">
             <div class="rcp-module-head">
               <span class="rcp-module-no">B</span>
-              <h3>执行调度、校准集与协议扩展</h3>
-              <span class="rcp-module-sub">spec.runner · dataset · prior</span>
+              <h3>调度与校准集</h3>
+              <span class="rcp-module-sub">runner · dataset</span>
             </div>
             <div class="rcp-module-body" id="pzRuntimeBody"></div>
           </article>
@@ -80,8 +69,8 @@
           <article class="rcp-module" id="pzProcess">
             <div class="rcp-module-head">
               <span class="rcp-module-no">C</span>
-              <h3>处理器流水线拼图</h3>
-              <span class="rcp-module-sub">spec.process / per_expert</span>
+              <h3>处理器流水线</h3>
+              <span class="rcp-module-sub">spec.process</span>
             </div>
             <div class="rcp-module-body" id="pzProcessBody"></div>
           </article>
@@ -89,111 +78,101 @@
           <article class="rcp-module" id="pzSave">
             <div class="rcp-module-head">
               <span class="rcp-module-no">D</span>
-              <h3>落盘格式与分片设置</h3>
+              <h3>导出保存格式</h3>
               <span class="rcp-module-sub">spec.save</span>
             </div>
             <div class="rcp-module-body" id="pzSaveBody"></div>
           </article>
         </div>
 
-        <aside class="rcp-preview" aria-label="YAML 配方实时输出与校验">
-          <div class="rcp-preview-card">
-            <div class="rcp-preview-head">
-              <b>配方体检与摘要</b>
-              <span class="badge cat">msmodelslim 校验</span>
-            </div>
-            <div class="rcp-summary-pills" id="rcpSummary"></div>
-            <div class="rcp-checks" id="rcpChecks" aria-live="polite"></div>
-          </div>
-
-          <div class="rcp-preview-card">
-            <div class="rcp-preview-opts">
-              <label class="rcp-switch"><input type="checkbox" id="toggleAnchors" checked> 使用 YAML 锚点复用 <code>qconfig</code></label>
-              <label class="rcp-switch"><input type="checkbox" id="toggleComments"> 附加中文注释</label>
-            </div>
-            <div class="rcp-yaml-wrap">
-              <div class="rcp-yaml-bar">
+        <aside class="rcp-preview" aria-label="YAML 配方实时输出">
+          <div class="rcp-preview-card rcp-yaml-card">
+            <div class="rcp-yaml-bar">
+              <div class="rcp-yaml-title">
                 <span id="yamlFilename">quant_recipe.yaml</span>
-                <div class="rcp-yaml-actions">
-                  <button type="button" class="rcp-yaml-btn" id="copyYamlBtn">复制 YAML</button>
-                  <button type="button" class="rcp-yaml-btn primary" id="downloadYamlBtn">下载 .yaml</button>
-                </div>
+                <button type="button" class="rcp-status-pill ok" id="rcpStatusPill" aria-expanded="false">✓ 校验通过</button>
               </div>
-              <pre class="rcp-yaml-code"><code id="yamlPreviewCode"></code></pre>
+              <div class="rcp-yaml-actions">
+                <label class="rcp-yaml-opt"><input type="checkbox" id="toggleAnchors" checked> 锚点</label>
+                <label class="rcp-yaml-opt"><input type="checkbox" id="toggleComments"> 注释</label>
+                <button type="button" class="rcp-yaml-btn" id="copyYamlBtn">复制</button>
+                <button type="button" class="rcp-yaml-btn primary" id="downloadYamlBtn">下载</button>
+              </div>
             </div>
+            <div class="rcp-checks" id="rcpChecks" aria-live="polite" hidden></div>
+            <pre class="rcp-yaml-code"><code id="yamlPreviewCode"></code></pre>
           </div>
 
-          <div class="rcp-preview-card">
-            <div class="rcp-preview-head">
-              <b>配套执行命令</b>
-              <button type="button" class="rcp-mini-btn" id="copyCliBtn">复制命令</button>
+          <div class="rcp-preview-card rcp-cli-card">
+            <div class="rcp-cli-head">
+              <span>CLI 命令</span>
+              <button type="button" class="rcp-mini-btn" id="copyCliBtn">复制</button>
             </div>
-            <div class="rcp-cli-box">
-              <pre><code id="cliPreviewCode"></code></pre>
-            </div>
+            <pre class="rcp-cli-pre"><code id="cliPreviewCode"></code></pre>
           </div>
         </aside>
       </div>
       <noscript><div class="callout warn"><b>需要 JavaScript</b><p>交互式配方拼图依赖浏览器端脚本生成与校验 YAML 文档。</p></div></noscript>
     </section>
 
-    <section class="block" id="r-schema">
-      <h2><span class="num">03</span>拼图选项与仓库规范对照</h2>
-      <p>
-        每个拼图块的枚举值均对应 <code>Ascend/msmodelslim</code> 的配置插件与注册量化器；修改时可对照下表确认参数边界与关联章节。
-      </p>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>YAML 区块</th>
-              <th>关键选项（来自仓库规范）</th>
-              <th>约束与常见组合</th>
-              <th>深入阅读</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>apiversion</code></td>
-              <td><code>modelslim_v1</code> · <code>multimodal_vlm_modelslim_v1</code> · <code>multimodal_sd_modelslim_v1</code></td>
-              <td>SD 协议仅支持 <code>layer_wise</code> 且不支持 <code>adapt_rotation</code>；VLM 支持 <code>default_text</code></td>
-              <td><a href="pipeline.html#s5">环节 05 参数配置</a></td>
-            </tr>
-            <tr>
-              <td><code>spec.runner</code></td>
-              <td><code>auto</code> · <code>layer_wise</code> · <code>dp_layer_wise</code> · <code>model_wise</code></td>
-              <td><code>auto</code> 单卡走逐层、多卡走数据并行逐层；70B+ 模型建议保持逐层执行</td>
-              <td><a href="methods.html#md4">逐层流水线与显存</a></td>
-            </tr>
-            <tr>
-              <td><code>spec.process</code></td>
-              <td>变换（<code>quarot</code> / <code>adapt_rotation</code>）→ 抑制（<code>iter_smooth</code> / <code>flex_smooth_quant</code> / <code>flex_awq_ssz</code>）→ 量化（<code>linear_quant</code> / <code>fa3_quant</code> / <code>dynamic_cache</code>）</td>
-              <td>先旋转或平滑分布，再做线性量化；<code>fa3_quant</code> 中 <code>qconfig</code> 与 <code>details</code> 互斥</td>
-              <td><a href="practices.html#p2">算法组合与执行顺序</a></td>
-            </tr>
-            <tr>
-              <td><code>qconfig</code></td>
-              <td><code>dtype</code>（int8/int4/mxfp8/mxfp4/fp8_e4m3）· <code>scope</code>（per_channel/per_token/per_block/per_group/pd_mix）· <code>method</code>（minmax/ssz/gptq/ceil_x/autoround）</td>
-              <td>激活端不含 <code>gptq</code>/<code>ssz</code>；<code>per_block</code> 通常搭配 <code>mxfp8</code>/<code>mxfp4</code>（<code>ext.axes: -1</code>）</td>
-              <td><a href="modes.html">量化模式与组合约束</a></td>
-            </tr>
-            <tr>
-              <td><code>spec.dataset</code></td>
-              <td><code>mix_calib.jsonl</code> · <code>qwen3_cot.json</code> · <code>calibImages</code> · <code>qwen3_cot_vlm_text</code> · <code>wan2_2_t2v</code></td>
-              <td>相对名称自动寻址 <code>lab_calib/</code>；多模态任务须保持样本模态同质</td>
-              <td><a href="practices.html#p1">校准集与数据隔离</a></td>
-            </tr>
-            <tr>
-              <td><code>spec.save</code></td>
-              <td><code>ascendv1_saver</code> · <code>mindie_format_saver</code> · <code>compressed_tensors</code></td>
-              <td>昇腾 LLM/VLM 常用 <code>ascendv1_saver</code>（分片 4GB）；生成模型常用 <code>mindie_format_saver</code>（0 不分片）</td>
-              <td><a href="hardware.html#h-format">格式 × 引擎矩阵</a></td>
-            </tr>
-          </tbody>
-        </table>
+    <details class="rcp-ref-details" id="r-schema">
+      <summary>
+        <span>规范字段与知识库章节对照</span>
+        <span class="rcp-ref-hint">展开速查表 ▾</span>
+      </summary>
+      <div class="rcp-ref-body">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>YAML 区块</th>
+                <th>可选值（Ascend/msmodelslim）</th>
+                <th>关键约束</th>
+                <th>延伸阅读</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>apiversion</code></td>
+                <td><code>modelslim_v1</code> · <code>multimodal_vlm_modelslim_v1</code> · <code>multimodal_sd_modelslim_v1</code></td>
+                <td>SD 仅支持 <code>layer_wise</code> 且不支持 <code>adapt_rotation</code></td>
+                <td><a href="pipeline.html#s5">环节 05 参数配置</a></td>
+              </tr>
+              <tr>
+                <td><code>spec.runner</code></td>
+                <td><code>auto</code> · <code>layer_wise</code> · <code>dp_layer_wise</code> · <code>model_wise</code></td>
+                <td><code>auto</code> 单卡逐层、多卡数据并行；大模型保持逐层</td>
+                <td><a href="methods.html#md4">逐层流水线与显存</a></td>
+              </tr>
+              <tr>
+                <td><code>spec.process</code></td>
+                <td>旋转（<code>quarot</code>）→ 抑制（<code>iter_smooth</code> / <code>flex_awq_ssz</code>）→ 量化（<code>linear_quant</code> / <code>fa3_quant</code>）</td>
+                <td>先抑制再量化；<code>fa3_quant</code> 中 <code>qconfig</code> 与 <code>details</code> 互斥</td>
+                <td><a href="practices.html#p2">算法组合与顺序</a></td>
+              </tr>
+              <tr>
+                <td><code>qconfig</code></td>
+                <td><code>int8</code> / <code>int4</code> / <code>mxfp8</code> / <code>mxfp4</code> / <code>fp8_e4m3</code></td>
+                <td>激活不含 <code>gptq</code>/<code>ssz</code>；<code>per_block</code> 配 <code>ext.axes: -1</code></td>
+                <td><a href="modes.html">量化模式与约束</a></td>
+              </tr>
+              <tr>
+                <td><code>spec.dataset</code></td>
+                <td><code>mix_calib.jsonl</code> · <code>qwen3_cot.json</code> · <code>calibImages</code> · <code>wan2_2_t2v</code></td>
+                <td>相对名称自动寻址 <code>lab_calib/</code>；多模态样本须同质</td>
+                <td><a href="practices.html#p1">校准集与隔离</a></td>
+              </tr>
+              <tr>
+                <td><code>spec.save</code></td>
+                <td><code>ascendv1_saver</code> · <code>mindie_format_saver</code> · <code>compressed_tensors</code></td>
+                <td>LLM/VLM 常用 <code>ascendv1_saver</code>；SD 常用 <code>mindie_format_saver</code></td>
+                <td><a href="hardware.html#h-format">格式 × 引擎矩阵</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </section>
+    </details>
   </div>
 </main>
 
@@ -217,7 +196,7 @@
 
 <script src="assets/data.js?v=7"></script>
 <script src="assets/recipe-data.js?v=1"></script>
-<script src="assets/recipe.js?v=1"></script>
+<script src="assets/recipe.js?v=2"></script>
 <script src="assets/site.js?v=16"></script>
 </body>
 </html>
