@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>硬件与部署 · 大模型量化知识库</title>
 <meta name="description" content="昇腾硬件平台与推理引擎对量化模式的支持差异、导出格式与引擎的匹配关系、部署前检查清单。">
-<link rel="stylesheet" href="assets/site.css?v=23">
+<link rel="stylesheet" href="assets/site.css?v=24">
 </head>
 <body data-page="hardware" data-crumb="硬件与部署">
 
@@ -256,11 +256,11 @@
         <table>
           <thead><tr><th>模型</th><th>已记录的模式</th><th>其余模式</th></tr></thead>
           <tbody>
-            <tr><td>Qwen3.6-27B</td><td>W8A8，见 <a href="benchmarks.html#algo-b-qwen36">实测</a></td><td>知识库尚未给出统一数值</td></tr>
-            <tr><td>Qwen3-32B</td><td>W8A8，见 <a href="benchmarks.html#algo-b-qwen3-32b">实测</a></td><td>知识库尚未给出统一数值</td></tr>
-            <tr><td>Kimi-K3</td><td>W4A8，见 <a href="benchmarks.html#algo-b-kimi-k3">实测</a>；结构见 <a href="algorithms.html#algo-d-arch-kimi-k3">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-            <tr><td>DeepSeek-V4-Flash</td><td>W8A8，见 <a href="benchmarks.html#algo-b-deepseek-v4">实测</a></td><td>知识库尚未给出统一数值。3D 的 V4.1 Flash 与 V4-Pro 不是这个检查点</td></tr>
-            <tr><td>Step-3.7-Flash</td><td>W8A8 MXFP8，见 <a href="benchmarks.html#algo-b-step37">实测</a></td><td>知识库尚未给出统一数值。3D 的 Step 3.5 Flash 不是这个检查点</td></tr>
+            <tr><td>Qwen3.6-27B</td><td>W8A8，见 <a href="benchmarks.html#algo-b-qwen36">实测</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+            <tr><td>Qwen3-32B</td><td>W8A8，见 <a href="benchmarks.html#algo-b-qwen3-32b">实测</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+            <tr><td>Kimi-K3</td><td>W4A8，见 <a href="benchmarks.html#algo-b-kimi-k3">实测</a>；结构见 <a href="algorithms.html#algo-d-arch-kimi-k3">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+            <tr><td>DeepSeek-V4-Flash</td><td>W8A8，见 <a href="benchmarks.html#algo-b-deepseek-v4">实测</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span>（3D 的 V4.1 Flash 与 V4-Pro 非该检查点）</td></tr>
+            <tr><td>Step-3.7-Flash</td><td>W8A8 MXFP8，见 <a href="benchmarks.html#algo-b-step37">实测</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span>（3D 的 Step 3.5 Flash 非该检查点）</td></tr>
 
 
 
@@ -271,15 +271,15 @@
 
           </tbody>
         </table>
-      </div><details class="card" style="margin-top:14px"><summary>仅有结构对照、尚无量化案例的 8 个模型</summary><p class="small muted">这些记录不构成模式支持或精度结论；按需查看结构入口。</p><div class="table-wrap"><table><thead><tr><th>模型</th><th>结构记录</th><th>证据边界</th></tr></thead><tbody><tr><td>Original Transformer</td><td>无量化案例</td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>DeepSeek V4.1 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v41">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>DeepSeek V4（Pro 配置）</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v4">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>Qwen3.8-Flash-Next</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-qwen38">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>GLM-5</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-glm5">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>Gemma 4 31B</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-gemma4">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>MiniMax M2.5</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-minimax">条目</a></td><td>知识库尚未给出统一数值</td></tr>
-<tr><td>Step 3.5 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-step35">条目</a></td><td>知识库尚未给出统一数值</td></tr></tbody></table></div></details>
-      <p class="t-cap">模型 × 模式只连接已经存在的案例或 3D 结构。没有格子被填成推测的精度。</p>
+      </div><details class="card" style="margin-top:14px"><summary>仅有结构对照、尚无量化案例的 8 个模型</summary><p class="small muted">这些记录不构成模式支持或精度结论；按需查看结构入口。</p><div class="table-wrap"><table><thead><tr><th>模型</th><th>结构记录</th><th>证据边界</th></tr></thead><tbody><tr><td>Original Transformer</td><td>无量化案例</td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>DeepSeek V4.1 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v41">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>DeepSeek V4（Pro 配置）</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v4">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>Qwen3.8-Flash-Next</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-qwen38">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>GLM-5</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-glm5">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>Gemma 4 31B</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-gemma4">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>MiniMax M2.5</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-minimax">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+<tr><td>Step 3.5 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-step35">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr></tbody></table></div></details>
+      <p class="t-cap">模型 × 模式只连接已经存在的案例或 3D 结构；「—」表示本库暂无公开统一数值，不作推测。</p>
 
       <h3 class="sub" id="h-versions">版本矩阵</h3>
       <p>知识库里成对出现的框架版本只有快速入门这一处。其他引擎和模型不沿用这对数。</p>
@@ -287,10 +287,10 @@
         <table>
           <thead><tr><th>对象</th><th>量化阶段</th><th>推理阶段</th><th>说明</th></tr></thead>
           <tbody>
-            <tr><td>transformers，Qwen3.6-27B / vLLM-Ascend 快速入门</td><td>5.2.0</td><td>4.57.6</td><td>只见于该案例与 vLLM-Ascend 条目</td></tr>
-            <tr><td>MindIE / MindIE SD</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td><td>条目只要求版本匹配，没有版本号</td></tr>
-            <tr><td>SGLang</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td><td>适配成熟度按版本确认，版本号本身未记录</td></tr>
-            <tr><td>其余模型的 transformers</td><td>知识库尚未给出统一数值</td><td>知识库尚未给出统一数值</td><td>不能把 5.2.0 / 4.57.6 外推到其他模型</td></tr>
+            <tr><td>transformers · Qwen3.6-27B / <a id="algo-e-vllm-ascend" href="algorithms.html#algo-e-vllm-ascend">vLLM-Ascend</a> 快速入门</td><td>5.2.0</td><td>4.57.6</td><td>只见于该案例与 vLLM-Ascend 条目</td></tr>
+            <tr><td><a id="algo-e-mindie" href="algorithms.html#algo-e-mindie">MindIE</a> / <a id="algo-e-mindie-sd" href="algorithms.html#algo-e-mindie-sd">MindIE SD</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td>条目只要求版本匹配，未记录具体版本号</td></tr>
+            <tr><td><a id="algo-e-sglang" href="algorithms.html#algo-e-sglang">SGLang</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td>适配成熟度按版本确认，版本号本身未记录</td></tr>
+            <tr><td>其余模型的 transformers</td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td>不能把 5.2.0 / 4.57.6 外推到其他模型</td></tr>
           </tbody>
         </table>
       </div>
@@ -388,10 +388,10 @@
         <table>
           <thead><tr><th>导出格式</th><th>主要消费方</th><th>能力上限</th><th>明显限制</th></tr></thead>
           <tbody>
-            <tr><td><a href="#algo-f-ascendv1">AscendV1</a></td><td>vLLM-Ascend、MindIE</td><td>逐层标注量化类型，覆盖 20+ 模式，支持分布式导出</td><td>跨生态通用性弱</td></tr>
-            <tr><td><a href="#algo-f-compressed-tensors">compressed-tensors</a></td><td>HF 生态、vLLM 系</td><td>ModelSlim 当前 handler：W8A8 静态 / 动态</td><td>该导出器不支持 KV 与分布式导出；Ascend 私有加载参数不适用于此产物</td></tr>
-            <tr><td><a href="#algo-f-mindie">MindIE SD</a></td><td>MindIE SD</td><td>面向多模态生成</td><td>需配合多模态生成配置协议</td></tr>
-            <tr><td><a href="#algo-f-modelslim-convert">modelslim_convert</a></td><td>格式转换</td><td>FP8 block / INT4 packed / FLOAT / MXFP8 之间转换</td><td>纯权重转换，不重新做校准</td></tr>
+            <tr id="algo-f-ascendv1"><td><a href="algorithms.html#algo-f-ascendv1">AscendV1</a></td><td>vLLM-Ascend、MindIE</td><td>逐层标注量化类型，覆盖 20+ 模式，支持分布式导出</td><td>跨生态通用性弱</td></tr>
+            <tr id="algo-f-compressed-tensors"><td><a href="algorithms.html#algo-f-compressed-tensors">compressed-tensors</a></td><td>HF 生态、vLLM 系</td><td>ModelSlim 当前 handler：W8A8 静态 / 动态</td><td>该导出器不支持 KV 与分布式导出；Ascend 私有加载参数不适用于此产物</td></tr>
+            <tr id="algo-f-mindie"><td><a href="algorithms.html#algo-f-mindie">MindIE SD</a></td><td>MindIE SD</td><td>面向多模态生成</td><td>需配合多模态生成配置协议</td></tr>
+            <tr id="algo-f-modelslim-convert"><td><a href="algorithms.html#algo-f-modelslim-convert">modelslim_convert</a></td><td>格式转换</td><td>FP8 block / INT4 packed / FLOAT / MXFP8 之间转换</td><td>纯权重转换，不重新做校准</td></tr>
           </tbody>
         </table>
       </div>
@@ -405,7 +405,7 @@
     <p class="small muted">核对依据：<a href="https://gitcode.com/Ascend/msmodelslim/blob/1520f29827939977b035abd6da0e0c91b7ac5b6d/msmodelslim/format/compressed_tensors_format/compressed_tensors.py" target="_blank" rel="noopener">ModelSlim 导出 handler</a>；<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/examples/quantization_kv_cache/README.md" target="_blank" rel="noopener">llm-compressor KV 示例</a>支持 <code>kv_cache_scheme</code> 并导出压缩检查点，说明生态能力不能由单一保存器限定。</p></section>
 
 <section class="block" id="h-performance">
-      <h2>性能收益：先确认瓶颈与内核</h2>
+      <h2><span class="num">05</span>性能收益：先确认瓶颈与内核</h2>
       <p>低位宽能减少张量存储，但服务吞吐还取决于访存、计算、反量化与调度的总成本。位宽比不能直接换算为加速倍数。</p>
       <div class="table-wrap"><table><thead><tr><th>场景</th><th>可能的收益路径</th><th>验证条件</th></tr></thead><tbody>
         <tr><td>带宽受限的 decode</td><td>W4A16 等 weight-only 减少权重读取，融合解包/反量化后仍可能提速</td><td>确认实际打包格式、融合 kernel、批大小与权重复用；额外反量化成本可能抵消收益</td></tr>
@@ -416,7 +416,7 @@
       <p>记录硬件、版本、模型 revision、实际算子路径、批大小、输入/输出长度与并发；分别报告 TTFT、TPOT、tokens/s 和峰值显存。质量协议见 <a href="benchmarks.html#b-eval">实测页</a>。Transformers 等库是否加速取决于已启用的后端，不能仅凭库名下结论。</p>
     </section>
     <section class="block">
-      <h2><span class="num">05</span>部署前检查清单</h2>
+      <h2><span class="num">06</span>部署前检查清单</h2>
       <p>
         部署阶段真正需要核对的是两类事项：<strong>产物是否完整可加载</strong>、<strong>运行时是否与量化阶段一致</strong>。
         这两类事项不通过，精度与性能均无从谈起。
@@ -449,40 +449,6 @@
         </div>
       </div>
     </section>
-
-    <section class="block">
-      <h2><span class="num">06</span>推理引擎在哪里</h2>
-      <p>原理与配置在 <a href="algorithms.html">条目索引</a>。</p>
-      <div class="algo-list" id="engineCards">
-        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
-        <div class="card">
-          <h3 class="group-head"><span class="dot" style="background:#0f7b6c"></span>部署引擎</h3>
-          <ul class="small mb0">
-            <li id="algo-e-vllm-ascend"><a href="algorithms.html#algo-e-vllm-ascend"><b>vLLM-Ascend 推理部署</b></a><span class="muted"> · vLLM-Ascend</span></li>
-            <li id="algo-e-mindie"><a href="algorithms.html#algo-e-mindie"><b>MindIE 推理引擎</b></a><span class="muted"> · MindIE</span></li>
-            <li id="algo-e-mindie-sd"><a href="algorithms.html#algo-e-mindie-sd"><b>MindIE SD 多模态生成引擎</b></a><span class="muted"> · MindIE SD</span></li>
-            <li id="algo-e-sglang"><a href="algorithms.html#algo-e-sglang"><b>SGLang 推理框架</b></a><span class="muted"> · SGLang</span></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="block">
-      <h2><span class="num">07</span>导出格式在哪里</h2>
-      <p>条目全文在 <a href="algorithms.html">条目索引</a>。</p>
-      <div class="algo-list" id="formatCards">
-        <!-- 静态目录：site.js 在数据就绪后整段替换，避免与交互列表重复 -->
-        <div class="card">
-          <h3 class="group-head"><span class="dot" style="background:#4c6578"></span>导出格式</h3>
-          <ul class="small mb0">
-            <li id="algo-f-ascendv1"><a href="algorithms.html#algo-f-ascendv1"><b>ascendv1_saver 昇腾量化格式</b></a><span class="muted"> · ascendv1_saver</span></li>
-            <li id="algo-f-compressed-tensors"><a href="algorithms.html#algo-f-compressed-tensors"><b>compressed_tensors 通用格式</b></a><span class="muted"> · compressed_tensors</span></li>
-            <li id="algo-f-mindie"><a href="algorithms.html#algo-f-mindie"><b>mindie_format_saver MindIE 格式</b></a><span class="muted"> · mindie_format_saver</span></li>
-            <li id="algo-f-modelslim-convert"><a href="algorithms.html#algo-f-modelslim-convert"><b>modelslim_convert 格式转换</b></a><span class="muted"> · modelslim_convert</span></li>
-          </ul>
-        </div>
-      </div>
-    </section>
   </div>
 </main>
 
@@ -495,6 +461,7 @@
     <div class="fcol">
       <b>本页相关</b>
       <div class="links">
+        <a href="recipe.html">配方拼图</a>
         <a href="pipeline.html#s9">环节 09 导出</a>
         <a href="pipeline.html#s10">环节 10 部署验证</a>
         <a href="modes.html">量化模式</a>
@@ -503,7 +470,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=7"></script>
-<script src="assets/site.js?v=16"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/site.js?v=18"></script>
 </body>
 </html>

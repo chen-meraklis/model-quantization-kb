@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
-<link rel="stylesheet" href="assets/site.css?v=23">
+<link rel="stylesheet" href="assets/site.css?v=24">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -301,6 +301,14 @@
               <p>投影被融合、参数名不一致、旁路层未单独处理，均按 <a href="practices.html#p4">工程实践的失败对照</a> 查证。先核对描述文件与实际保存的张量，此处不再另列排查表。</p>
             </div>
           </div>
+
+          <div class="bridge-cta">
+            <div>
+              <b>把机制落实为配置文件</b>
+              <p>在配方拼图页选择离群值抑制（Smooth / QuaRot / AWQ）与线性层 / FA3 处理器，实时预览并导出 YAML。</p>
+            </div>
+            <a class="btn primary" href="recipe.html?preset=qwq-32b-w8a8">打开配方拼图 →</a>
+          </div>
         </section>
 
         <section class="block">
@@ -340,6 +348,7 @@
     <div class="fcol">
       <b>本页相关</b>
       <div class="links">
+        <a href="recipe.html">配方拼图</a>
         <a href="concepts.html#c3">量化粒度</a>
         <a href="practices.html#p2">算法组合顺序</a>
         <a href="hardware.html#h-format">格式 × 引擎</a>
@@ -348,7 +357,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=7"></script>
-<script src="assets/site.js?v=16"></script>
+<script src="assets/data.js?v=8"></script>
+<script src="assets/site.js?v=18"></script>
 </body>
 </html>
