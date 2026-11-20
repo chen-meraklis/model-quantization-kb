@@ -12,6 +12,7 @@
     { k: 'runtime', group: 'basics', href: 'runtime.html', label: '二维架构', d: '逐层探索模型结构、运行流程与量化落点' },
     { k: 'modes', group: 'selection', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
     { k: 'methods', group: 'selection', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
+    { k: 'recipe', group: 'selection', href: 'recipe.html', label: '配方拼图', d: '参考 Ascend/msmodelslim 交互式拼装并导出 YAML 量化配方' },
     { k: 'pipeline', group: 'delivery', href: 'pipeline.html', label: '端到端流程', d: '从模型分析到部署交付的流程与产物' },
     { k: 'practices', group: 'delivery', href: 'practices.html', label: '工程实践', d: '校准、显存、精度回归与常见故障处理' },
     { k: 'hardware', group: 'delivery', href: 'hardware.html', label: '硬件与部署', d: '硬件平台、推理引擎与导出格式的对应关系' },
