@@ -127,7 +127,7 @@ const RAW = [
  hw:'Atlas A2 / A3 / Ascend 950PR&950DT 通用入口；vLLM-Ascend、SGLang、MindIE。',
  lim:'需校准集；激活离群明显时先做 SmoothQuant / QuaRot，或切 per-token 动态。',
  cfg:'act: per_tensor / int8 / 可非对称 / minmax；weight: per_channel / int8 / symmetric / minmax',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_static.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_static.md'},
 
 {id:'m-w8a8d',name:'W8A8 动态量化',en:'W8A8 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:2,
  grp:'linear', w:'INT8 per-channel / per-group', a:'INT8 per-token', acq:'权重静态 · 激活动态', note:'免校准，分布自适应',
@@ -140,7 +140,7 @@ const RAW = [
  hw:'Atlas A2 / A3 / 950PR&950DT；需框架支持逐 token 参数计算。',
  lim:'依赖逐 token 动态量化算子；4bit 激活场景仍需离群抑制兜底。',
  cfg:'act: per_token / int8 / symmetric / minmax；weight: per_channel 或 per_group / int8 / symmetric',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_dynamic.md'},
 
 {id:'m-w8a16',name:'W8A16 静态量化',en:'W8A16 Static',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:1,cost:1,
  grp:'linear', w:'INT8 per-channel / per-group', a:'FP16（不量化）', acq:'权重静态', note:'<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
@@ -153,7 +153,7 @@ const RAW = [
  hw:'MindIE 路径已验证；transformers 通用适配器支持 w8a16，具体以引擎版本为准。',
  lim:'节省权重存储与访存；部署前确认引擎的打包格式和反量化路径。',
  cfg:'weight: per_channel 或 per_group / int8；act 不量化；--quant_type w8a16',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a16_static.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a16_static.md'},
 
 {id:'m-w4a16',name:'W4A16 权重量化',en:'W4A16',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
  grp:'linear', w:'INT4', a:'FP16（不量化）', acq:'权重静态', note:'只压权重，精度 {na}；不宜套用 W8A16 的引擎结论',
@@ -179,7 +179,7 @@ const RAW = [
  hw:'Atlas A2 / A3 / 950PR&950DT；vLLM-Ascend、SGLang、MindIE。',
  lim:'需要 INT4×INT8 GEMM；低比特需配 SSZ / Flex AWQ SSZ 等算法。',
  cfg:'weight: int4 / per_channel / symmetric；act: per_token / int8 / symmetric；--quant_type w4a8',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a8_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w4a8_dynamic.md'},
 
 {id:'m-w4a4',name:'W4A4 动态量化',en:'W4A4 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:4,cost:3,
  grp:'linear', w:'INT4 per-channel / per-group', a:'INT4 per-token', acq:'激活动态', note:'4bit W/A，调优与回退风险较高',
@@ -192,7 +192,7 @@ const RAW = [
  hw:'Atlas A2 / A3 / 950PR&950DT 的低比特 INT 路径。',
  lim:'强烈依赖离群值抑制与可学习舍入；建议先做敏感层回退。',
  cfg:'weight: int4 / per_channel 或 per_group；act: per_token / int4；--quant_type w4a4',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a4_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w4a4_dynamic.md'},
 
 {id:'m-nvfp4',name:'NVFP4 权重量化',en:'NVFP4',axis:'对象',cat:'模式',steps:['s1','s5','s9'],risk:4,cost:3,
  grp:'linear', w:'位分配见<a href="algorithms.html?q=NVFP4">术语</a>', a:'{na}', acq:'全局 scale 需校准', note:'精度与芯片 {na}',
@@ -218,7 +218,7 @@ const RAW = [
  hw:'引擎范围见硬件页，不在模式条目里另写一套。',
  lim:'仅 pd_mix + int8 + 非对称 + minmax；改粒度或对称性需重新评估精度与解码开销。',
  cfg:'act: scope pd_mix / int8 / symmetric false / minmax；weight: per_channel / int8',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_pdmix.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_pdmix.md'},
 
 {id:'m-w8a8fp8',name:'W8A8 FP8 动态量化',en:'WFP8AFP8 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:2,
  grp:'linear', w:'FP8 (E4M3) per-channel', a:'FP8 (E4M3) per-token', acq:'激活动态', note:'动态范围较宽',
@@ -231,7 +231,7 @@ const RAW = [
  hw:'所引 ModelSlim 文档列出 vLLM-Ascend 与 Ascend 950PR&950DT 路径；不代表整个 FP8 生态的支持上限。',
  lim:'必须使用支持 FP8 GEMM 的硬件算子；导出模式为 WFP8AFP8_DYNAMIC。',
  cfg:'weight: fp8_e4m3 / per_channel；act: fp8_e4m3 / per_token；--quant_type w8a8f8',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_fp8_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_fp8_dynamic.md'},
 
 {id:'m-w8a8mx',name:'W8A8 MXFP8 动态量化',en:'W8A8 MXFP8',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:3,
  grp:'linear', w:'MXFP8 per-block', a:'MXFP8 per-block', acq:'权重静态 · 激活动态', note:'末维 32 对齐',
@@ -244,7 +244,7 @@ const RAW = [
  hw:'推荐 Ascend 950PR&950DT 系列产品；文档明确 Atlas A2 / A3 通常不可用。',
  lim:'需硬件或算子库原生支持 MX 格式；末维 32 对齐。',
  cfg:'weight / act: mxfp8 / per_block / symmetric；块长 32；--quant_type w8a8c8 不适用，需最佳实践 YAML',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_mx_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_mx_dynamic.md'},
 
 {id:'m-w4a8mx',name:'W4A8 MXFP 动态量化',en:'W4A8 MXFP',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:3,
  grp:'linear', w:'MXFP4 per-block', a:'MXFP8 per-block', acq:'权重静态 · 激活动态', note:'需 MXFP 部署路径',
@@ -257,7 +257,7 @@ const RAW = [
  hw:'推荐 Ascend 950PR&950DT 系列产品；Atlas A2 / A3 通常不可用。',
  lim:'需 MXFP4 / MXFP8 算子；导出枚举 W4A8_MXFP。',
  cfg:'weight: mxfp4 / per_block / 32；act: mxfp8 / per_block / 32',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a8_mx_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w4a8_mx_dynamic.md'},
 
 {id:'m-w4a4mx',name:'W4A4 MXFP4 动态量化',en:'W4A4 MXFP4',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:4,cost:3,
  grp:'linear', w:'MXFP4 per-block', a:'MXFP4 per-block', acq:'权重静态 · 激活动态', note:'4bit W/A，需计入块尺度开销',
@@ -270,7 +270,7 @@ const RAW = [
  hw:'推荐 Ascend 950PR&950DT 系列产品；需 MXFP4 算子。',
  lim:'需 MXFP4 支持；建议配合低比特权重量化算法与敏感层回退。',
  cfg:'weight / act: mxfp4 / per_block / symmetric；块长 32',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a4_mx_dynamic.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w4a4_mx_dynamic.md'},
 {id:'m-w4a4ds',name:'W4A4 MXFP4 双 Scale 量化',en:'W4A4 MXFP4 DualScale',axis:'对象',cat:'模式',pair:'dualscale',steps:['s1','s9','s10'],risk:4,cost:4,
  grp:'linear', w:'MXFP4 双 scale', a:'MXFP4 per-block', acq:'权重双 scale 静态 · 激活动态', note:'两级递进缩放',
  p:'在 MXFP4 的 32 元素块指数之外，再引入更大粒度的外层浮点尺度（如 dual_block_size=512）；权重侧采用两级静态缩放，激活侧动态统计，两级缩放递进吸收分布差异。',
@@ -282,7 +282,7 @@ const RAW = [
  hw:'MXFP4 dual_scale 专用 scope；NPU 显存 ≥64G。',
  lim:'不保证泛化到其他模型系列；内外层尺寸需整除张量最后维。',
  cfg:'scope: dual_scale / mxfp4 / symmetric；ext.dual_block_size: 512',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a4_mx_dualscale.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w4a4_mx_dualscale.md'},
 
 {id:'m-w8a8spr',name:'W8A8 稀疏量化',en:'W8A8S / W8A8SC',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
  grp:'sparse', w:'INT8（码本子集）', a:'INT8', acq:'静态', note:'W8A8S / W8A8SC；<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
@@ -295,7 +295,7 @@ const RAW = [
  hw:'需目标硬件压缩单元；Atlas 推理系列产品支持。',
  lim:'仍有校准依赖与 per-tensor 离群值敏感；导出类型 W8A8S，二次压缩 W8A8SC。',
  cfg:'--quant_type w8a8s；权重 per_channel / 激活 per_tensor / INT8',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_sparse.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_sparse.md'},
 
 {id:'m-floatsparse',name:'浮点稀疏量化',en:'W16A16S / W16A16SC',axis:'对象',cat:'模式',pair:'floatsparse',steps:['s1','s9','s10'],risk:3,cost:3,
  grp:'sparse', w:'16bit，权重置零稀疏', a:'16bit', acq:'静态', note:'W16A16S；<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
@@ -308,7 +308,7 @@ const RAW = [
  hw:'Atlas 推理系列产品压缩单元；该系列不支持 bfloat，需 torch_dtype=float16。',
  lim:'非量化 IR，不属于 AutoFakeQuantLinear；稀疏比例建议从 0.3 附近逐步调整。',
  cfg:'sparse_ratio: 0.3；include: ["*"]；exclude: ["*self_attn*"]',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_float_sparse.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_float_sparse.md'},
 
 {id:'m-svdquant',name:'SVDQuant 量化',en:'W4A4 MXFP4 SVD',axis:'对象',cat:'模式',pair:'svdquant',steps:['s1','s9','s10'],risk:3,cost:4,
  grp:'sparse', w:'低秩分解 + 残差低比特', a:'低比特', acq:'依赖配置', note:'配合 linear_quant 使用',
@@ -321,7 +321,7 @@ const RAW = [
  hw:'文档未指明具体芯片；依赖 SVD 分解与低比特残差量化算子。',
  lim:'目标层须为标准 torch.nn.Linear；三阶段 include/exclude 保持一致。',
  cfg:'alpha: 0.25；rank: 32；exclude: ["*blocks.0.*"]',
- src:'knowledge_base/quantization_mode/linear_layer_quantization/term_svdquant.md'},
+ src:'knowledge_base/quantization_schema/linear_layer_quantization/term_svdquant.md'},
 
 {id:'m-c8',name:'KVCache per-channel 量化',en:'C8 / KV Cache INT8',axis:'对象',cat:'模式',pair:'kvcache',steps:['s1','s9','s10'],risk:3,cost:2,
  grp:'kv', tensor:'缓存的 K / V', param:'INT8 per-channel（对称 / 非对称）', goal:'缓解长序列压力',
@@ -334,7 +334,7 @@ const RAW = [
  hw:'产品上纳入 C8。引擎范围见硬件页。',
  lim:'注意力 forward 须接受 DynamicCache 并调用 cache.update()；仅注册 INT8 per-channel。',
  cfg:'type: dynamic_cache；scope: per_channel / int8 / symmetric / minmax',
- src:'knowledge_base/quantization_mode/kv_cache_quantization/term_kv_cache_perchannel.md'},
+ src:'knowledge_base/quantization_schema/kv_cache_quantization/term_kv_cache_perchannel.md'},
 {id:'m-fa8h',name:'FA INT8 PerHead 量化',en:'FA INT8 PerHead',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,
  grp:'fa', q:'INT8 per-head', k:'INT8 per-head', v:'INT8 per-head', acq:'静态',
  p:'Q/K/V 三分支均 INT8，按注意力头 per-head 静态量化，scale = max|x| / 2^(b-1)，离线校准后固化。',
@@ -346,7 +346,7 @@ const RAW = [
  hw:'文档未指明具体芯片；需注意力算子支持 per-head INT8。',
  lim:'per-head scale 依赖校准；Q/K 误差直接影响注意力得分。',
  cfg:'Q/K/V: int8 / per_head / symmetric / minmax；导出 FAQuant',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_int8_perhead.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_int8_perhead.md'},
 
 {id:'m-fa8d',name:'FA INT8 动态量化',en:'FA INT8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,
  grp:'fa', q:'INT8 per-token', k:'INT8 per-token', v:'INT8 per-token', acq:'动态',
@@ -359,7 +359,7 @@ const RAW = [
  hw:'文档未指明具体芯片；需 INT8 注意力算子。',
  lim:'依赖逐 token 参数计算；与 KV 存储量化组合时需核对引擎的数据格式和尺度，不能仅凭名称判断互斥。',
  cfg:'Q/K/V: int8 / per_token / symmetric / minmax',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_int8_dynamic.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_int8_dynamic.md'},
 
 {id:'m-fafp8',name:'FA FP8 动态量化',en:'FA FP8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,
  grp:'fa', q:'FP8 per-token', k:'FP8 per-token', v:'FP8 per-token', acq:'动态',
@@ -372,7 +372,7 @@ const RAW = [
  hw:'文档未指明具体芯片；需算子库支持 FP8 注意力。',
  lim:'Q/K/V 三分支统一 FP8；需注意力算子能力匹配。',
  cfg:'Q/K/V: fp8_e4m3 / per_token / symmetric / minmax',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_fp8_dynamic.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_fp8_dynamic.md'},
 
 {id:'m-famx4',name:'FA MXFP4 动态量化',en:'FA MXFP4 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:4,cost:3,
  grp:'fa', q:'MXFP4 per-block', k:'MXFP4 per-block', v:'MXFP4 per-block', acq:'动态',
@@ -385,7 +385,7 @@ const RAW = [
  hw:'需昇腾 MXFP 推理路径；文档未指明具体型号。',
  lim:'head_dim 32 对齐；需 MX 算子；建议配合 FA3 敏感度分析。',
  cfg:'Q/K/V: mxfp4 / per_block / 32 / symmetric',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_mxfp4_dynamic.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_mxfp4_dynamic.md'},
 
 {id:'m-faq8kv8',name:'FA Q-INT8 动态 / K/V-INT8 静态',en:'FA Q INT8 Dyn K/V INT8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,
  grp:'fa', q:'INT8 per-token', k:'INT8 per-head', v:'INT8 per-head', acq:'Q 动态 · K/V 静态',
@@ -398,7 +398,7 @@ const RAW = [
  hw:'文档未指明具体芯片；需混合动态/静态注意力算子。',
  lim:'K/V 必须校准；与 KVCache Quant 的边界需明确。',
  cfg:'Q: int8 / per_token / 动态；K/V: int8 / per_head / 静态',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_q_int8_dynamic_kv_int8.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_q_int8_dynamic_kv_int8.md'},
 
 {id:'m-faqkmx8',name:'FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态',en:'FA QK MXFP8 V MXFP8 PerChannel',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:3,
  grp:'fa', q:'MXFP8 per-block', k:'MXFP8 per-block', v:'MXFP8 per-channel', acq:'Q/K 动态 · V 静态',
@@ -411,7 +411,7 @@ const RAW = [
  hw:'需 MXFP8 注意力算子；文档未指明具体型号。',
  lim:'导出约定 QK_MXFP8_DYNAMIC_V_MXFP8_PER_CHANNEL；Q/K 末维 32 对齐。',
  cfg:'Q/K: mxfp8 / per_block / 32；V: mxfp8 / per_channel',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_qk_mxfp8_dynamic_v_mxfp8_perchannel.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_qk_mxfp8_dynamic_v_mxfp8_perchannel.md'},
 {id:'m-fafp8kv8',name:'FA Q-FP8 动态 / K/V-FP8 静态量化',en:'FA Q FP8 Dynamic · K/V FP8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:3,
  grp:'fa', q:'FP8 per-token', k:'FP8 per-head', v:'FP8 per-head', acq:'Q 动态 · K/V 静态',
  p:'Q 分支采用 FP8 per-token 动态量化，K/V 分支采用 FP8 per-head 静态量化；三个分支可分别选择量化方式，未量化分支保持原精度。',
@@ -423,7 +423,7 @@ const RAW = [
  hw:'依赖支持 FP8 注意力路径的昇腾平台与推理引擎。',
  lim:'K/V 静态参数依赖校准集代表性；与 KVCache 量化或 FA3 量化组合时需确认是否重复开启。',
  cfg:'Q: per_token / fp8(e4m3) / 动态；K/V: per_head / fp8(e4m3) / 静态',
- src:'knowledge_base/quantization_mode/fa_quantization/term_fa_q_fp8_dynamic_kv_fp8.md'},
+ src:'knowledge_base/quantization_schema/fa_quantization/term_fa_q_fp8_dynamic_kv_fp8.md'},
 {id:'a-minmax',name:'MinMax 最小最大值量化',en:'MinMax',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,
  p:'以张量观测到的最小/最大值确定量化区间，直接由边界计算 scale 与可选 zero-point；不主动裁剪尾部，粒度可为 per-tensor / per-channel / per-group。',
  pros:'实现简单确定；统计开销极低；易硬件实现；支持对称与非对称。',
@@ -552,8 +552,8 @@ const RAW = [
  prec:'常见推荐作为 W4A4 MXFP 的首选；未给统一数值。',
  comp:'块级指数计算，开销低。',
  hw:'需 MXFP 部署路径支持。',
- lim:'仅适用于带 shared exponent 的数据类型；除数为经验参数。',
- cfg:'weight: mxfp4 / per_block；method: ceil_x；ext.divisor',
+ lim:'仅适用于带 shared exponent 的数据类型；ceil_x_value 为经验除数，需实测确定。',
+ cfg:'weight: mxfp4 / per_block；method: ceil_x；ext.ceil_x_value（默认 7.25，范围 [6.0,12.0]）',
  src:'knowledge_base/quantization_algorithms/ceil_x/term_ceil_x.md'},
 
 {id:'a-dualscale',name:'DualScale 两级递进缩放',en:'DualScale',axis:'对象',cat:'算法',pair:'dualscale',steps:['s5','s6','s7','s8'],risk:3,cost:2,
@@ -1015,7 +1015,7 @@ const RAW = [
 {id:'e-vllm-ascend',name:'vLLM-Ascend 推理部署',en:'vLLM-Ascend',axis:'产物',cat:'引擎',steps:['s1','s10'],risk:2,cost:2,
  p:'基于 vLLM 的昇腾适配版本，通过 --quantization ascend 加载该格式导出的量化权重，支持张量并行与图模式配置。',
  pros:'生态成熟、接口标准；快速入门即用该引擎验证；支持 TP 与 compilation-config。',
- cons:'对 transformers 版本敏感（量化阶段 5.2.0、推理阶段需回到 4.57.6）；部分新量化模式支持滞后。',
+ cons:'对 transformers 版本敏感（量化 5.2.0、vLLM 部署推理需回到 4.57.6、伪量化评测建议 ≥5.14.1）；部分新量化模式支持滞后。',
  scope:'LLM 在线推理服务；量化后功能验证。',
  prec:'精度取决于量化方案本身；引擎不改动量化参数。',
  comp:'推理侧显存与吞吐收益由量化模式决定。',
@@ -1315,7 +1315,7 @@ const RAW = [
 {id:'b-qwen36',name:'案例：Qwen3.6-27B W8A8 一键量化',en:'Qwen3.6-27B W8A8',axis:'证据',cat:'案例',steps:['s1','s6','s9','s10'],risk:1,cost:1,
  p:'快速入门案例：在 vLLM-Ascend 容器中完成 W8A8 量化，再用 vLLM-Ascend 双卡部署验证。',
  pros:'端到端可复现。体积和示例耗时见实测页。',
- cons:'依赖标准容器与特定 transformers 版本；推理前需回退到 4.57.6。',
+ cons:'依赖标准容器与特定 transformers 版本；vLLM 部署推理前需回退到 4.57.6，伪量化评测另需 ≥5.14.1。',
  scope:'稠密 LLM 的 W8A8 快速验证与部署。',
  prec:'未给统一任务分数，以功能验证为主。体积见实测页。',
  comp:'部署需 2 卡 TP。示例耗时见实测页。',
@@ -1423,7 +1423,7 @@ const ENTRY_TOPICS = {
   'v-logprobs': ['sensitivity', 'evaluation'],
   'v-spread': ['gaps']
 };
-const MODEL_SLIM_SOURCE = 'https://gitcode.com/Ascend/msmodelslim/blob/1520f29827939977b035abd6da0e0c91b7ac5b6d/';
+const MODEL_SLIM_SOURCE = 'https://gitcode.com/Ascend/msmodelslim/blob/20db10875b2c3f55ce9c8731ed544effbf051e0e/';
 function sourceReference(source) {
   if (/^https:\/\//.test(source)) return [source, source];
   if (/^(?:3d\/|[\w-]+\.html)/.test(source)) return [source, source];
