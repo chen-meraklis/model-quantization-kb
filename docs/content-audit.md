@@ -122,3 +122,13 @@ PR #26 的正文修订没有覆盖全部动态字段，不能据此把全库事�
 - 模式页 §02 四张表（线性 / 稀疏 / KV / FA）与 §07 枚举表改由 `assets/modes.js` 从 `data.js` 渲染：24 个 `m-*` 条目新增结构化短字段（`grp` 与 `w/a/acq/note`、`q/k/v/acq`、`tensor/param/goal`），单元格以 `{na}` 表示未收录、仅放行 curated 链接。§04 风险矩阵表删除，风险并入 §02「风险」列（与条目索引 `riskBadge` 同源），`#m-matrix` 保留为短 stub；引擎范围复述裁剪为链接硬件页。
 - 校验器扩展：`scripts/audit-content.mjs` 给 `modes.html` 注册 `algo-*` 动态锚点，模式行深链与索引互链纳入检查。模式页静态正文由约 4,305 字降至约 1,929 字（表格转动态渲染，非信息量减少）。
 - 验证：`node scripts/audit-content.mjs` 0 链接 / 数据错误、0 跨页完全重复段落；浏览器核对四表行数（13/3/1/7）、风险徽章、`#algo-m-w8a8s` 深链高亮、枚举 12 行与控制台零报错。
+
+## 三页可视化改造（2026-11-23）
+
+针对方法、工程实践、硬件三页文字密集 section，按「先复用现成图表引擎、确需交互才写组件、不造数」的原则改造，明细同源渲染进折叠表，保留全部旧锚点。
+
+- 方法页（PR #39）：md2 六算法 × 四阶段补偿位置点阵 + 可点检视器（键盘可达），md3 五观察器卡片配示意 SVG，md6 JSON 元数据解剖（可点键 + 字段 chips + 检视器）；新建 `methods.js/methods.css`，数据来自页内 JSON。
+- 工程实践（PR #40）：p3 调优顺序改三步阶梯条并新增峰值显存构成示意 SVG（互链 md4），p4 分诊图四组可点联动折叠对照表按 `data-group` 过滤；新建 `practices.js/practices.css`，数据零新增。
+- 硬件页（PR #41）：h-gate 模型 × 模式改 `wf/engine.js` 声明式 heat 覆盖矩阵（色块 = 已记录、留白 = 未记录 ≠ 不支持，明细入 fold），约束表加闸门徽章；h-format 二部图 SVG + 数据驱动格式卡片（保留 `algo-f-*`）；h-choose 三格式节点可点联动检视器；h-performance 2×2 图标卡片；新建 `hardware.js/hardware.css`，格式能力共用页内 `#hwFormatData` JSON。
+- 样式均走 site.css 设计令牌，无 `style=""` 新增；页内 JSON 不计入审计字数，其中链接已人工核对。三页静态正文下降源于表格转动态渲染或卡片化，非信息量减少。
+- 验证：每页 `node scripts/audit-content.mjs` 0 错误；浏览器核对点阵 / 热力矩阵 / 二部图渲染、点击与键盘交互、折叠明细、过滤重置与控制台零报错。
