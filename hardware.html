@@ -6,6 +6,9 @@
 <title>硬件与部署 · 大模型量化知识库</title>
 <meta name="description" content="昇腾硬件平台与推理引擎对量化模式的支持差异、导出格式与引擎的匹配关系、部署前检查清单。">
 <link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/wf/engine.css?v=1">
+<link rel="stylesheet" href="assets/hardware.css?v=1">
+<script src="assets/wf/engine.js?v=1" defer></script>
 </head>
 <body data-page="hardware" data-crumb="硬件与部署">
 
@@ -229,12 +232,12 @@
         <table>
           <thead><tr><th>约束类型</th><th>涉及模式</th><th>结论</th></tr></thead>
           <tbody>
-            <tr><td>平台数值格式</td><td>W8A8 MXFP8 等 MX 组合</td><td>在 Atlas A2 / A3 上通常不可用，需要具备 MXFP 能力的硬件</td></tr>
-            <tr><td>引擎实现</td><td>w8a8c8 / w4a8c8 / w4a4c8</td><td>KVCache 与 FA3 量化均归入 C8，仅 MindIE 支持</td></tr>
-            <tr><td>引擎实现</td><td>W8A16</td><td>MindIE 路径已验证；transformers 通用适配器支持 w8a16</td></tr>
-            <tr><td>引擎实现</td><td>w8a8s / w16a16s</td><td>稀疏量化仅 MindIE 支持；配合 Atlas 推理系列解压缩特性更佳</td></tr>
-            <tr><td>引擎实现</td><td>PD-Mix</td><td>采用 PDMIX 方案的最佳实践仅 MindIE 支持</td></tr>
-            <tr><td>场景标签</td><td>部分混合精度方案</td><td>仅对特定平台 + 引擎组合验证，需通过 <code>--tags</code> 显式指定</td></tr>
+            <tr><td><span class="badge cat hw-gate-badge">平台数值格式</span></td><td>W8A8 MXFP8 等 MX 组合</td><td>在 Atlas A2 / A3 上通常不可用，需要具备 MXFP 能力的硬件</td></tr>
+            <tr><td><span class="badge step hw-gate-badge">引擎实现</span></td><td>w8a8c8 / w4a8c8 / w4a4c8</td><td>KVCache 与 FA3 量化均归入 C8，仅 MindIE 支持</td></tr>
+            <tr><td><span class="badge step hw-gate-badge">引擎实现</span></td><td>W8A16</td><td>MindIE 路径已验证；transformers 通用适配器支持 w8a16</td></tr>
+            <tr><td><span class="badge step hw-gate-badge">引擎实现</span></td><td>w8a8s / w16a16s</td><td>稀疏量化仅 MindIE 支持；配合 Atlas 推理系列解压缩特性更佳</td></tr>
+            <tr><td><span class="badge step hw-gate-badge">引擎实现</span></td><td>PD-Mix</td><td>采用 PDMIX 方案的最佳实践仅 MindIE 支持</td></tr>
+            <tr><td><span class="badge mid hw-gate-badge">场景标签</span></td><td>部分混合精度方案</td><td>仅对特定平台 + 引擎组合验证，需通过 <code>--tags</code> 显式指定</td></tr>
           </tbody>
         </table>
       </div>
@@ -252,6 +255,18 @@
         W4A16、NVFP4、C8、2:4 在下表模型上都没有案例级记录。C8 的引擎范围仍以上面的约束表为准，该范围不是某个模型的精度数字。
         3D 里的结构参数在 <a href="algorithms.html#algo-d-arch-kimi-k3">模型结构条目</a>，不在该表中改写为精度。
       </p>
+      <figure class="wf-figure hw-heat-fig">
+        <div class="wf-figure-head"><div><b>模型 × 模式覆盖矩阵</b><small>色块 = 已记录案例，留白 = 未记录</small></div></div>
+        <div class="wf-chart" data-wf-chart="heat">
+          <script type="application/json">
+          {"leftPad":96,"rows":["Qwen3.6-27B","Qwen3-32B","Kimi-K3","DeepSeek-V4-Flash","Step-3.7-Flash"],"cols":["W8A8","W4A8","W8A8 MXFP8","W4A16","NVFP4","C8","2:4"],"values":[[1,null,null,null,null,null,null],[1,null,null,null,null,null,null],[null,1,null,null,null,null,null],[1,null,null,null,null,null,null],[null,null,1,null,null,null,null]]}
+          </script>
+        </div>
+        <div class="hw-heat-legend"><span class="lg"><span class="sw on"></span>已记录案例（1）</span><span class="lg"><span class="sw off"></span>未记录 ≠ 不支持</span></div>
+        <figcaption class="wf-caption">图 3b · 仅标注知识库已写明的组合；W4A16 / NVFP4 / C8 / 2:4 在这些模型上无案例级记录，案例链接见下方折叠表。</figcaption>
+      </figure>
+      <details class="fold">
+        <summary>展开模型 × 模式明细（含案例链接）</summary>
       <div class="table-wrap">
         <table>
           <thead><tr><th>模型</th><th>已记录的模式</th><th>其余模式</th></tr></thead>
@@ -271,7 +286,8 @@
 
           </tbody>
         </table>
-      </div><details class="card" style="margin-top:14px"><summary>仅有结构对照、尚无量化案例的 8 个模型</summary><p class="small muted">这些记录不构成模式支持或精度结论；按需查看结构入口。</p><div class="table-wrap"><table><thead><tr><th>模型</th><th>结构记录</th><th>证据边界</th></tr></thead><tbody><tr><td>Original Transformer</td><td>无量化案例</td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
+      </div>
+      </details><details class="card" style="margin-top:14px"><summary>仅有结构对照、尚无量化案例的 8 个模型</summary><p class="small muted">这些记录不构成模式支持或精度结论；按需查看结构入口。</p><div class="table-wrap"><table><thead><tr><th>模型</th><th>结构记录</th><th>证据边界</th></tr></thead><tbody><tr><td>Original Transformer</td><td>无量化案例</td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
 <tr><td>DeepSeek V4.1 Flash</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v41">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
 <tr><td>DeepSeek V4（Pro 配置）</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-deepseek-v4">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
 <tr><td>Qwen3.8-Flash-Next</td><td>无量化案例，结构见 <a href="algorithms.html#algo-d-arch-qwen38">条目</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
@@ -323,17 +339,23 @@
           <path d="M530,76 L530,84" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
           <path d="M870,76 L870,84" stroke="#b6c8d8" fill="none" marker-end="url(#hwArm)"/>
 
-          <rect x="60" y="88" width="260" height="52" rx="10" fill="#e8f1f8" stroke="#cfe0ee"/>
+          <g class="hw-choose-node" data-node="f-ascendv1" tabindex="0" role="button" aria-label="AscendV1 格式，点击查看能力与限制">
+          <rect class="hw-node-box" x="60" y="88" width="260" height="52" rx="10" fill="#e8f1f8" stroke="#cfe0ee"/>
           <text x="190" y="110" font-size="12.5" fill="#0b4a7a" text-anchor="middle" font-weight="600">AscendV1</text>
           <text x="190" y="128" font-size="10.5" fill="#5b7185" text-anchor="middle">vLLM-Ascend · MindIE</text>
+          </g>
 
-          <rect x="400" y="88" width="260" height="52" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
+          <g class="hw-choose-node" data-node="f-compressed-tensors" tabindex="0" role="button" aria-label="compressed-tensors 格式，点击查看能力与限制">
+          <rect class="hw-node-box" x="400" y="88" width="260" height="52" rx="10" fill="#f4f8fb" stroke="#d5e5f2"/>
           <text x="530" y="110" font-size="12.5" fill="#0b4a7a" text-anchor="middle" font-weight="600">compressed-tensors</text>
           <text x="530" y="128" font-size="10.5" fill="#5b7185" text-anchor="middle">HF 生态 · vLLM 系</text>
+          </g>
 
-          <rect x="740" y="88" width="260" height="52" rx="10" fill="#eef7f8" stroke="#c9e3e5"/>
+          <g class="hw-choose-node" data-node="f-mindie" tabindex="0" role="button" aria-label="MindIE SD 格式，点击查看能力与限制">
+          <rect class="hw-node-box" x="740" y="88" width="260" height="52" rx="10" fill="#eef7f8" stroke="#c9e3e5"/>
           <text x="870" y="110" font-size="12.5" fill="#0e7c86" text-anchor="middle" font-weight="600">MindIE SD</text>
           <text x="870" y="128" font-size="10.5" fill="#5b7185" text-anchor="middle">多模态生成</text>
+          </g>
 
           <path d="M190,140 L190,152" stroke="#b6c8d8" fill="none"/>
           <path d="M870,140 L870,152" stroke="#b6c8d8" fill="none"/>
@@ -375,6 +397,7 @@
         </div>
         <figcaption>图 4 · <b>判定顺序固定为「引擎 → 格式 → 算子」</b>，两关都过才谈性能收益</figcaption>
       </figure>
+      <div class="hw-choose-insp" data-hw="chooseinsp" aria-live="polite"><p class="hw-choose-hint">点击上图任一格式节点查看能力与限制。</p></div>
     </section>
 
     <section class="block" id="h-format">
@@ -384,17 +407,59 @@
         格式规范、导出器实现和引擎消费能力需分别核对。下表的能力范围指本地核对的 ModelSlim 导出器，不代表格式规范的上限。
       </p>
 
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>导出格式</th><th>主要消费方</th><th>能力上限</th><th>明显限制</th></tr></thead>
-          <tbody>
-            <tr id="algo-f-ascendv1"><td><a href="algorithms.html#algo-f-ascendv1">AscendV1</a></td><td>vLLM-Ascend、MindIE</td><td>逐层标注量化类型，覆盖 20+ 模式，支持分布式导出</td><td>跨生态通用性弱</td></tr>
-            <tr id="algo-f-compressed-tensors"><td><a href="algorithms.html#algo-f-compressed-tensors">compressed-tensors</a></td><td>HF 生态、vLLM 系</td><td>ModelSlim 当前 handler：W8A8 静态 / 动态</td><td>该导出器不支持 KV 与分布式导出；Ascend 私有加载参数不适用于此产物</td></tr>
-            <tr id="algo-f-mindie"><td><a href="algorithms.html#algo-f-mindie">MindIE SD</a></td><td>MindIE SD</td><td>面向多模态生成</td><td>需配合多模态生成配置协议</td></tr>
-            <tr id="algo-f-modelslim-convert"><td><a href="algorithms.html#algo-f-modelslim-convert">modelslim_convert</a></td><td>格式转换</td><td>FP8 block / INT4 packed / FLOAT / MXFP8 之间转换</td><td>纯权重转换，不重新做校准</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <figure class="vz wide hw-bipartite">
+        <div class="vz-head">
+          <span class="vz-tag">图 4b</span>
+          <b>导出格式 → 主要消费方（示意）</b>
+          <span class="vz-sub">连线表示已记录的对应关系</span>
+        </div>
+        <div class="vz-body">
+        <svg viewBox="0 0 1060 260" role="img" aria-label="导出格式与主要消费方的二部图：AscendV1 对应 vLLM-Ascend 与 MindIE，compressed-tensors 对应 HF 生态与 vLLM 系，MindIE SD 对应 MindIE SD，modelslim_convert 对应格式转换">
+          <g fill="none" stroke="#c3d2df" stroke-width="1.6">
+            <path d="M260,42 C500,42 540,36 770,36"/>
+            <path d="M260,42 C500,42 540,84 770,84"/>
+            <path d="M260,102 C500,102 540,132 770,132"/>
+            <path d="M260,162 C500,162 540,180 770,180"/>
+            <path d="M260,222 C500,222 540,228 770,228"/>
+          </g>
+          <g>
+            <rect x="30" y="20" width="230" height="44" rx="9" fill="#e8f1f8" stroke="#cfe0ee"/>
+            <text x="145" y="47" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">AscendV1</text>
+            <rect x="30" y="80" width="230" height="44" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
+            <text x="145" y="107" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="600">compressed-tensors</text>
+            <rect x="30" y="140" width="230" height="44" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
+            <text x="145" y="167" font-size="12" text-anchor="middle" fill="#0e7c86" font-weight="600">MindIE SD</text>
+            <rect x="30" y="200" width="230" height="44" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
+            <text x="145" y="227" font-size="12" text-anchor="middle" fill="#1d7a4c" font-weight="600">modelslim_convert</text>
+          </g>
+          <g>
+            <rect x="770" y="18" width="260" height="36" rx="8" fill="#fff" stroke="#e3e7ee"/>
+            <text x="900" y="41" font-size="11.5" text-anchor="middle" fill="#344054">vLLM-Ascend</text>
+            <rect x="770" y="66" width="260" height="36" rx="8" fill="#fff" stroke="#e3e7ee"/>
+            <text x="900" y="89" font-size="11.5" text-anchor="middle" fill="#344054">MindIE</text>
+            <rect x="770" y="114" width="260" height="36" rx="8" fill="#fff" stroke="#e3e7ee"/>
+            <text x="900" y="137" font-size="11.5" text-anchor="middle" fill="#344054">HF 生态 · vLLM 系</text>
+            <rect x="770" y="162" width="260" height="36" rx="8" fill="#fff" stroke="#e3e7ee"/>
+            <text x="900" y="185" font-size="11.5" text-anchor="middle" fill="#344054">MindIE SD</text>
+            <rect x="770" y="210" width="260" height="36" rx="8" fill="#fff" stroke="#e3e7ee"/>
+            <text x="900" y="233" font-size="11.5" text-anchor="middle" fill="#344054">格式转换工具</text>
+          </g>
+        </svg>
+        </div>
+        <figcaption>图 4b · 格式与消费方的对应示意；能力上限与限制见下方卡片。</figcaption>
+      </figure>
+
+      <script type="application/json" id="hwFormatData">
+      {
+        "formats": [
+          {"id":"f-ascendv1","name":"AscendV1","consumers":"vLLM-Ascend、MindIE","cap":"逐层标注量化类型，覆盖 20+ 模式，支持分布式导出","limit":"跨生态通用性弱"},
+          {"id":"f-compressed-tensors","name":"compressed-tensors","consumers":"HF 生态、vLLM 系","cap":"ModelSlim 当前 handler：W8A8 静态 / 动态","limit":"该导出器不支持 KV 与分布式导出；Ascend 私有加载参数不适用于此产物"},
+          {"id":"f-mindie","name":"MindIE SD","consumers":"MindIE SD","cap":"面向多模态生成","limit":"需配合多模态生成配置协议"},
+          {"id":"f-modelslim-convert","name":"modelslim_convert","consumers":"格式转换","cap":"FP8 block / INT4 packed / FLOAT / MXFP8 之间转换","limit":"纯权重转换，不重新做校准"}
+        ]
+      }
+      </script>
+      <div class="hw-format-grid" data-hw="formatcards"><p class="small muted">格式卡片由脚本渲染，请启用 JavaScript；完整条目见 <a href="algorithms.html">条目索引</a>。</p></div>
       <div class="callout warn">
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
@@ -407,12 +472,32 @@
 <section class="block" id="h-performance">
       <h2><span class="num">05</span>性能收益：先确认瓶颈与内核</h2>
       <p>低位宽能减少张量存储，但服务吞吐还取决于访存、计算、反量化与调度的总成本。位宽比不能直接换算为加速倍数。</p>
-      <div class="table-wrap"><table><thead><tr><th>场景</th><th>可能的收益路径</th><th>验证条件</th></tr></thead><tbody>
-        <tr><td>带宽受限的 decode</td><td>W4A16 等 weight-only 减少权重读取，融合解包/反量化后仍可能提速</td><td>确认实际打包格式、融合 kernel、批大小与权重复用；额外反量化成本可能抵消收益</td></tr>
-        <tr><td>计算受限的 prefill / 大批量</td><td>W8A8、FP8、FP4 等可使用低精度矩阵乘</td><td>硬件和内核支持该组合，尺寸对齐，统计/转换开销不成为新瓶颈</td></tr>
-        <tr><td>长上下文或大并发</td><td>KV 压缩可降低缓存容量与读写带宽</td><td>核对缓存 dtype、scale、注意力后端和质量；节省空间不等于固定吞吐增益</td></tr>
-        <tr><td>稀疏与剪枝</td><td>结构被内核利用时才可能降低计算或读取成本</td><td>区分 2:4、浮点置零、码本与专家剪枝；仅把权重置零不保证文件变小或执行变快</td></tr>
-      </tbody></table></div>
+      <div class="hw-perf-grid">
+        <div class="hw-perf-card">
+          <div class="card-ico-row"><span class="ic sm teal" data-icon="memory"></span><span class="kicker">带宽受限</span></div>
+          <h3>带宽受限的 decode</h3>
+          <p class="path">W4A16 等 weight-only 减少权重读取，融合解包/反量化后仍可能提速。</p>
+          <p class="verify"><b>验证</b> 确认实际打包格式、融合 kernel、批大小与权重复用；额外反量化成本可能抵消收益。</p>
+        </div>
+        <div class="hw-perf-card">
+          <div class="card-ico-row"><span class="ic sm" data-icon="cpu"></span><span class="kicker">计算受限</span></div>
+          <h3>计算受限的 prefill / 大批量</h3>
+          <p class="path">W8A8、FP8、FP4 等可使用低精度矩阵乘。</p>
+          <p class="verify"><b>验证</b> 硬件和内核支持该组合，尺寸对齐，统计/转换开销不成为新瓶颈。</p>
+        </div>
+        <div class="hw-perf-card">
+          <div class="card-ico-row"><span class="ic sm purple" data-icon="layers"></span><span class="kicker">长上下文</span></div>
+          <h3>长上下文或大并发</h3>
+          <p class="path">KV 压缩可降低缓存容量与读写带宽。</p>
+          <p class="verify"><b>验证</b> 核对缓存 dtype、scale、注意力后端和质量；节省空间不等于固定吞吐增益。</p>
+        </div>
+        <div class="hw-perf-card">
+          <div class="card-ico-row"><span class="ic sm green" data-icon="grid"></span><span class="kicker">结构压缩</span></div>
+          <h3>稀疏与剪枝</h3>
+          <p class="path">结构被内核利用时才可能降低计算或读取成本。</p>
+          <p class="verify"><b>验证</b> 区分 2:4、浮点置零、码本与专家剪枝；仅把权重置零不保证文件变小或执行变快。</p>
+        </div>
+      </div>
       <p>记录硬件、版本、模型 revision、实际算子路径、批大小、输入/输出长度与并发；分别报告 TTFT、TPOT、tokens/s 和峰值显存。质量协议见 <a href="benchmarks.html#b-eval">实测页</a>。Transformers 等库是否加速取决于已启用的后端，不能仅凭库名下结论。</p>
     </section>
     <section class="block">
@@ -470,7 +555,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
 <script src="assets/site.js?v=18"></script>
+<script src="assets/hardware.js?v=1"></script>
 </body>
 </html>
