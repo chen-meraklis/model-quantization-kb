@@ -33,7 +33,7 @@
       <p class="small muted">完整方案维度和交互配置见 <a href="concepts.html#c1">核心概念</a>；本页集中比较模式组合。以下名称与枚举以本库所引 ModelSlim 配置为范围，其他生态可能使用不同命名。</p>
     </section>
 
-    <section class="block">
+    <section class="block" id="m-list">
       <h2><span class="num">02</span>量化模式全量清单</h2>
       <p>
         按<strong>作用对象</strong>分为线性层、KVCache 与 FA 三组。
@@ -41,67 +41,19 @@
       </p>
 
       <h3 class="sub">2.1 线性层量化</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>模式</th><th>权重</th><th>激活</th><th>参数获取</th><th>备注</th></tr></thead>
-          <tbody>
-            <tr id="algo-m-w8a8s"><td><a href="algorithms.html#algo-m-w8a8s">W8A8 静态</a></td><td>INT8 per-channel</td><td>INT8 per-tensor</td><td>均静态</td><td>常用起步方案</td></tr>
-            <tr id="algo-m-w8a8d"><td><a href="algorithms.html#algo-m-w8a8d">W8A8 动态</a></td><td>INT8 per-channel / per-group</td><td>INT8 per-token</td><td>权重静态 · 激活动态</td><td>免校准，分布自适应</td></tr>
-            <tr id="algo-m-w8a16"><td><a href="algorithms.html#algo-m-w8a16">W8A16 静态</a></td><td>INT8 per-channel / per-group</td><td>FP16（不量化）</td><td>权重静态</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr id="algo-m-w4a16"><td><a href="algorithms.html#algo-m-w4a16">W4A16</a></td><td>INT4</td><td>FP16（不量化）</td><td>权重静态</td><td>只压权重，精度 <span class="cell-na" title="知识库尚未收录统一数值">—</span>；不宜套用 W8A16 的引擎结论</td></tr>
-            <tr id="algo-m-nvfp4"><td><a href="algorithms.html#algo-m-nvfp4">NVFP4</a></td><td>位分配见<a href="algorithms.html?q=NVFP4">术语</a></td><td><span class="cell-na" title="知识库尚未收录统一数值">—</span></td><td>全局 scale 需校准</td><td>精度与芯片 <span class="cell-na" title="知识库尚未收录统一数值">—</span></td></tr>
-            <tr id="algo-m-w4a8"><td><a href="algorithms.html#algo-m-w4a8">W4A8 动态</a></td><td>INT4</td><td>INT8 per-token</td><td>激活动态</td><td>权重压缩至 4bit</td></tr>
-            <tr id="algo-m-w4a4"><td><a href="algorithms.html#algo-m-w4a4">W4A4 动态</a></td><td>INT4 per-channel / per-group</td><td>INT4 per-token</td><td>激活动态</td><td>4bit W/A，调优与回退风险较高</td></tr>
-            <tr id="algo-m-w8a8mix"><td><a href="algorithms.html#algo-m-w8a8mix">W8A8 PD-Mix</a></td><td>INT8</td><td>prefill per-token / decode per-tensor</td><td>分阶段混合</td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr id="algo-m-w8a8fp8"><td><a href="algorithms.html#algo-m-w8a8fp8">W8A8 FP8 动态</a></td><td>FP8 (E4M3) per-channel</td><td>FP8 (E4M3) per-token</td><td>激活动态</td><td>动态范围较宽</td></tr>
-            <tr id="algo-m-w8a8mx"><td><a href="algorithms.html#algo-m-w8a8mx">W8A8 MX 动态</a></td><td>MXFP8 per-block</td><td>MXFP8 per-block</td><td>权重静态 · 激活动态</td><td>末维 32 对齐</td></tr>
-            <tr id="algo-m-w4a8mx"><td><a href="algorithms.html#algo-m-w4a8mx">W4A8 MX 动态</a></td><td>MXFP4 per-block</td><td>MXFP8 per-block</td><td>权重静态 · 激活动态</td><td>需 MXFP 部署路径</td></tr>
-            <tr id="algo-m-w4a4mx"><td><a href="algorithms.html#algo-m-w4a4mx">W4A4 MX 动态</a></td><td>MXFP4 per-block</td><td>MXFP4 per-block</td><td>权重静态 · 激活动态</td><td>4bit W/A，需计入块尺度开销</td></tr>
-            <tr id="algo-m-w4a4ds"><td><a href="algorithms.html#algo-m-w4a4ds">W4A4 MX 双 Scale</a></td><td>MXFP4 双 scale</td><td>MXFP4 per-block</td><td>权重双 scale 静态 · 激活动态</td><td>两级递进缩放</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="table-wrap" data-modes="linear"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript；完整条目见 <a href="algorithms.html">术语与条目</a>。</p></div>
 
       <h3 class="sub">2.2 稀疏与低秩方案（非单一模式）</h3>
       <p class="small muted">下列方案包含稀疏压缩或低秩残差结构，不宜与单一 W/A 位宽模式直接横向比较。2:4 结构化稀疏是算法条目，不是这三行里的一种模式，见 <a href="algorithms.html#algo-a-sparse-24">2:4 结构化稀疏</a>。</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>方案</th><th>权重</th><th>激活</th><th>参数获取</th><th>备注</th></tr></thead>
-          <tbody>
-            <tr id="algo-m-w8a8spr"><td><a href="algorithms.html#algo-m-w8a8spr">W8A8 稀疏</a></td><td>INT8（码本子集）</td><td>INT8</td><td>静态</td><td>W8A8S / W8A8SC；<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr id="algo-m-floatsparse"><td><a href="algorithms.html#algo-m-floatsparse">浮点稀疏</a></td><td>16bit，权重置零稀疏</td><td>16bit</td><td>静态</td><td>W16A16S；<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr id="algo-m-svdquant"><td><a href="algorithms.html#algo-m-svdquant">SVDQuant</a></td><td>低秩分解 + 残差低比特</td><td>低比特</td><td>依赖配置</td><td>配合 linear_quant 使用</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="table-wrap" data-modes="sparse"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
 
       <h3 class="sub">2.3 KVCache 量化</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>模式</th><th>作用张量</th><th>量化参数</th><th>目标</th></tr></thead>
-          <tbody>
-            <tr id="algo-m-c8"><td><a href="algorithms.html#algo-m-c8">KVCache per-channel</a></td><td>缓存的 K / V</td><td>INT8 per-channel（对称 / 非对称）</td><td>缓解长序列压力</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="table-wrap" data-modes="kv"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
 
       <h3 class="sub">2.4 FA 量化（组合模式）</h3>
       <p class="small muted">FA 量化作用于注意力的 Q / K / V <strong>三个分支</strong>，各分支可独立选型，未量化的分支保持原精度。</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>模式</th><th>Q 分支</th><th>K 分支</th><th>V 分支</th><th>参数获取</th></tr></thead>
-          <tbody>
-            <tr id="algo-m-fa8h"><td><a href="algorithms.html#algo-m-fa8h">FA INT8 PerHead</a></td><td>INT8 per-head</td><td>INT8 per-head</td><td>INT8 per-head</td><td>静态</td></tr>
-            <tr id="algo-m-fa8d"><td><a href="algorithms.html#algo-m-fa8d">FA INT8 动态</a></td><td>INT8 per-token</td><td>INT8 per-token</td><td>INT8 per-token</td><td>动态</td></tr>
-            <tr id="algo-m-fafp8"><td><a href="algorithms.html#algo-m-fafp8">FA FP8 动态</a></td><td>FP8 per-token</td><td>FP8 per-token</td><td>FP8 per-token</td><td>动态</td></tr>
-            <tr id="algo-m-famx4"><td><a href="algorithms.html#algo-m-famx4">FA MXFP4 动态</a></td><td>MXFP4 per-block</td><td>MXFP4 per-block</td><td>MXFP4 per-block</td><td>动态</td></tr>
-            <tr id="algo-m-faq8kv8"><td><a href="algorithms.html#algo-m-faq8kv8">FA Q-INT8 动态 · K/V-INT8 静态</a></td><td>INT8 per-token</td><td>INT8 per-head</td><td>INT8 per-head</td><td>Q 动态 · K/V 静态</td></tr>
-            <tr id="algo-m-fafp8kv8"><td><a href="algorithms.html#algo-m-fafp8kv8">FA Q-FP8 动态 · K/V-FP8 静态</a></td><td>FP8 per-token</td><td>FP8 per-head</td><td>FP8 per-head</td><td>Q 动态 · K/V 静态</td></tr>
-            <tr id="algo-m-faqkmx8"><td><a href="algorithms.html#algo-m-faqkmx8">FA QK-MXFP8 动态 · V-MXFP8 PerChannel</a></td><td>MXFP8 per-block</td><td>MXFP8 per-block</td><td>MXFP8 per-channel</td><td>Q/K 动态 · V 静态</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="t-cap">上表为本库所引 ModelSlim 文档列出的整体方案，点击模式名可查看完整实现与配置条目；「—」表示本库暂无公开统一值，不作推测。</p>
+      <div class="table-wrap" data-modes="fa"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
+      <p class="t-cap">上表为本库所引 ModelSlim 文档列出的整体方案，点击模式名可查看完整实现与配置条目；「—」表示本库暂无公开统一值，不作推测。风险列与条目索引同源。</p>
     </section>
 
     <section class="block" id="m-stage">
@@ -194,32 +146,13 @@
         以下分级是特定实现的经验提示，没有故障频率统计，不能解释为概率或跨模型的风险排序。
       </p>
 
-      <p class="small muted">下表作为起步检查清单；最终风险以独立任务评测为准，不能用等级代替质量门槛。</p>
+      <p class="small muted">各模式的量化风险已并入 <a href="#m-list">§02 清单</a> 的「风险」列（与条目索引同源）；最终风险以独立任务评测为准，不能用等级代替质量门槛。</p>
 
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>模式</th><th>定位</th><th>量化风险</th><th>典型硬件 / 引擎倾向</th></tr></thead>
-          <tbody>
-            <tr><td>W8A8 静态</td><td>最常用起步方案</td><td><span class="badge low">低</span></td><td>Atlas A2 / A3 首选</td></tr>
-            <tr><td>W8A8 动态</td><td>免校准、分布自适应</td><td><span class="badge low">较低</span></td><td>需支持逐 token 动态量化算子</td></tr>
-            <tr><td>W8A16</td><td>仅压缩权重，精度风险低</td><td><span class="badge low">低</span></td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td>W4A8</td><td>权重再压一半</td><td><span class="badge mid">中</span></td><td>显存紧张时选用</td></tr>
-            <tr><td>W4A4</td><td>极致压缩</td><td><span class="badge high">高</span></td><td>需配合离群抑制与回退调优</td></tr>
-            <tr><td>W8A8 PD-Mix</td><td>预填充动态 + 解码静态</td><td><span class="badge mid">中</span></td><td><a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td>W8A8 FP8 动态</td><td>浮点 8bit，动态范围友好</td><td><span class="badge mid">中</span></td><td>需支持 FP8 路径</td></tr>
-            <tr><td>W8A8 MXFP8</td><td>块级指数 + 8bit</td><td><span class="badge mid">中</span></td><td>A2/A3 通常不可用，需 MXFP 硬件</td></tr>
-            <tr><td>W4A8 / W4A4 MXFP</td><td>块级指数 + 4bit</td><td><span class="badge high">高</span></td><td>需 MXFP4 部署路径</td></tr>
-            <tr><td>FA INT8 / FP8 动态</td><td>注意力激活量化</td><td><span class="badge mid">中</span></td><td>支持 FA 量化的引擎</td></tr>
-            <tr><td>FA MXFP4 动态</td><td>注意力极致压缩</td><td><span class="badge high">高</span></td><td>head_dim 需 32 对齐</td></tr>
-            <tr><td>KVCache per-channel</td><td>长序列显存</td><td><span class="badge mid">中</span></td><td>长序列显存瓶颈优先</td></tr>
-          </tbody>
-        </table>
-      </div>
       <div class="callout warn">
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>选型前需确认的硬约束</b>
-          <p>C8、稀疏、PD-Mix 与 W8A16 的引擎范围以 <a href="hardware.html#h-gate">硬件页约束表</a> 为准。W8A16 含已验证的 MindIE 路径和 transformers 通用适配器，不宜将「仅 MindIE」套用于 W8A16。选型时先确认引擎，再评估收益。</p>
+          <p>C8、稀疏、PD-Mix 与 W8A16 的引擎范围以 <a href="hardware.html#h-gate">硬件页约束表</a> 为准。选型时先确认引擎，再评估收益。</p>
         </div>
       </div>
     </section>
@@ -244,7 +177,7 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block" id="m-bottleneck">
       <h2><span class="num">06</span>按瓶颈选择模式</h2>
       <p>
         模型瓶颈可能位于权重带宽、KV Cache 显存或注意力算力。
@@ -331,7 +264,7 @@
       </figure>
     </section>
 
-    <section class="block">
+    <section class="block" id="m-enum">
       <h2><span class="num">07</span>quant_type 枚举对照</h2>
       <p>
         一键量化通过 <code>--quant_type</code> 匹配 <code>lab_practice</code> 中的最佳实践 YAML。
@@ -378,25 +311,23 @@
         <figcaption>图 5 · <b>枚举只是索引</b>；真正生效的是匹配到的 YAML 与引擎支持的算子组合。</figcaption>
       </figure>
 
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>枚举</th><th>命名拆解</th><th>说明</th></tr></thead>
-          <tbody>
-            <tr><td class="num">w8a8</td><td>W8A8</td><td>默认值；具体走静态还是动态由匹配到的最佳实践决定</td></tr>
-            <tr><td class="num">w8a16</td><td>W8A16</td><td>激活不量化。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td class="num">w4a8</td><td>W4A8</td><td>权重 4bit、激活 8bit</td></tr>
-            <tr><td class="num">w4a4</td><td>W4A4</td><td>权重与激活均为 4bit</td></tr>
-            <tr><td class="num">w8a8c8</td><td>W8A8 + C8</td><td>c8 是“注意力低精度”能力位：KV Cache 量化与 Attention 激活量化都在其中。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td class="num">w4a8c8</td><td>W4A8 + C8</td><td>同上，权重 4bit</td></tr>
-            <tr><td class="num">w4a4c8</td><td>W4A4 + C8</td><td>同上；在 DeepSeek 系列中对应混合精度方案</td></tr>
-            <tr><td class="num">w8a8s</td><td>W8A8 + S</td><td>码本子集稀疏。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td class="num">w16a16s</td><td>W16A16 + S</td><td>浮点置零稀疏。<a href="hardware.html#h-gate">引擎范围见硬件页</a></td></tr>
-            <tr><td class="num">w8a8f8</td><td>W8A8 + F8</td><td>配套 FP8 浮点路径的组合，多用于多模态生成</td></tr>
-            <tr><td class="num">w4a4f8</td><td>W4A4 + F8</td><td>低比特权重/激活 + FP8 路径</td></tr>
-            <tr><td class="num">w4a4f4</td><td>W4A4 + F4</td><td>MXFP4 路径，见 Wan2.2 量化案例</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <script type="application/json" id="modeEnumData">
+      [
+        {"e":"w8a8","label":"W8A8","href":"algorithms.html#algo-m-w8a8s","note":"默认值；具体走静态还是动态由匹配到的最佳实践决定"},
+        {"e":"w8a16","label":"W8A16","href":"algorithms.html#algo-m-w8a16","note":"激活不量化。<a href=\"hardware.html#h-gate\">引擎范围见硬件页</a>"},
+        {"e":"w4a8","label":"W4A8","href":"algorithms.html#algo-m-w4a8","note":"权重 4bit、激活 8bit"},
+        {"e":"w4a4","label":"W4A4","href":"algorithms.html#algo-m-w4a4","note":"权重与激活均为 4bit"},
+        {"e":"w8a8c8","label":"W8A8 + C8","href":"algorithms.html#algo-m-c8","note":"c8 是“注意力低精度”能力位：KV Cache 量化与 Attention 激活量化都在其中。<a href=\"hardware.html#h-gate\">引擎范围见硬件页</a>"},
+        {"e":"w4a8c8","label":"W4A8 + C8","href":"algorithms.html#algo-m-c8","note":"同上，权重 4bit"},
+        {"e":"w4a4c8","label":"W4A4 + C8","href":"algorithms.html#algo-m-c8","note":"同上；在 DeepSeek 系列中对应混合精度方案"},
+        {"e":"w8a8s","label":"W8A8 + S","href":"algorithms.html#algo-m-w8a8spr","note":"码本子集稀疏。<a href=\"hardware.html#h-gate\">引擎范围见硬件页</a>"},
+        {"e":"w16a16s","label":"W16A16 + S","href":"algorithms.html#algo-m-floatsparse","note":"浮点置零稀疏。<a href=\"hardware.html#h-gate\">引擎范围见硬件页</a>"},
+        {"e":"w8a8f8","label":"W8A8 + F8","href":"algorithms.html#algo-m-w8a8fp8","note":"配套 FP8 浮点路径的组合，多用于多模态生成"},
+        {"e":"w4a4f8","label":"W4A4 + F8","note":"低比特权重/激活 + FP8 路径"},
+        {"e":"w4a4f4","label":"W4A4 + F4","note":"MXFP4 路径，见 Wan2.2 量化案例"}
+      ]
+      </script>
+      <div class="table-wrap" data-modes="enum"><p class="small muted">枚举对照由脚本渲染，请启用 JavaScript。</p></div>
       <p class="t-cap">F 系列（FP8 / MXFP）作用在哪些张量由对应 YAML 决定；选型以 YAML 与引擎支持为准，不要只按枚举字面推断。</p>
 
       <div class="bridge-cta">
@@ -428,7 +359,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
 <script src="assets/site.js?v=18"></script>
+<script src="assets/modes.js?v=1"></script>
 </body>
 </html>
