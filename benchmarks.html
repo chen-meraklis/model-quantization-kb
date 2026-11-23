@@ -211,28 +211,11 @@
           <figcaption>图 3 · <b>Qwen3.6-27B W8A8 权重体积</b>：原始 50+GB → 量化后 30+GB。</figcaption>
         </figure>
 
-        <figure class="vz fit" style="margin:0">
-          <div class="vz-head">
-            <span class="vz-tag">图 4</span>
-            <b>量化耗时对比（同一案例内）</b>
-            <span class="vz-sub">单位：秒；仅比较同案例内的相对量级</span>
-          </div>
-          <div class="vz-body">
-          <svg viewBox="0 0 520 150" role="img" aria-label="量化耗时对比条形图">
-            <text x="10" y="38" font-size="11" fill="#344054">Iterative Smooth</text>
-            <rect x="130" y="26" width="86" height="16" rx="3" fill="#0e7c86"/>
-            <text x="226" y="39" font-size="10.5" fill="#344054">319s</text>
-            <text x="10" y="72" font-size="11" fill="#344054">minmax + per-token</text>
-            <rect x="130" y="60" width="78" height="16" rx="3" fill="#1d7a4c"/>
-            <text x="218" y="73" font-size="10.5" fill="#344054">289s</text>
-            <text x="10" y="106" font-size="11" fill="#344054">Flex Smooth Quant</text>
-            <rect x="130" y="94" width="330" height="16" rx="3" fill="#b26a00"/>
-            <text x="470" y="107" font-size="10.5" fill="#b26a00">1380s</text>
-            <text x="10" y="138" font-size="10.5" fill="#98a2b3">一键量化的端到端示例耗时为分钟级（示例约 4 分钟），与上表口径不同，不可直接混比。</text>
-          </svg>
-          </div>
-          <figcaption>图 4 · <b>量化耗时对比（同一案例内）</b>：仅比较相对量级，不与端到端示例混比。</figcaption>
-        </figure>
+        <div class="card tight">
+          <h3>量化耗时见调优阶梯</h3>
+          <p class="small">同一案例内各调优动作的耗时已随精度记录在 <a href="#b-tune">图 1 · AIME25 精度调优阶梯</a>，此处不再重复绘制。</p>
+          <p class="small muted mb0">一键量化的端到端示例耗时为分钟级（示例约 4 分钟），与调优步骤耗时口径不同，不可直接混比。</p>
+        </div>
       </div>
     </section>
 
@@ -243,7 +226,7 @@
       </p>
       <figure class="vz wide">
         <div class="vz-head">
-          <span class="vz-tag">图 5</span>
+          <span class="vz-tag">图 4</span>
           <b>GPQA 原始记录：校准重叠风险需单独核查</b>
           <span class="vz-sub">横轴 40–60；基准为 Iterative Smooth + 静态量化</span>
         </div>
@@ -278,7 +261,7 @@
           <text x="270" y="206" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例 · GPQA（aime/gpqa 0-shot cot 配置）。</text>
         </svg>
         </div>
-        <figcaption>图 5 · <b>诊断分数不能代替独立验收</b>：加入 badcase 后必须换用未参与校准与选参的留出集。</figcaption>
+        <figcaption>图 4 · <b>诊断分数不能代替独立验收</b>：加入 badcase 后必须换用未参与校准与选参的留出集。</figcaption>
       </figure>
       <div class="compare">
         <div class="cmp green">
