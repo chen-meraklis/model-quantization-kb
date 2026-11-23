@@ -456,7 +456,7 @@
           {"id":"f-ascendv1","name":"AscendV1","consumers":"vLLM-Ascend、MindIE","cap":"逐层标注量化类型，覆盖 20+ 模式，支持分布式导出","limit":"跨生态通用性弱"},
           {"id":"f-compressed-tensors","name":"compressed-tensors","consumers":"HF 生态、vLLM 系","cap":"ModelSlim 当前 handler：W8A8 静态 / 动态","limit":"该导出器不支持 KV 与分布式导出；Ascend 私有加载参数不适用于此产物"},
           {"id":"f-mindie","name":"MindIE SD","consumers":"MindIE SD","cap":"面向多模态生成","limit":"需配合多模态生成配置协议"},
-          {"id":"f-modelslim-convert","name":"modelslim_convert","consumers":"格式转换","cap":"FP8 block / INT4 packed / FLOAT / MXFP8 之间转换","limit":"纯权重转换，不重新做校准"}
+          {"id":"f-modelslim-convert","name":"modelslim_convert","consumers":"格式转换","cap":"FP8/INT4/MXFP4 packed→FLOAT 无损；FLOAT→MXFP8/MXFP4/INT 目标有损；FP8_BLOCK→MXFP8 条件无损","limit":"有损路线引入离线量化误差；MX/INT 须 ascend_v1；不重新做校准"}
         ]
       }
       </script>

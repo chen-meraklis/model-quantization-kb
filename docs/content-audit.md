@@ -132,3 +132,14 @@ PR #26 的正文修订没有覆盖全部动态字段，不能据此把全库事�
 - 硬件页（PR #41）：h-gate 模型 × 模式改 `wf/engine.js` 声明式 heat 覆盖矩阵（色块 = 已记录、留白 = 未记录 ≠ 不支持，明细入 fold），约束表加闸门徽章；h-format 二部图 SVG + 数据驱动格式卡片（保留 `algo-f-*`）；h-choose 三格式节点可点联动检视器；h-performance 2×2 图标卡片；新建 `hardware.js/hardware.css`，格式能力共用页内 `#hwFormatData` JSON。
 - 样式均走 site.css 设计令牌，无 `style=""` 新增；页内 JSON 不计入审计字数，其中链接已人工核对。三页静态正文下降源于表格转动态渲染或卡片化，非信息量减少。
 - 验证：每页 `node scripts/audit-content.mjs` 0 错误；浏览器核对点阵 / 热力矩阵 / 二部图渲染、点击与键盘交互、折叠明细、过滤重置与控制台零报错。
+
+## 同步 msmodelslim 上游更新（2026-11-23）
+
+本地 msmodelslim 仓库自固定版本 `1520f298`（2026-10-28）更新至 `20db1087`（2026-11-20），共 44 个提交。本轮把固定版本升级到 `20db10875b2c3f55ce9c8731ed544effbf051e0e`，保持「单一已核对提交」约定，并补充有来源支撑的新特性、修正事实漂移。
+
+- 来源迁移：`MODEL_SLIM_SOURCE` 升级；22 条 `knowledge_base/quantization_mode/` src 随上游目录重命名改为 `quantization_schema/`（已验证改名后全部存在）；hardware.html 的 compressed_tensors.py 代码链接迁到 `msmodelslim/core/quantization_format/`；benchmarks.html 案例链接换新版（路径不变）。
+- 事实修正：`a-ceilx` 配置键 `ext.divisor`→`ext.ceil_x_value`（默认 7.25，范围 [6.0,12.0]，已对上游源码核实）；版本矩阵区分「一键量化 5.2.0 / vLLM 部署推理 4.57.6 / 伪量化评测 ≥5.14.1」三场景（来源 usage_fake_quant_evaluation.md），e-vllm-ascend 与 b-qwen36 同步。
+- 新增条目（108 条）：HiF8 静态 FA3 模式 `m-fahif8`（变指数浮点、per-tensor/per-head、static_scale∈{8,15,32768}、仅 11 层验证）；模型 `d-arch-kimi-k31`（适配器，暂无最佳实践/3D）、`d-arch-qwen38-27b`（W4A8C8 MXFP 配置，verified vLLM-Ascend+Ascend_950）、`d-arch-glm53`（W4A4C8 MXFP4，mse_round/ceil_x）；`r-precheck` 环境预检。`a-qat` 由缺口登记升级为 ParetoQ 实质条目（LSQ/SEQ 可学习裁剪、分块 CE、FSDP2 多卡、checkpoint 选优、仅 FLOAT Linear）。
+- 格式能力：`f-modelslim-convert` 扩充转换矩阵（packed→FLOAT 无损、FLOAT→MXFP/INT 有损、FP8_BLOCK→MXFP8 条件无损、INT 目标 data-free），hardware.html 格式卡片 JSON 同步。
+- 不造数：新模型 config score 不作公开基准，无公开实测不写精度数字；QAT/HiF8/环境预检上游无专门文档处明确标注「以源码为准/文档待补」，来源含源码 URL。
+- 验证：`node scripts/audit-content.mjs` 0 链接/数据错误、0 跨页重复；来源快照（msmodelslim_src）未建立时路径本地校验跳过。
