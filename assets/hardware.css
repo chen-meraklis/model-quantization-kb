@@ -1,0 +1,57 @@
+/* ==========================================================================
+   硬件与部署 — 可视化样式
+   h-gate 闸门徽章与覆盖矩阵图例；h-format 格式卡片；h-choose 选型检视器；
+   h-performance 场景卡片。颜色 / 字号 / 间距均走 site.css 设计令牌。
+   ========================================================================== */
+
+/* ---------- h-gate 覆盖矩阵 ---------- */
+.hw-heat-fig { margin: 0 0 16px; }
+.hw-heat-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+.hw-heat-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.hw-heat-legend .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.hw-heat-legend .sw.on { background: var(--brand); opacity: .9; }
+.hw-heat-legend .sw.off { background: var(--surface-3); border: 1px solid var(--line); }
+.hw-gate-badge { font-size: 11px; }
+
+/* ---------- h-format 二部图与卡片 ---------- */
+.hw-bipartite { margin: 0 0 18px; }
+.hw-bipartite svg { display: block; width: 100%; height: auto; }
+.hw-format-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.hw-format-card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); padding: 16px 18px; box-shadow: var(--shadow-xs); scroll-margin-top: calc(var(--header-h) + 24px); }
+.hw-format-card.is-active { border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(14, 124, 134, .15); }
+.hw-format-card h3 { font-size: 15.5px; margin: 0 0 6px; }
+.hw-format-card h3 a { color: var(--brand); }
+.hw-format-card .consumers { font-size: 12.5px; color: var(--ink-3); margin: 0 0 10px; }
+.hw-format-card .row { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; line-height: 1.55; }
+.hw-format-card .row b { color: var(--ink-3); font-weight: 650; }
+.hw-format-card .row.limit b { color: var(--amber); }
+
+/* ---------- h-choose 选型检视器 ---------- */
+.hw-choose-node { cursor: pointer; outline: none; }
+.hw-choose-node .hw-node-box { transition: stroke-width var(--t-fast), filter var(--t-fast); }
+.hw-choose-node:hover .hw-node-box { stroke-width: 2; filter: drop-shadow(0 6px 14px rgba(16, 24, 40, .12)); }
+.hw-choose-node:focus-visible .hw-node-box { stroke: var(--focus); stroke-width: 2.4; }
+.hw-choose-node.is-active .hw-node-box { stroke-width: 2.6; filter: drop-shadow(0 8px 18px rgba(14, 124, 134, .22)); }
+.hw-choose-insp { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); padding: 16px 18px; margin-top: 16px; box-shadow: var(--shadow-xs); }
+.hw-choose-insp h3 { font-size: 16px; margin: 0 0 8px; }
+.hw-choose-insp .row { font-size: 13px; color: var(--ink-2); margin: 0 0 6px; line-height: 1.55; }
+.hw-choose-insp .row b { color: var(--ink-3); font-weight: 650; }
+.hw-choose-insp .row.limit b { color: var(--amber); }
+.hw-choose-hint { font-size: 12.5px; color: var(--ink-4); margin: 0; }
+
+/* ---------- h-performance 场景卡片 ---------- */
+.hw-perf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.hw-perf-card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); padding: 16px 18px; box-shadow: var(--shadow-xs); }
+.hw-perf-card .card-ico-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.hw-perf-card h3 { font-size: 15px; margin: 0; }
+.hw-perf-card .path { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; line-height: 1.6; }
+.hw-perf-card .verify { font-size: 12.5px; color: var(--ink-3); margin: 0; line-height: 1.55; }
+.hw-perf-card .verify b { color: var(--brand-2); font-weight: 650; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 760px) {
+  .hw-format-grid, .hw-perf-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-choose-node .hw-node-box { transition: none; }
+}
