@@ -217,7 +217,7 @@
           <p>
             量化时间分为前向统计、参数求解、通信与导出写盘。并行程度由实现和 I/O 决定；先分段计时，再决定加卡、缩小搜索或优化写盘。</p>
 
-          <p class="small muted">8B 与 30B-A3B 的多卡耗时、加速比与原始条件见 <a href="benchmarks.html#b-cost">资源实测</a>。</p>
+          <p class="small muted">8B 与 30B-A3B 的多卡耗时、加速比与原始条件见 <a href="benchmarks.html#b-cost">资源实测</a>。量化启动前的路径/磁盘/NPU 预检见 <a href="algorithms.html#algo-r-precheck">环境预检条目</a>。</p>
 
           <div class="table-wrap"><table><thead><tr><th>开销</th><th>增长因素</th><th>优先动作</th></tr></thead><tbody>
       <tr><td>校准前向与激活缓存</td><td>有效 token 数、批大小、并发层数</td><td>减小批大小，缓存 offload，检查 padding</td></tr>
