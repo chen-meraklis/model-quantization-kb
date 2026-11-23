@@ -6,6 +6,7 @@
 <title>工程实践 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的工程实践：校准集配置、算法组合顺序、显存与耗时调优、失败模式排查、评测口径与收益边界。">
 <link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/practices.css?v=1">
 </head>
 <body data-page="practices" data-crumb="工程实践">
 
@@ -225,6 +226,29 @@
       <tr><td>导出与 I/O</td><td>权重总量、存储带宽、分片与 writer 实现</td><td>单独计时，核对是否可与计算重叠或分布式写出</td></tr>
     </tbody></table></div>
 
+          <figure class="vz fit pr-mem-fig">
+            <div class="vz-head">
+              <span class="vz-tag">图 3b</span>
+              <b>峰值显存构成（示意）</b>
+              <span class="vz-sub">权重 + 激活缓存 + 二阶矩阵同时驻留</span>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 520 150" role="img" aria-label="峰值显存构成示意：单层权重、激活缓存与二阶求解矩阵三段叠加达到峰值">
+              <text x="20" y="30" font-size="11" fill="#667085">设备上同时驻留</text>
+              <rect x="40" y="44" width="180" height="34" rx="4" fill="#0b4a7a" fill-opacity=".75"/>
+              <rect x="220" y="44" width="140" height="34" rx="4" fill="#b26a00" fill-opacity=".7"/>
+              <rect x="360" y="44" width="120" height="34" rx="4" fill="#6b4c9a" fill-opacity=".7"/>
+              <text x="130" y="66" font-size="11" text-anchor="middle" fill="#fff">单层权重</text>
+              <text x="290" y="66" font-size="11" text-anchor="middle" fill="#fff">激活缓存</text>
+              <text x="420" y="66" font-size="11" text-anchor="middle" fill="#fff">二阶矩阵</text>
+              <path d="M40,92 V100 H480 V92" fill="none" stroke="#b42318" stroke-width="1.4"/>
+              <text x="260" y="116" font-size="11" text-anchor="middle" fill="#b42318" font-weight="600">峰值 ≈ 三段之和</text>
+              <text x="40" y="140" font-size="10.5" fill="#98a2b3">示意仅展示当前层；常驻参数、缓存与辅助张量仍需单独计入，逐层流程见方法页。</text>
+            </svg>
+            </div>
+            <figcaption>图 3b · 峰值落在统计与求解阶段；逐层载入 → 统计 → 量化 → 释放见 <a href="methods.html#md4">方法页动图</a>。</figcaption>
+          </figure>
+
           <div class="compare">
             <div class="cmp purple">
               <h4>显存：测出峰值的实际阶段</h4>
@@ -238,13 +262,12 @@
             </div>
           </div>
 
-          <div class="callout key">
-            <span class="ci" data-icon="gauge"></span>
-            <div class="cb">
-              <b>调优顺序</b>
-              <p>先降峰值显存（批大小 / 分块）→ 再降搜索维度（候选集 / 参数个数）→ 最后加卡。反过来的顺序会让前两步的收益被硬件成本掩盖。</p>
-            </div>
+          <div class="pr-ladder" role="list" aria-label="调优顺序三步">
+            <div class="pr-step" role="listitem"><span class="n">1</span><h4>先降峰值显存</h4><p>批大小 / 分块 / offload，先让跑得下。</p></div>
+            <div class="pr-step" role="listitem"><span class="n">2</span><h4>再降搜索维度</h4><p>候选集 / 参数个数，固定精度门槛后缩小搜索。</p></div>
+            <div class="pr-step" role="listitem"><span class="n">3</span><h4>最后加卡</h4><p>并行写出与实际存储带宽决定加卡能否改善导出。</p></div>
           </div>
+          <p class="pr-ladder-note">反过来的顺序会让前两步的收益被硬件成本掩盖。</p>
         </section>
 
         <!-- 04 -->
@@ -262,7 +285,8 @@
             </div>
             <div class="vz-body">
             <svg viewBox="0 0 1060 268" role="img" aria-label="失败模式分诊：按精度异常、加载与执行、资源与规模、口径与复现分组，每组给出首个应检查的位置">
-              <rect x="20" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <g class="pr-triage-group" data-group="accuracy" data-label="精度异常" tabindex="0" role="button" aria-label="精度异常分组，点击过滤对照表">
+              <rect class="pr-box" x="20" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
               <rect x="34" y="26" width="216" height="3" rx="1.5" fill="#b42318"/>
               <text x="36" y="52" font-size="12" fill="#b42318" font-weight="650">精度异常 · 离群与分布</text>
               <text x="36" y="68" font-size="10.5" fill="#98a2b3">离群值与分布</text>
@@ -279,8 +303,10 @@
               <text x="52" y="194" font-size="11.5" fill="#344054">多模态模型整体退化</text>
               <line x1="34" y1="204" x2="250" y2="204" stroke="#eef1f5"/>
               <text x="36" y="220" font-size="10.5" fill="#b42318">首查：校准集是否覆盖该分布</text>
+              </g>
 
-              <rect x="276" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <g class="pr-triage-group" data-group="load" data-label="加载与执行" tabindex="0" role="button" aria-label="加载与执行分组，点击过滤对照表">
+              <rect class="pr-box" x="276" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
               <rect x="290" y="26" width="216" height="3" rx="1.5" fill="#b26a00"/>
               <text x="292" y="52" font-size="12" fill="#b26a00" font-weight="650">加载与执行 · 引擎与格式</text>
               <text x="292" y="68" font-size="10.5" fill="#98a2b3">引擎与格式</text>
@@ -295,8 +321,10 @@
               <text x="308" y="170" font-size="11.5" fill="#344054">产物体积没有变小</text>
               <line x1="290" y1="204" x2="506" y2="204" stroke="#eef1f5"/>
               <text x="292" y="220" font-size="10.5" fill="#b26a00">首查：引擎算子与忽略清单</text>
+              </g>
 
-              <rect x="532" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <g class="pr-triage-group" data-group="resource" data-label="资源与规模" tabindex="0" role="button" aria-label="资源与规模分组，点击过滤对照表">
+              <rect class="pr-box" x="532" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
               <rect x="546" y="26" width="216" height="3" rx="1.5" fill="#6b4c9a"/>
               <text x="548" y="52" font-size="12" fill="#6b4c9a" font-weight="650">资源与规模 · 显存与并行</text>
               <text x="548" y="68" font-size="10.5" fill="#98a2b3">显存与并行</text>
@@ -307,8 +335,10 @@
               <text x="564" y="122" font-size="11.5" fill="#344054">多卡结果与单卡不同</text>
               <line x1="546" y1="204" x2="762" y2="204" stroke="#eef1f5"/>
               <text x="548" y="220" font-size="10.5" fill="#6b4c9a">首查：批大小与统计分片</text>
+              </g>
 
-              <rect x="788" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
+              <g class="pr-triage-group" data-group="eval" data-label="口径与复现" tabindex="0" role="button" aria-label="口径与复现分组，点击过滤对照表">
+              <rect class="pr-box" x="788" y="26" width="244" height="206" rx="10" fill="#fff" stroke="#e3e7ee"/>
               <rect x="802" y="26" width="216" height="3" rx="1.5" fill="#0e7c86"/>
               <text x="804" y="52" font-size="12" fill="#0e7c86" font-weight="650">口径与复现 · 评测链路</text>
               <text x="804" y="68" font-size="10.5" fill="#98a2b3">评测链路</text>
@@ -319,6 +349,7 @@
               <text x="820" y="122" font-size="11.5" fill="#344054">复现结果差异很大</text>
               <line x1="802" y1="204" x2="1018" y2="204" stroke="#eef1f5"/>
               <text x="804" y="220" font-size="10.5" fill="#0e7c86">首查：基线能否复现</text>
+              </g>
 
               <text x="20" y="256" font-size="10.5" fill="#98a2b3">每组首项为最常见起点；同一症状可能落在多组，按「首查」顺序逐项排除。</text>
             </svg>
@@ -336,23 +367,24 @@
 
           <details class="fold">
             <summary>展开完整对照表 · 症状 → 原因 → 处理</summary>
+            <div class="pr-filter-bar" data-pr="filterbar"></div>
             <div class="table-wrap">
-              <table>
+              <table class="pr-table">
                 <thead><tr><th>现象</th><th>候选原因（先验证）</th><th>处理方向</th></tr></thead>
                 <tbody>
-                  <tr><td>输出乱码或重复 token</td><td>静态激活量化把离群值裁掉</td><td>改平滑 / 旋转，或激活改 per-token 动态</td></tr>
-                  <tr><td>只有长尾任务精度下降</td><td>校准集不覆盖该分布</td><td>用领域样本重新校准，而非调算法参数</td></tr>
-                  <tr><td>离线正常、线上变差</td><td>校准与推理的模板、长度不一致</td><td>对齐对话模板与最大长度</td></tr>
-                  <tr><td>能加载但吞吐无变化</td><td>未启用适配内核，或负载瓶颈不在被量化的算子</td><td>核对 profiler、内核与负载，按部署页的性能条件验证</td></tr>
-                  <tr><td>加载报参数名不匹配</td><td>目标名与保存名不一致，或融合层未解包</td><td>核对忽略清单与融合配置</td></tr>
-                  <tr><td>校准阶段 OOM</td><td>二阶统计或激活缓存过大</td><td>降批、降块大小、offload、多卡分片</td></tr>
-                  <tr><td>多卡结果与单卡不同</td><td>统计量汇总顺序或随机种子不同</td><td>固定种子与汇总方式</td></tr>
-                  <tr><td>长上下文质量骤降</td><td>缓存 scale、长文本分布或注意力后端不匹配</td><td>用无填充的真实长度样本校准</td></tr>
-                  <tr><td>多模态模型整体退化</td><td>视觉塔被一并量化</td><td>先单独评测视觉塔敏感度，必要时回退并复测</td></tr>
-                  <tr><td>稀疏专家模型精度下降明显</td><td>路由器与专家激活分布差异大</td><td>不量化路由器，按专家分别统计</td></tr>
-                  <tr><td>剪枝后吞吐未提升</td><td>硬件不支持该结构化稀疏形态</td><td>确认引擎的稀疏算子与对齐要求</td></tr>
-                  <tr><td>产物体积没有变小</td><td>忽略层过多，或仍以浮点保存</td><td>检查忽略清单与实际存储类型</td></tr>
-                  <tr><td>复现结果差异很大</td><td>评测采样参数或依赖版本不同</td><td>固定评测配置与依赖版本后再比较</td></tr>
+                  <tr data-group="accuracy"><td>输出乱码或重复 token</td><td>静态激活量化把离群值裁掉</td><td>改平滑 / 旋转，或激活改 per-token 动态</td></tr>
+                  <tr data-group="accuracy"><td>只有长尾任务精度下降</td><td>校准集不覆盖该分布</td><td>用领域样本重新校准，而非调算法参数</td></tr>
+                  <tr data-group="eval"><td>离线正常、线上变差</td><td>校准与推理的模板、长度不一致</td><td>对齐对话模板与最大长度</td></tr>
+                  <tr data-group="load"><td>能加载但吞吐无变化</td><td>未启用适配内核，或负载瓶颈不在被量化的算子</td><td>核对 profiler、内核与负载，按部署页的性能条件验证</td></tr>
+                  <tr data-group="load"><td>加载报参数名不匹配</td><td>目标名与保存名不一致，或融合层未解包</td><td>核对忽略清单与融合配置</td></tr>
+                  <tr data-group="resource"><td>校准阶段 OOM</td><td>二阶统计或激活缓存过大</td><td>降批、降块大小、offload、多卡分片</td></tr>
+                  <tr data-group="resource"><td>多卡结果与单卡不同</td><td>统计量汇总顺序或随机种子不同</td><td>固定种子与汇总方式</td></tr>
+                  <tr data-group="accuracy"><td>长上下文质量骤降</td><td>缓存 scale、长文本分布或注意力后端不匹配</td><td>用无填充的真实长度样本校准</td></tr>
+                  <tr data-group="accuracy"><td>多模态模型整体退化</td><td>视觉塔被一并量化</td><td>先单独评测视觉塔敏感度，必要时回退并复测</td></tr>
+                  <tr data-group="accuracy"><td>稀疏专家模型精度下降明显</td><td>路由器与专家激活分布差异大</td><td>不量化路由器，按专家分别统计</td></tr>
+                  <tr data-group="load"><td>剪枝后吞吐未提升</td><td>硬件不支持该结构化稀疏形态</td><td>确认引擎的稀疏算子与对齐要求</td></tr>
+                  <tr data-group="load"><td>产物体积没有变小</td><td>忽略层过多，或仍以浮点保存</td><td>检查忽略清单与实际存储类型</td></tr>
+                  <tr data-group="eval"><td>复现结果差异很大</td><td>评测采样参数或依赖版本不同</td><td>固定评测配置与依赖版本后再比较</td></tr>
                 </tbody>
               </table>
             </div>
@@ -407,8 +439,9 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
 <script src="assets/site.js?v=18"></script>
+<script src="assets/practices.js?v=1"></script>
 </body>
 </html>
 
