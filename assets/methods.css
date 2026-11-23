@@ -1,0 +1,110 @@
+/* ==========================================================================
+   方法与机制 — 可视化样式
+   md2 补偿位置点阵 + 检视器；md3 观察器卡片；md6 元数据解剖。
+   颜色 / 字号 / 间距均走 site.css 设计令牌。
+   ========================================================================== */
+
+/* ---------- md2 补偿位置点阵 ---------- */
+.md-matrix {
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--card); box-shadow: var(--shadow-xs); overflow: hidden;
+}
+.md-matrix-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.md-matrix-grid {
+  display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(72px, 1fr));
+  min-width: 560px; align-items: stretch;
+}
+.md-matrix-grid > div { padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
+.md-matrix-grid > div:nth-child(-n+5) {
+  background: var(--surface-2); font-size: 12px; font-weight: 650; color: var(--ink-3);
+  border-bottom: 1px solid var(--line);
+}
+.md-matrix-grid > div:nth-child(5n+1) { border-right: 1px solid var(--line-2); }
+.md-stage-h { text-align: center; }
+.md-algo-btn {
+  appearance: none; border: 0; background: transparent; cursor: pointer; text-align: left;
+  font: inherit; width: 100%; padding: 0; display: flex; flex-direction: column; gap: 2px;
+  color: var(--ink-2); border-radius: var(--radius-xs);
+}
+.md-algo-btn b { font-size: 14px; font-weight: 650; color: var(--brand); }
+.md-algo-btn span { font-size: 11px; color: var(--ink-4); }
+.md-algo-btn:hover b { color: var(--brand-2); }
+.md-algo-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.md-algo-cell.is-active { background: var(--brand-4); }
+.md-algo-cell.is-active .md-algo-btn b { color: var(--brand-2); }
+.md-dot-cell { display: grid; place-items: center; }
+.md-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #c3d2df; background: #fff; }
+.md-dot.s1 { background: var(--brand-3); border-color: #9cc0dc; }
+.md-dot.s2 { background: var(--brand-2); border-color: var(--brand-2); }
+.md-algo-cell.is-active .md-dot.s2 { box-shadow: 0 0 0 3px rgba(14, 124, 134, .18); }
+.md-matrix-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 14px;
+  font-size: 12px; color: var(--ink-3); background: var(--surface-2);
+}
+.md-matrix-legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.md-matrix-legend .md-dot { width: 13px; height: 13px; }
+.md-matrix-legend .tip { margin-left: auto; color: var(--ink-4); font-size: 11.5px; }
+
+/* md2 检视器 */
+.md-inspector { padding: 18px 20px 20px; border-top: 1px solid var(--line); background: var(--card); }
+.md-insp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.md-insp-head h3 { font-size: 18px; margin: 0; }
+.md-insp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.md-fact { border: 1px solid var(--line-2); border-radius: var(--radius-sm); padding: 12px 14px; background: var(--surface-2); }
+.md-fact.is-warn { border-color: #f3d7b3; background: #fffaf2; }
+.md-fact-k { font-size: 11px; font-weight: 700; letter-spacing: .05em; color: var(--ink-4); margin-bottom: 7px; }
+.md-fact.is-warn .md-fact-k { color: var(--amber); }
+.md-fact p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.md-fact code { font-family: var(--mono); font-size: 12px; }
+
+/* ---------- md3 观察器卡片 ---------- */
+.md-obs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.md-obs-card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); padding: 16px 18px; box-shadow: var(--shadow-xs); }
+.md-obs-card h3 { font-size: 15.5px; margin: 0 0 8px; }
+.md-obs-svg { display: block; width: 100%; height: auto; margin-bottom: 10px; }
+.md-obs-card .stat { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; line-height: 1.6; }
+.md-obs-card .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.md-obs-card .cost { font-size: 12.5px; color: var(--ink-3); margin: 0; line-height: 1.55; }
+.md-obs-card .cost b { color: var(--amber); font-weight: 650; }
+
+/* ---------- md6 元数据解剖 ---------- */
+.md-anatomy { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.md-code-card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); overflow: hidden; box-shadow: var(--shadow-xs); }
+.md-code-card pre { margin: 0; border: 0; border-radius: 0; }
+.md-key {
+  appearance: none; border: 0; cursor: pointer; font: inherit; padding: 0 2px; border-radius: 4px;
+  background: var(--brand-3); color: var(--brand); font-family: var(--mono);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.md-key:hover { background: #d3e6f4; }
+.md-key.is-active { background: var(--brand-2); color: #fff; }
+.md-key:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.md-field-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px; border-top: 1px solid var(--line-2); background: var(--surface-2); }
+.md-field-chips .lab { font-size: 11.5px; color: var(--ink-4); width: 100%; margin-bottom: 2px; }
+.md-chip {
+  appearance: none; cursor: pointer; font: inherit; font-size: 12px; padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: var(--pill); background: #fff; color: var(--ink-2);
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.md-chip:hover { border-color: #b9d3e8; color: var(--brand); }
+.md-chip.is-active { border-color: var(--brand-2); background: #eef7f8; color: var(--brand); font-weight: 600; }
+.md-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.md-anatomy-insp { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); padding: 18px 20px; box-shadow: var(--shadow-xs); }
+.md-anatomy-insp h3 { font-size: 16px; margin: 0 0 12px; font-family: var(--mono); }
+.md-anatomy-insp .md-fact { margin-bottom: 10px; }
+.md-anatomy-insp .md-fact:last-child { margin-bottom: 0; }
+.md-anatomy-hint { font-size: 12.5px; color: var(--ink-4); margin: 0; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 900px) {
+  .md-insp-grid { grid-template-columns: minmax(0, 1fr); }
+  .md-obs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md-anatomy { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .md-obs-grid { grid-template-columns: minmax(0, 1fr); }
+  .md-matrix-legend .tip { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-key, .md-chip, .md-algo-btn { transition: none; }
+}

@@ -6,6 +6,7 @@
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
 <link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/methods.css?v=1">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -51,19 +52,24 @@
         各类算法的差异在于<strong>误差补偿的位置与强度</strong>；补偿强度越高，计算与显存代价通常越大。
       </p>
 
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>算法</th><th>补偿位置与做法</th><th>主要成本来源</th><th>前提 / 失效边界</th></tr></thead>
-              <tbody>
-                <tr><td><strong><a href="algorithms.html#algo-a-rtn">RTN</a></strong><br><span class="small muted">Baseline</span></td><td>不做跨列补偿：逐值舍入到量化格点；权重 minmax 通常无需校准前向</td><td>权重读取、统计与打包；仍需工作缓冲</td><td>FP8 / FP4 上往往已可用；INT4 权重通常需要更强的算法</td></tr>
-                <tr><td><strong>GPTQ</strong><br><span class="small muted">Second-order</span></td><td>二阶：用校准激活构造 Hessian，逐列量化后按 <code>H⁻¹</code> 把残差分摊到尚未量化的列</td><td>校准前向、二阶矩阵与分块求解；矩阵规模取决于输入维度</td><td>只需前向与线性代数；<code>block_size</code>、<code>dampening</code>、列重排是关键参数</td></tr>
-                <tr><td><strong>AWQ</strong><br><span class="small muted">Activation-aware</span></td><td>激活感知：按通道比较幅值，对重要通道做等价缩放，再搜索输出误差最小的 scale</td><td>校准前向与候选缩放搜索，受候选数和块大小影响</td><td>对极端离群值、跨专家单尺度场景容易失效</td></tr>
-                <tr><td><strong>SmoothQuant</strong><br><span class="small muted">Equivalent transform</span></td><td>等价变换：把激活的离群幅值按通道迁移给权重，无搜索</td><td>通道统计与等价缩放；可在兼容配置下先于权重量化</td><td>缩放须能折进 LayerNorm 或后继权重；残差、并行分支、路由不可折入时失效</td></tr>
-                <tr><td><strong>AutoRound</strong><br><span class="small muted">Training-based</span></td><td>可训练舍入：把舍入与裁剪边界当作参数，用符号梯度联合优化</td><td>需缓存模块输入并迭代优化；耗时取决于迭代数</td><td>精度不必然更好，收益依赖调参</td></tr>
-                <tr><td><strong>MoE 专家剪枝</strong><br><span class="small muted">Structural</span></td><td>结构性压缩：按路由加权激活的显著性删低分专家，同步裁剪路由器</td><td>视专家规模而定，不是数值量化</td><td>不能产生 <a href="algorithms.html#algo-a-sparse-24">2:4</a> 细粒度稀疏；上限由专家数与 top-k 余量决定</td></tr>
-              </tbody>
-            </table>
-          </div>
+          <script type="application/json" id="md2Data">
+          {
+            "stages": ["读取", "统计", "舍入·求解", "写盘"],
+            "algos": [
+              {"name":"RTN","en":"Baseline","href":"algorithms.html#algo-a-rtn","s":[1,1,2,1],"method":"不做跨列补偿：逐值舍入到量化格点；权重 minmax 通常无需校准前向","cost":"权重读取、统计与打包；仍需工作缓冲","limit":"FP8 / FP4 上往往已可用；INT4 权重通常需要更强的算法"},
+              {"name":"GPTQ","en":"Second-order","href":"algorithms.html#algo-a-gptq","s":[1,2,2,1],"method":"二阶：用校准激活构造 Hessian，逐列量化后按 <code>H⁻¹</code> 把残差分摊到尚未量化的列","cost":"校准前向、二阶矩阵与分块求解；矩阵规模取决于输入维度","limit":"只需前向与线性代数；<code>block_size</code>、<code>dampening</code>、列重排是关键参数"},
+              {"name":"AWQ","en":"Activation-aware","href":"algorithms.html#algo-o-awq","s":[1,2,2,1],"method":"激活感知：按通道比较幅值，对重要通道做等价缩放，再搜索输出误差最小的 scale","cost":"校准前向与候选缩放搜索，受候选数和块大小影响","limit":"对极端离群值、跨专家单尺度场景容易失效"},
+              {"name":"SmoothQuant","en":"Equivalent transform","href":"algorithms.html#algo-o-smoothquant","s":[1,2,1,1],"method":"等价变换：把激活的离群幅值按通道迁移给权重，无搜索","cost":"通道统计与等价缩放；可在兼容配置下先于权重量化","limit":"缩放须能折进 LayerNorm 或后继权重；残差、并行分支、路由不可折入时失效"},
+              {"name":"AutoRound","en":"Training-based","href":"algorithms.html#algo-a-autoround","s":[1,1,2,1],"method":"可训练舍入：把舍入与裁剪边界当作参数，用符号梯度联合优化","cost":"需缓存模块输入并迭代优化；耗时取决于迭代数","limit":"精度不必然更好，收益依赖调参"},
+              {"name":"MoE 专家剪枝","en":"Structural","s":[2,1,0,1],"method":"结构性压缩：按路由加权激活的显著性删低分专家，同步裁剪路由器","cost":"视专家规模而定，不是数值量化","limit":"不能产生 <a href=\"algorithms.html#algo-a-sparse-24\">2:4</a> 细粒度稀疏；上限由专家数与 top-k 余量决定"}
+            ]
+          }
+          </script>
+          <div data-md="matrix"><p class="small muted">补偿位置图由脚本渲染，请启用 JavaScript；完整做法见 <a href="algorithms.html">条目索引</a>。</p></div>
+          <details class="fold" style="margin-top:16px">
+            <summary>展开完整对照表</summary>
+            <div data-md="md2fold"></div>
+          </details>
 
           <p class="small muted">组合依赖与执行顺序见 <a href="practices.html#p2">工程实践</a>；这里比较各算法的误差处理位置。</p>
 
@@ -95,17 +101,68 @@
             观察器选择统计或搜索准则，用来求 scale 和裁剪区间。它与位宽、粒度共同影响误差，不能仅凭观察器保证误差上界。
           </p>
 
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>观察器</th><th>统计方式</th><th>适用</th><th>代价</th></tr></thead>
-              <tbody>
-                <tr><td>静态 min/max</td><td>跨批取全局最小 / 最大值</td><td>静态激活量化的默认选择</td><td>一个离群值就会拉低整体分辨率</td></tr>
-                <tr><td>滑动平均 min/max</td><td>对历史批做指数平滑</td><td>分布随批次漂移的流式场景</td><td>需要整定平滑系数</td></tr>
-                <tr><td>MSE 搜索</td><td>在候选缩放上网格搜索最小量化误差</td><td>4bit 权重</td><td>比 min/max 慢，收益在位宽越低时越明显</td></tr>
-                <tr><td>重要性加权 MSE</td><td>按输入通道能量 <code>E[x²]</code> 加权误差</td><td>通道重要性差异大的层</td><td>需额外统计通道能量</td></tr>
-                <tr><td>扩展 MSE</td><td>把搜索上界放宽到观测范围之外</td><td>NVFP4 等极低比特</td><td>可能把区间放得过宽，需与评测一起验证</td></tr>
-              </tbody>
-            </table>
+          <div class="md-obs-grid">
+            <div class="md-obs-card">
+              <h3>静态 min/max</h3>
+              <svg class="md-obs-svg" viewBox="0 0 220 60" role="img" aria-label="跨批取全局最小最大值示意：一个离群值把区间右端拉远">
+                <line x1="14" y1="42" x2="206" y2="42" stroke="var(--line)" stroke-width="1.5"/>
+                <g fill="var(--brand-2)"><circle cx="40" cy="42" r="3"/><circle cx="62" cy="42" r="3"/><circle cx="80" cy="42" r="3"/><circle cx="104" cy="42" r="3"/></g>
+                <circle cx="188" cy="42" r="3.5" fill="var(--red)"/>
+                <path d="M34,30 V22 H194 V30" fill="none" stroke="var(--brand)" stroke-width="1.5"/>
+                <text x="114" y="16" font-size="9" text-anchor="middle" fill="var(--ink-4)">全局区间</text>
+                <text x="188" y="56" font-size="8.5" text-anchor="middle" fill="var(--red)">离群值</text>
+              </svg>
+              <p class="stat">跨批取全局最小 / 最大值。</p>
+              <div class="meta"><span class="badge cat">静态激活量化默认</span></div>
+              <p class="cost"><b>代价</b> 一个离群值就会拉低整体分辨率。</p>
+            </div>
+            <div class="md-obs-card">
+              <h3>滑动平均 min/max</h3>
+              <svg class="md-obs-svg" viewBox="0 0 220 60" role="img" aria-label="对历史批做指数平滑示意：越近的批次权重越高">
+                <g fill="var(--brand-3)" stroke="#9cc0dc"><rect x="24" y="40" width="26" height="10" rx="2"/><rect x="62" y="34" width="26" height="16" rx="2"/><rect x="100" y="26" width="26" height="24" rx="2"/><rect x="138" y="16" width="26" height="34" rx="2"/><rect x="176" y="8" width="26" height="42" rx="2"/></g>
+                <line x1="14" y1="50" x2="206" y2="50" stroke="var(--line)" stroke-width="1.5"/>
+                <text x="110" y="59" font-size="8.5" text-anchor="middle" fill="var(--ink-4)">历史批 → 当前批（权重递增）</text>
+              </svg>
+              <p class="stat">对历史批做指数平滑。</p>
+              <div class="meta"><span class="badge cat">分布漂移的流式场景</span></div>
+              <p class="cost"><b>代价</b> 需要整定平滑系数。</p>
+            </div>
+            <div class="md-obs-card">
+              <h3>MSE 搜索</h3>
+              <svg class="md-obs-svg" viewBox="0 0 220 60" role="img" aria-label="在候选缩放上网格搜索最小量化误差示意：误差曲线取最低点">
+                <g stroke="var(--line)"><line x1="30" y1="48" x2="30" y2="52"/><line x1="70" y1="48" x2="70" y2="52"/><line x1="110" y1="48" x2="110" y2="52"/><line x1="150" y1="48" x2="150" y2="52"/><line x1="190" y1="48" x2="190" y2="52"/></g>
+                <path d="M24,16 Q110,60 196,16" fill="none" stroke="var(--brand-2)" stroke-width="1.8"/>
+                <circle cx="110" cy="38" r="4" fill="var(--green)"/>
+                <text x="110" y="59" font-size="8.5" text-anchor="middle" fill="var(--ink-4)">候选 scale · 取误差最低</text>
+              </svg>
+              <p class="stat">在候选缩放上网格搜索最小量化误差。</p>
+              <div class="meta"><span class="badge cat">4bit 权重</span></div>
+              <p class="cost"><b>代价</b> 比 min/max 慢，收益在位宽越低时越明显。</p>
+            </div>
+            <div class="md-obs-card">
+              <h3>重要性加权 MSE</h3>
+              <svg class="md-obs-svg" viewBox="0 0 220 60" role="img" aria-label="按输入通道能量加权误差示意：能量高的通道权重大">
+                <g fill="var(--purple)" fill-opacity=".7"><rect x="28" y="34" width="22" height="16" rx="2"/><rect x="66" y="14" width="22" height="36" rx="2"/><rect x="104" y="28" width="22" height="22" rx="2"/><rect x="142" y="8" width="22" height="42" rx="2"/><rect x="180" y="38" width="22" height="12" rx="2"/></g>
+                <line x1="14" y1="50" x2="206" y2="50" stroke="var(--line)" stroke-width="1.5"/>
+                <text x="110" y="59" font-size="8.5" text-anchor="middle" fill="var(--ink-4)">通道能量 E[x²] 决定权重</text>
+              </svg>
+              <p class="stat">按输入通道能量 <code>E[x²]</code> 加权误差。</p>
+              <div class="meta"><span class="badge cat">通道重要性差异大的层</span></div>
+              <p class="cost"><b>代价</b> 需额外统计通道能量。</p>
+            </div>
+            <div class="md-obs-card">
+              <h3>扩展 MSE</h3>
+              <svg class="md-obs-svg" viewBox="0 0 220 60" role="img" aria-label="把搜索上界放宽到观测范围之外示意：虚线为放宽后的区间">
+                <path d="M50,32 V24 H150 V32" fill="none" stroke="var(--brand)" stroke-width="1.5"/>
+                <path d="M30,32 V24 H50 M150,24 H190 V32" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <line x1="14" y1="42" x2="206" y2="42" stroke="var(--line)" stroke-width="1.5"/>
+                <text x="100" y="16" font-size="8.5" text-anchor="middle" fill="var(--brand)">观测范围</text>
+                <text x="178" y="16" font-size="8.5" text-anchor="middle" fill="var(--amber)">放宽</text>
+              </svg>
+              <p class="stat">把搜索上界放宽到观测范围之外。</p>
+              <div class="meta"><span class="badge cat">NVFP4 等极低比特</span></div>
+              <p class="cost"><b>代价</b> 可能把区间放得过宽，需与评测一起验证。</p>
+            </div>
           </div>
 
           <p class="small muted">粒度的完整定义与可交互热力图见 <a href="concepts.html#c3">量化粒度</a>；静态与动态见 <a href="concepts.html#c4">统计时机</a>。</p>
@@ -265,7 +322,21 @@
           <p>
             量化产物能否被加载，取决于描述文件与引擎解析逻辑是否一致：<strong>权重对了、元数据错了，同样加载失败</strong>。
           </p>
-          <pre><code data-lang="json">{
+          <script type="application/json" id="md6Data">
+          {
+            "codeKeys": {"quant_method":"format","format":"format","config_groups":"config_groups","weights":"config_groups","input_activations":"config_groups","ignore":"ignore"},
+            "fields": [
+              {"key":"format","label":"format / quant_method","must":"格式标识与打包方式（如 int-quantized、pack-quantized），不可只填写 dtype","bad":"引擎按错误格式解包"},
+              {"key":"config_groups","label":"config_groups","must":"每组的权重与激活位宽、type、strategy、group_size","bad":"粒度或对称性不一致，数值错位"},
+              {"key":"kv_cache_scheme","label":"kv_cache_scheme（可选）","must":"仅在目标格式支持 KV Cache 时写入：缓存位宽、strategy、静态或动态","bad":"该字段在生态中存在；本库核对的 ModelSlim 导出器固定为 null。还需确认引擎是否启用，并显式固定基线缓存精度"},
+              {"key":"observer","label":"观察器与缩放因子","must":"观察器类型、静态或动态、每层 scale","bad":"无法复现校准时的量化区间"},
+              {"key":"ignore","label":"ignore","must":"跳过的层名模式","bad":"本应跳过的层被量化，精度骤降或对齐失败"}
+            ]
+          }
+          </script>
+          <div class="md-anatomy" data-md="anatomy">
+            <div class="md-code-card">
+              <pre><code data-lang="json" data-md6code>{
   "quant_method": "compressed-tensors",
   "format": "int-quantized",
   "config_groups": {
@@ -277,19 +348,14 @@
   },
   "ignore": ["lm_head"]
 }</code></pre>
-
-          <div class="table-wrap" style="margin-top:16px">
-            <table>
-              <thead><tr><th>描述字段</th><th>必须写清的内容</th><th>写错的后果</th></tr></thead>
-              <tbody>
-                <tr><td>format / quant_method</td><td>格式标识与打包方式（如 int-quantized、pack-quantized），不可只填写 dtype</td><td>引擎按错误格式解包</td></tr>
-                <tr><td>config_groups</td><td>每组的权重与激活位宽、type、strategy、group_size</td><td>粒度或对称性不一致，数值错位</td></tr>
-                <tr><td>kv_cache_scheme（可选）</td><td>仅在目标格式支持 KV Cache 时写入：缓存位宽、strategy、静态或动态</td><td>该字段在生态中存在；本库核对的 ModelSlim 导出器固定为 null。还需确认引擎是否启用，并显式固定基线缓存精度</td></tr>
-                <tr><td>观察器与缩放因子</td><td>观察器类型、静态或动态、每层 scale</td><td>无法复现校准时的量化区间</td></tr>
-                <tr><td>ignore</td><td>跳过的层名模式</td><td>本应跳过的层被量化，精度骤降或对齐失败</td></tr>
-              </tbody>
-            </table>
+              <div class="md-field-chips" data-md="chips"></div>
+            </div>
+            <div class="md-anatomy-insp" data-md="md6insp" aria-live="polite"><p class="md-anatomy-hint">点选字段查看约束。</p></div>
           </div>
+          <details class="fold" style="margin-top:16px">
+            <summary>展开全部字段约束表</summary>
+            <div data-md="md6fold"></div>
+          </details>
 
           <p><code>ignore</code> 应来自模型结构、敏感度和目标 kernel 约束。首末层、路由器、视觉塔是否保留高精度需逐模型验证。</p>
 
@@ -357,7 +423,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
 <script src="assets/site.js?v=18"></script>
+<script src="assets/methods.js?v=1"></script>
 </body>
 </html>
