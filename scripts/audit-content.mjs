@@ -51,7 +51,7 @@ function registerProse(text, location) {
   prose.set(text, locations);
 }
 for (const [file, document] of documents) {
-  if (file === 'algorithms.html') entries.forEach(entry => document.ids.add('algo-' + entry.id));
+  if (file === 'algorithms.html' || file === 'modes.html') entries.forEach(entry => document.ids.add('algo-' + entry.id));
   if (file === 'pipeline.html') steps.forEach(step => document.ids.add(step.id));
   for (const id of document.duplicateIds) errors.push(`${file}: duplicate id ${id}`);
   const main = document.html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] || document.html;

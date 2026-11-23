@@ -117,6 +117,7 @@ const AXES = [
 
 const RAW = [
 {id:'m-w8a8s',name:'W8A8 静态量化',en:'W8A8 Static',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:2,
+ grp:'linear', w:'INT8 per-channel', a:'INT8 per-tensor', acq:'均静态', note:'常用起步方案',
  p:'权重 per-channel、激活 per-tensor 的 INT8 量化；离线校准得到 scale/offset 后固化，推理走整数 GEMM，无在线统计。',
  pros:'性能档位高、零在线统计；INT8 算子生态最成熟；权重访存为 FP16 的 1/2。',
  cons:'依赖校准数据；per-tensor 激活对离群值敏感，需平滑或改动态。',
@@ -129,6 +130,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_static.md'},
 
 {id:'m-w8a8d',name:'W8A8 动态量化',en:'W8A8 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:2,
+ grp:'linear', w:'INT8 per-channel / per-group', a:'INT8 per-token', acq:'权重静态 · 激活动态', note:'免校准，分布自适应',
  p:'权重 per-channel 或 per-group 静态量化；激活 per-token 在线统计 min/max 求 scale，免校准或弱依赖校准。',
  pros:'激活粒度更细、对离群与分布漂移更稳；免校准即可上线。同案例的精度与耗时见实测页。',
  cons:'在线 min/max 归约有开销；单行且规约轴一致时粒度范围可能重合，仍可适应跨步分布变化；连续批处理需按实际张量判断。',
@@ -141,6 +143,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_dynamic.md'},
 
 {id:'m-w8a16',name:'W8A16 静态量化',en:'W8A16 Static',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:1,cost:1,
+ grp:'linear', w:'INT8 per-channel / per-group', a:'FP16（不量化）', acq:'权重静态', note:'<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
  p:'本条登记 ModelSlim 的 INT8 权重、FP16 激活路径，反量化后执行浮点矩阵乘；W/A 位宽本身不规定内核实现。',
  pros:'激活不引入额外量化误差；适合激活敏感层。',
  cons:'与 W8A8 的权重主体同为 8bit，激活不压缩；实际性能取决于带宽、反量化开销和内核。',
@@ -153,6 +156,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a16_static.md'},
 
 {id:'m-w4a16',name:'W4A16 权重量化',en:'W4A16',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
+ grp:'linear', w:'INT4', a:'FP16（不量化）', acq:'权重静态', note:'只压权重，精度 {na}；不宜套用 W8A16 的引擎结论',
  p:'权重采用 4bit、激活保持 16bit；部署实现可融合解包、反量化与矩阵乘。具体格式和计算路径由配方及内核决定。',
  pros:'激活侧没有量化误差；权重比 W8A16 更小。',
  cons:'4bit 权重误差需评估；反量化开销可能抵消带宽收益，位宽不能直接换算吞吐倍数。',
@@ -165,6 +169,7 @@ const RAW = [
  src:'https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/examples/quantization_w4a16/README.md'},
 
 {id:'m-w4a8',name:'W4A8 动态量化',en:'W4A8 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
+ grp:'linear', w:'INT4', a:'INT8 per-token', acq:'激活动态', note:'权重压缩至 4bit',
  p:'权重 INT4（两个 INT4 打包进 1 字节）、激活 INT8 per-token 动态；全对称，只存 scale，需 INT4×INT8 混合位宽 GEMM。',
  pros:'权重访存降至 FP16 的 1/4，激活降至 1/2；精度与压缩比折中较好。',
  cons:'INT4 仅 16 档，精度风险高于 W8A8；依赖混合位宽算子。',
@@ -177,6 +182,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a8_dynamic.md'},
 
 {id:'m-w4a4',name:'W4A4 动态量化',en:'W4A4 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:4,cost:3,
+ grp:'linear', w:'INT4 per-channel / per-group', a:'INT4 per-token', acq:'激活动态', note:'4bit W/A，调优与回退风险较高',
  p:'权重与激活均为 INT4，激活 per-token 动态、权重 per-channel 或 per-group；以细粒度与动态量化兜底精度。',
  pros:'不计尺度、打包和回退层时，W/A 主体位数均为 FP16 的 1/4。',
  cons:'有符号 INT4 仅 -8~7 共 16 档；通常需要平滑、重构或回退，是否达标需任务评测。',
@@ -189,6 +195,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a4_dynamic.md'},
 
 {id:'m-nvfp4',name:'NVFP4 权重量化',en:'NVFP4',axis:'对象',cat:'模式',steps:['s1','s5','s9'],risk:4,cost:3,
+ grp:'linear', w:'位分配见<a href="algorithms.html?q=NVFP4">术语</a>', a:'{na}', acq:'全局 scale 需校准', note:'精度与芯片 {na}',
  p:'权重采用 NVFP4。块尺度和全局尺度的定义见术语表，位分配对照在概念页，此处不重复该表。',
  pros:'块尺度使极低比特仍能随局部范围变化。',
  cons:'档位少；块内分布不均时误差集中。运行收益取决于原生低精度或融合反量化内核，以及是否受权重带宽限制。',
@@ -201,6 +208,7 @@ const RAW = [
  src:'本知识库术语表与概念页；无单独实测案例'},
 
 {id:'m-w8a8mix',name:'W8A8 PD-Mix 量化',en:'W8A8 PD-Mix',axis:'对象',cat:'模式',pair:'pdmix',steps:['s1','s9','s10'],risk:2,cost:2,
+ grp:'linear', w:'INT8', a:'prefill per-token / decode per-tensor', acq:'分阶段混合', note:'<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
  p:'ModelSlim 的 W8A8 分阶段配置：权重 per-channel INT8，激活使用专用 pd_mix scope；两阶段的尺度选择见主题正文。',
  pros:'阶段自适应；单份量化权重；Decode 减少量化参数计算，回退代价低。',
  cons:'静态 Decode 尺度对分布外输入可能饱和；仅一种量化模式，专有 scope 不可替换。',
@@ -213,6 +221,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_pdmix.md'},
 
 {id:'m-w8a8fp8',name:'W8A8 FP8 动态量化',en:'WFP8AFP8 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:2,
+ grp:'linear', w:'FP8 (E4M3) per-channel', a:'FP8 (E4M3) per-token', acq:'激活动态', note:'动态范围较宽',
  p:'权重与激活均为 FP8 E4M3（1 符号 + 4 指数 + 3 尾数，max 448）；权重 per-channel、激活 per-token 动态，只存对称 scale。',
  pros:'浮点指数保留动态范围，对离群值比 INT8 更稳；位宽仍为 8bit。',
  cons:'E4M3 上界 448，溢出需 scale 兜底；FP8 算子生态窄于 INT8。',
@@ -225,6 +234,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_fp8_dynamic.md'},
 
 {id:'m-w8a8mx',name:'W8A8 MXFP8 动态量化',en:'W8A8 MXFP8',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:2,cost:3,
+ grp:'linear', w:'MXFP8 per-block', a:'MXFP8 per-block', acq:'权重静态 · 激活动态', note:'末维 32 对齐',
  p:'权重与激活均为 MXFP8：每 32 个元素共享一个 E8M0 块指数，元素为 E4M3；激活动态、权重静态，两侧均 per-block。',
  pros:'块级共享指数摊薄 scale 开销，同时保留浮点动态范围；对离群值更稳。',
  cons:'最后一维必须为 32 的倍数；动态块级归约带来额外开销。',
@@ -237,6 +247,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_mx_dynamic.md'},
 
 {id:'m-w4a8mx',name:'W4A8 MXFP 动态量化',en:'W4A8 MXFP',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:3,
+ grp:'linear', w:'MXFP4 per-block', a:'MXFP8 per-block', acq:'权重静态 · 激活动态', note:'需 MXFP 部署路径',
  p:'权重 MXFP4（E2M1，emax=2、max 6）、激活 MXFP8（E4M3，max 448）；权重静态、激活动态，两侧均按 32 元素 per-block 共享 E8M0 指数。',
  pros:'权重 4bit 压缩、激活 8bit 保精度；块级指数对离群值更友好。',
  cons:'MXFP4 仅 16 个可表示值；末维 32 对齐；依赖 MX 算子。',
@@ -249,6 +260,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a8_mx_dynamic.md'},
 
 {id:'m-w4a4mx',name:'W4A4 MXFP4 动态量化',en:'W4A4 MXFP4',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:4,cost:3,
+ grp:'linear', w:'MXFP4 per-block', a:'MXFP4 per-block', acq:'权重静态 · 激活动态', note:'4bit W/A，需计入块尺度开销',
  p:'权重与激活均为 MXFP4（1 符号 + 2 指数 + 1 尾数，max 6）；每 32 元素共享 E8M0 指数，激活动态、权重静态。',
  pros:'两侧访存均降至 FP16 的 1/4；块级指数比 INT4 更耐离群值。',
  cons:'尾数仅 1bit，精度门槛高；激活 4bit 风险高于 W4A8 MX；末维需 32 对齐。',
@@ -260,6 +272,7 @@ const RAW = [
  cfg:'weight / act: mxfp4 / per_block / symmetric；块长 32',
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a4_mx_dynamic.md'},
 {id:'m-w4a4ds',name:'W4A4 MXFP4 双 Scale 量化',en:'W4A4 MXFP4 DualScale',axis:'对象',cat:'模式',pair:'dualscale',steps:['s1','s9','s10'],risk:4,cost:4,
+ grp:'linear', w:'MXFP4 双 scale', a:'MXFP4 per-block', acq:'权重双 scale 静态 · 激活动态', note:'两级递进缩放',
  p:'在 MXFP4 的 32 元素块指数之外，再引入更大粒度的外层浮点尺度（如 dual_block_size=512）；权重侧采用两级静态缩放，激活侧动态统计，两级缩放递进吸收分布差异。',
  pros:'外层吸收异常通道量级、内层保留局部细节；硬件友好；可按模块指定双策略。',
  cons:'额外尺度元数据与两次缩放；外层块过大仍被极值支配、过小则访存上升；训练式量化耗时长。',
@@ -272,6 +285,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w4a4_mx_dualscale.md'},
 
 {id:'m-w8a8spr',name:'W8A8 稀疏量化',en:'W8A8S / W8A8SC',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
+ grp:'sparse', w:'INT8（码本子集）', a:'INT8', acq:'静态', note:'W8A8S / W8A8SC；<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
  p:'权重与激活仍为 INT8，权重走数值稀疏：不使用全部 256 档，只用码本子集收窄取值范围，再经 W8A8SC 编码做二次压缩。',
  pros:'比 W8A8 更高压缩率；可叠加硬件压缩单元；精度损失中等可控。',
  cons:'码本收窄牺牲表达能力；依赖压缩单元，无压缩单元时几乎无额外收益。',
@@ -284,6 +298,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_w8a8_sparse.md'},
 
 {id:'m-floatsparse',name:'浮点稀疏量化',en:'W16A16S / W16A16SC',axis:'对象',cat:'模式',pair:'floatsparse',steps:['s1','s9','s10'],risk:3,cost:3,
+ grp:'sparse', w:'16bit，权重置零稀疏', a:'16bit', acq:'静态', note:'W16A16S；<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
  p:'ModelSlim 的 16bit 浮点稀疏配置，不降低 W/A 位宽；导出 W16A16S，采用对应压缩编码时为 W16A16SC。ADMM 方法见关联算法。',
  pros:'保护数值小但重要的方向；稀疏率可控；可作为稀疏量化精度基线。',
  cons:'无位宽压缩收益；置零引入中等精度损失；依赖稀疏算子与压缩单元。',
@@ -296,6 +311,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_float_sparse.md'},
 
 {id:'m-svdquant',name:'SVDQuant 量化',en:'W4A4 MXFP4 SVD',axis:'对象',cat:'模式',pair:'svdquant',steps:['s1','s9','s10'],risk:3,cost:4,
+ grp:'sparse', w:'低秩分解 + 残差低比特', a:'低比特', acq:'依赖配置', note:'配合 linear_quant 使用',
  p:'SVDQuant 的模式登记：主通路采用 W4A4 MXFP4，另保留高精度低秩支路；rank 和目标层需与关联算法配置一致。',
  pros:'低秩旁路保护难量化方向；显著降低 4bit 精度风险；双通路近似等价。',
  cons:'Frobenius 最优不等于任务最优；rank 越大开销越高；三阶段须保持同一组线性层。',
@@ -308,6 +324,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/linear_layer_quantization/term_svdquant.md'},
 
 {id:'m-c8',name:'KVCache per-channel 量化',en:'C8 / KV Cache INT8',axis:'对象',cat:'模式',pair:'kvcache',steps:['s1','s9','s10'],risk:3,cost:2,
+ grp:'kv', tensor:'缓存的 K / V', param:'INT8 per-channel（对称 / 非对称）', goal:'缓解长序列压力',
  p:'对跨解码步长期保存的 Key/Value 缓存做 INT8 per-channel 量化，按 head_dim 共享 scale/offset；IR 名中的 Dynamic 指对动态增长缓存实时量化。产品枚举里的 C8 还打包 Attention 激活量化，Q/K/V 的划分见各 FA 条目，此处不展开。',
  pros:'缩小长期保存的 K/V，用来缓解长上下文显存。减半口径见核心概念。',
  cons:'尺度过粗被离群支配、过细增元数据与访存；低比特使关键 token 失真。',
@@ -319,6 +336,7 @@ const RAW = [
  cfg:'type: dynamic_cache；scope: per_channel / int8 / symmetric / minmax',
  src:'knowledge_base/quantization_mode/kv_cache_quantization/term_kv_cache_perchannel.md'},
 {id:'m-fa8h',name:'FA INT8 PerHead 量化',en:'FA INT8 PerHead',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,
+ grp:'fa', q:'INT8 per-head', k:'INT8 per-head', v:'INT8 per-head', acq:'静态',
  p:'Q/K/V 三分支均 INT8，按注意力头 per-head 静态量化，scale = max|x| / 2^(b-1)，离线校准后固化。',
  pros:'按 head 阻断误差耦合；使能低精度注意力矩阵运算；静态零在线统计。',
  cons:'依赖校准集；Q/K 误差经点积与 softmax 放大；极端长序列需实测验证。',
@@ -331,6 +349,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_int8_perhead.md'},
 
 {id:'m-fa8d',name:'FA INT8 动态量化',en:'FA INT8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,
+ grp:'fa', q:'INT8 per-token', k:'INT8 per-token', v:'INT8 per-token', acq:'动态',
  p:'Q/K/V 均 INT8，reshape 为 (B*H*S, D) 后按 token 行做 per-token 动态对称量化，免校准。',
  pros:'免校准；适配分布漂移；长序列注意力加速。',
  cons:'每次前向多一次按 token 的 min/max 归约；短序列下归约占比更明显。',
@@ -343,6 +362,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_int8_dynamic.md'},
 
 {id:'m-fafp8',name:'FA FP8 动态量化',en:'FA FP8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,
+ grp:'fa', q:'FP8 per-token', k:'FP8 per-token', v:'FP8 per-token', acq:'动态',
  p:'Q/K/V 均 FP8 E4M3（max 448），per-token 动态、对称，scale = max|x| / 448。',
  pros:'浮点指数保留动态范围，对离群值更稳；常被点名 Wan2.2、Flux1、HunYuanVideo、QwenImageEdit 等推荐默认。',
  cons:'E4M3 上界 448，大离群值需留意；依赖 FP8 注意力算子。',
@@ -355,6 +375,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_fp8_dynamic.md'},
 
 {id:'m-famx4',name:'FA MXFP4 动态量化',en:'FA MXFP4 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:4,cost:3,
+ grp:'fa', q:'MXFP4 per-block', k:'MXFP4 per-block', v:'MXFP4 per-block', acq:'动态',
  p:'Q/K/V 均 MXFP4（emax=2、max 6、尾数 1bit），沿 head_dim 每 32 元素共享 E8M0 块指数，动态量化。',
  pros:'4bit 可缩小注意力输入主体；块级尺度提供局部动态范围，实际收益需匹配内核和序列长度。',
  cons:'MXFP4 精度有限；head_dim 需能被 32 整除；依赖硬件 MX 支持。',
@@ -367,6 +388,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_mxfp4_dynamic.md'},
 
 {id:'m-faq8kv8',name:'FA Q-INT8 动态 / K/V-INT8 静态',en:'FA Q INT8 Dyn K/V INT8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,
+ grp:'fa', q:'INT8 per-token', k:'INT8 per-head', v:'INT8 per-head', acq:'Q 动态 · K/V 静态',
  p:'Q 走 INT8 per-token 动态、免校准；K/V 走 INT8 per-head 静态、离线固化，三分支均对称。',
  pros:'按精度敏感性差异化：Q 随输入动态、K/V 承接缓存静态；兼顾在线与离线开销。',
  cons:'K/V 缺校准无法确定静态参数；在线与离线开销并存。',
@@ -379,6 +401,7 @@ const RAW = [
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_q_int8_dynamic_kv_int8.md'},
 
 {id:'m-faqkmx8',name:'FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态',en:'FA QK MXFP8 V MXFP8 PerChannel',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:3,
+ grp:'fa', q:'MXFP8 per-block', k:'MXFP8 per-block', v:'MXFP8 per-channel', acq:'Q/K 动态 · V 静态',
  p:'Q/K 沿 head_dim 每 32 元素 MXFP8 per-block 动态；V 改为 MXFP8 per-channel（沿 head 与 dim）静态，规避尾块问题。',
  pros:'Q/K 免校准、V 缓存参数静态化；适合 MoE 大模型全量化；V 无 32 对齐限制。',
  cons:'Q/K 需 32 对齐；V 依赖校准；需硬件 MX 支持。',
@@ -390,6 +413,7 @@ const RAW = [
  cfg:'Q/K: mxfp8 / per_block / 32；V: mxfp8 / per_channel',
  src:'knowledge_base/quantization_mode/fa_quantization/term_fa_qk_mxfp8_dynamic_v_mxfp8_perchannel.md'},
 {id:'m-fafp8kv8',name:'FA Q-FP8 动态 / K/V-FP8 静态量化',en:'FA Q FP8 Dynamic · K/V FP8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:3,
+ grp:'fa', q:'FP8 per-token', k:'FP8 per-head', v:'FP8 per-head', acq:'Q 动态 · K/V 静态',
  p:'Q 分支采用 FP8 per-token 动态量化，K/V 分支采用 FP8 per-head 静态量化；三个分支可分别选择量化方式，未量化分支保持原精度。',
  pros:'Q 侧动态适应输入分布，K/V 侧静态省去在线归约；FP8 指数位提供更宽的动态范围，对离群值的稳定性优于 INT8。',
  cons:'K/V 依赖校准；per-head 粒度增加元数据开销；需要推理引擎支持对应的 FP8 注意力路径。',
