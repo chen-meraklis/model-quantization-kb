@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>粒度与参数 · 大模型量化知识库</title>
+<meta name="description" content="哪些元素共享一套量化参数，参数离线校准还是在线更新，PTQ 与 QAT 的区别。核心概念学习路径第 3 站。">
+<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/concepts.css?v=10">
+</head>
+<body data-page="concepts-granularity" data-crumb="粒度与参数">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Concepts · 第 3 站</div>
+      <h1>粒度与参数</h1>
+      <p class="lead">固定格式后，决定一把尺子管多大范围，以及 scale 什么时候求出来。虚线词可悬浮或点击查看白话释义。</p>
+      <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
+<div class="learning-route"><span>找对象</span><i>→</i><span>理解数值</span><i>→</i><span class="on">配置参数</span><i>→</i><span>控制误差</span><i>→</i><span>组成方案</span></div></div>
+
+    <div class="split">
+      <aside class="toc" id="toc"><div class="t">本站课节</div><a href="#c3">04 量化粒度</a>
+<a href="#c4">05 参数获取</a>
+<a href="concepts.html">← 返回核心概念</a></aside>
+
+      <div>
+<section class="block lesson" id="c3">
+<h2><span class="num">04</span>量化粒度：哪些元素共享一套参数</h2>
+<p class="lesson-question">固定格式后，再决定一把尺子管整张张量、一行、一列，还是一小组。</p>
+<p>更细的共享范围通常能隔离局部极值，但会增加 <span class="qt" data-term="scale">scale</span> 元数据、统计与执行成本。收益需要结合数据分布和内核支持验证。</p>
+<p class="lesson-takeaway">本图把矩阵解释为<strong>激活 X[token, channel]</strong>：行是 token，列是特征通道。<span class="qt" data-term="per-token">per-token</span> 按行共享，<span class="qt" data-term="per-channel">per-channel</span> 按列共享；本例 group 用 2×2 小块演示共享；实际实现也常按行内连续元素分组。权重矩阵的行列含义不同，要按实际算子的轴定义重新说明。</p><figure class="qv" data-viz="matrix" aria-labelledby="qvMxTitle">
+            <div class="qv-head">
+              <div>
+                <b id="qvMxTitle">张量粒度：四张对照热力图</b>
+                <small>同一张 8×8，从左到右、从上到下分别是原始值、量化值、还原值、误差。每张图只画一个量；虚线框是共享 scale 的范围</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择目标精度">
+                <button type="button" data-qv-bits="8" aria-pressed="false">INT8</button>
+                <button type="button" data-qv-bits="4" class="on" aria-pressed="true">INT4</button>
+              </div>
+            </div>
+            <div class="qv-controls">
+              <span class="lab">粒度</span>
+              <div class="qseg" role="group" aria-label="选择量化粒度">
+                <button type="button" data-qv-mode="tensor" class="on" aria-pressed="true">per-tensor</button>
+                <button type="button" data-qv-mode="token" aria-pressed="false">per-token</button>
+                <button type="button" data-qv-mode="channel" aria-pressed="false">per-channel</button>
+                <button type="button" data-qv-mode="group" aria-pressed="false">per-group</button>
+              </div>
+            </div>
+            <div class="qv-meta" data-qv-meta></div>
+            <div class="qv-canvas" data-qv-canvas></div>
+            <p class="scroll-hint">窄屏可左右滑动图表</p>
+            <div class="qv-live" data-qv-live>
+              <div><span>scale 个数</span><b data-l="scale">—</b></div>
+              <div><span>最大误差</span><b data-l="max">—</b></div>
+              <div><span>均方根误差</span><b data-l="rmse">—</b></div>
+              <div><span>归零元素</span><b data-l="zero">—</b></div>
+            </div>
+            <figcaption>
+              粒度实验 · 四张图各看一个量。原始值不随粒度变化；<span class="qt" data-term="per-tensor">per-tensor</span> 时<span class="qt" data-term="outlier">离群值</span>撑大 scale，多数量化成 0。
+            </figcaption>
+          </figure>
+
+          <h3 class="sub">粒度成本与典型落点</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>粒度</th><th>共享范围</th><th>8×8 的 scale 数</th><th>典型落点</th><th>主要代价</th></tr></thead>
+              <tbody>
+                <tr><td><code>per-tensor</code></td><td>整个张量</td><td class="num">1</td><td>激活 / 小模型</td><td>对离群值最敏感</td></tr>
+                <tr><td><code>per-channel</code></td><td>每个输出通道（权重矩阵一行；激活矩阵一列）</td><td class="num">8</td><td>权重常见选择</td><td>需要按通道归约</td></tr>
+                <tr><td><code>per-token</code></td><td>每个 token（激活矩阵一行）</td><td class="num">8</td><td>激活常见选择</td><td>收益取决于批与规约轴；仍有统计开销</td></tr>
+                <tr><td><code><span class="qt" data-term="per-head">per-head</span></code></td><td>每个注意力头</td><td class="num">按 head 数</td><td>KV Cache / Attention</td><td>需要 head 对齐</td></tr>
+                <tr><td><code><span class="qt" data-term="per-group">per-group</span></code></td><td>按 group size 分组（示意 2×2 块）</td><td class="num">16（示意）</td><td>低比特权重</td><td>元数据与 kernel 更复杂</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="t-cap">权重矩阵的一行对应一个输出通道，因此权重上的 per-row 与 per-channel 同轴；激活矩阵的一行对应一个 token、一列对应一个 channel，per-token 按行统计。</p>
+
+          <div class="callout note">
+            <span class="ci" data-icon="info"></span>
+            <div class="cb">
+              <b>粒度收益不对称</b>
+              <p>
+                Prefill 常同时处理多个 token；decode 每个请求每步通常新增一个 token，但连续批处理可包含多个请求。仅当统计张量只有一行且规约轴一致时，per-token 与 per-tensor 的共享范围才重合；在线 scale 仍可适应跨步变化。
+              </p>
+            </div>
+          </div>
+
+          <p class="small muted">相关：<a href="algorithms.html#algo-a-linear">Linear Quant</a> · <a href="algorithms.html#algo-m-w8a8d">W8A8 动态量化</a></p>
+
+</section>
+
+<section class="block lesson" id="c4">
+<h2><span class="num">05</span>参数获取：离线校准，还是在线更新</h2>
+<p class="lesson-question">固定相同的 per-tensor 粒度，只改变 scale 的获取时间。</p>
+<p><span class="qt" data-term="static">静态量化</span>先用代表性数据<span class="qt" data-term="calib">校准</span>，推理时复用参数；<span class="qt" data-term="dynamic">动态量化</span>按当前张量在线统计。前者不做在线统计，仍可能有量化与反量化成本；后者需要额外统计，但可适应输入范围变化。</p>
+<figure class="qv qv-timing" data-viz="timing" aria-labelledby="tmTitle"><div class="qv-head"><div><b id="tmTitle">同一批激活，同样粒度，只换统计时机</b><small>两边均为对称 INT8、per-tensor、码值 −127～127；静态校准范围固定为 ±1</small></div></div><div data-tm-compare></div><figcaption>切换三批输入，观察静态参数何时闲置范围、何时裁剪。动态更新可以缩小或扩大 scale；单批数值误差不能直接代表模型质量。</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>三个独立问题</th><th>可选答案</th></tr></thead><tbody><tr><td>谁共享参数？</td><td>per-tensor / per-token / per-channel / per-group…</td></tr><tr><td>何时获取参数？</td><td>离线校准后固定 / 运行时按输入更新</td></tr><tr><td>是否用训练适应量化？</td><td><span class="qt" data-term="ptq">PTQ</span>：训练后量化；<span class="qt" data-term="qat">QAT</span>：在训练中模拟量化影响，调整模型参数。</td></tr></tbody></table></div>
+<div class="lesson-takeaway"><b>PTQ / QAT、静态 / 动态、粒度是不同维度。</b>PTQ 也可以使用动态激活量化；QAT 不等于在线更新 scale。权重、激活和 KV 可以分别配置，最终组合受算法与引擎约束。</div>
+<p class="small muted">继续：<a href="practices.html#p1">如何准备校准集</a> · <a href="methods.html">参数估计与量化机制</a></p>
+</section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="concepts-error.html">误差与控制</a>
+        <a href="practices.html">工程实践</a>
+        <a href="concepts.html">学习路径</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js?v=9"></script>
+<script src="assets/quant-math.js?v=1"></script>
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/quantviz.js?v=4"></script>
+<script src="assets/concepts-viz.js?v=11"></script>
+<script src="assets/site.js?v=19"></script>
+</body>
+</html>

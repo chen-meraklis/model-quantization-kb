@@ -1564,6 +1564,47 @@ window.TERMS = [
   { g: '工程与评测', name: 'AscendV1' },
   { g: '工程与评测', name: 'compressed-tensors' },
   { g: '工程与评测', name: 'AISBench' },
-  { g: '工程与评测', name: 'badcase' }
+  { g: '工程与评测', name: 'badcase' },
+  { g: '数值表示', name: '离群值' },
+  { g: '数值表示', name: '对称与非对称量化' },
+  { g: '数值表示', name: '取整与裁剪' },
+  { g: '数值表示', name: '格点与码值' },
+  { g: '算法与机制', name: 'PTQ（训练后量化）' }
 ];
+
+/* 新手术语提示：键 → {n:显示名, d:白话一句话, q:术语页搜索名}。
+   供 site.js mountTermTips() 渲染 .qt 悬浮/点击气泡，链接 algorithms.html?q=。 */
+window.GLOSS = {
+  'scale': { n: 'scale（量化尺度）', d: '把整数刻度还原回真实数值的比例因子；粒度决定它管多大范围。', q: 'scale（量化尺度）' },
+  'zero-point': { n: 'zero-point（零点）', d: '非对称量化里的整数偏移，让实数 0 能被精确表示。', q: 'zero-point（零点）' },
+  'dequant': { n: '反量化', d: '把低位整数码乘 scale（再减零点）还原成近似浮点值的过程。', q: '反量化' },
+  'fake-quant': { n: '伪量化', d: '量化后立即反量化，用浮点模拟量化误差，不真正省存储。', q: '伪量化' },
+  'per-tensor': { n: 'per-tensor', d: '整个张量共享一组 scale，最省开销，但最怕离群值。', q: 'per-tensor' },
+  'per-channel': { n: 'per-channel', d: '每个输出通道各一组 scale，权重量化的常见默认。', q: 'per-channel' },
+  'per-token': { n: 'per-token', d: '每个 token 各一组 scale，激活量化常见选择。', q: 'per-token' },
+  'per-group': { n: 'per-group', d: '通道内再切小组共享 scale，低位宽权重常用。', q: 'per-group' },
+  'per-head': { n: 'per-head', d: '每个注意力头各一组参数，用于 KV Cache / 注意力。', q: 'per-head' },
+  'static': { n: '静态量化', d: '先用校准数据离线求得参数并冻结，推理时复用。', q: '静态量化' },
+  'dynamic': { n: '动态量化', d: '推理时按当前输入在线统计参数，能适应范围变化。', q: '动态量化' },
+  'ptq': { n: 'PTQ（训练后量化）', d: '在已训练好的模型上直接量化，不重新训练；最常用。', q: 'PTQ（训练后量化）' },
+  'qat': { n: 'QAT（量化感知训练）', d: '在训练中模拟量化误差并调整参数，代价更高。', q: 'QAT' },
+  'outlier': { n: '离群值', d: '少数绝对值远大于主体的元素，会撑大 scale、把多数量值挤成 0。', q: '离群值' },
+  'calib': { n: '校准集', d: '用来统计激活分布、估计量化参数的代表性样本。', q: '校准集' },
+  'sym': { n: '对称量化', d: '零点固定为 0，刻度关于 0 对称；适合近似对称的权重。', q: '对称与非对称量化' },
+  'asym': { n: '非对称量化', d: '移动零点覆盖偏移区间，适合单边分布的激活。', q: '对称与非对称量化' },
+  'round-clip': { n: '取整与裁剪', d: '取整决定落在哪个格点，裁剪决定超出范围的数怎么处理。', q: '取整与裁剪' },
+  'lattice': { n: '格点与码值', d: '格式允许的离散取值点叫格点，对应的整数编码叫码值。', q: '格点与码值' },
+  'e4m3': { n: 'E4M3 记法', d: 'E=指数位数（决定范围），M=尾数位数（决定精度），符号另占 1 位。', q: 'FP8（E4M3）' },
+  'mxfp4': { n: 'MXFP4', d: '4 位浮点元素，每 32 个共享一个 E8M0 指数 scale。', q: 'MXFP4' },
+  'nvfp4': { n: 'NVFP4', d: 'E2M1 元素，每 16 个共享 FP8 块 scale，另设全局 scale。', q: 'NVFP4' },
+  'w8a8': { n: 'W8A8', d: '权重 8 位、激活 8 位的简写；不含粒度与时序等全部决策。', q: 'W8A8' },
+  'kv-quant': { n: 'KVCache 量化', d: '压缩历史 K/V 缓存的存储精度，与注意力计算精度分别说明。', q: 'KVCache 量化' },
+  'smoothquant': { n: 'SmoothQuant', d: '把激活的离群值"平滑"转移到权重上，让两边都更好量化。', q: 'SmoothQuant' },
+  'awq': { n: 'AWQ', d: '按激活幅度识别重要权重通道并保护，再量化其余部分。', q: 'AWQ' },
+  'gptq': { n: 'GPTQ', d: '逐层用二阶信息补偿量化误差的权重量化算法。', q: 'GPTQ' },
+  'rtn': { n: 'RTN', d: 'Round-To-Nearest，直接四舍五入到最近格点，最简单的量化。', q: 'RTN' },
+  'minmax': { n: 'MinMax', d: '用张量最小/最大值确定 scale 的参数估计方法。', q: 'MinMax' },
+  'sensitivity': { n: '敏感层分析', d: '度量各层对量化的敏感程度，排序用于回退或混精。', q: '敏感层分析' },
+  'fallback': { n: '量化回退', d: '把敏感模块保留高精度，其余量化，以守住效果。', q: '量化回退' }
+};
 

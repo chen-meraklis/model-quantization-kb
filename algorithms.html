@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>术语与条目 · 大模型量化知识库</title>
 <meta name="description" content="按主题统一检索量化术语、实现配置与来源。先看短释义，再展开实现、代价和约束。">
-<link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/site.css?v=25">
 </head>
 <body data-page="algorithms" data-crumb="术语与条目">
 <header id="siteHeader"></header>
@@ -15,6 +15,7 @@
     <div class="eyebrow">Quantization Reference</div>
     <h1>术语与条目</h1>
     <p class="lead">从一个概念找到定义、实现与依据。</p>
+    <div class="meta"><span class="badge lv-ref">查阅</span></div>
     <p>按主题浏览，或直接搜索中英文名称、配置和硬件。先看短释义，再展开相关实现，核对代价、约束与来源。</p>
     <a href="#distinctions">相近概念辨析 ↓</a>
   </div>
@@ -53,7 +54,7 @@
           </div>
           <div class="term">
             <b>FP8（E4M3）</b><span class="en">8-bit Floating Point, E4M3</span>
-            <p>1-4-3 浮点，最大 448；用尾数精度换范围。</p>
+            <p>1-4-3 浮点（E=指数位、M=尾数位），最大 448；用尾数精度换范围。</p>
             <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="modes.html#algo-m-w8a8fp8">W8A8 FP8 动态</a></div>
           </div>
           <div class="term">
@@ -95,6 +96,26 @@
             <b>伪量化</b><span class="en">Fake Quantization</span>
             <p>量化后立即反量化，用浮点模拟量化误差。</p>
             <div class="rel">→ <a href="algorithms.html#algo-v-logprobs">精度定位</a> · <a href="benchmarks.html">实测数据</a></div>
+          </div>
+          <div class="term">
+            <b>格点与码值</b><span class="en">Lattice &amp; Code</span>
+            <p>格式允许的离散取值点叫格点，对应的整数编码叫码值；位宽越少格点越疏。</p>
+            <div class="rel">→ <a href="concepts-number.html#c2">数值表示</a></div>
+          </div>
+          <div class="term">
+            <b>取整与裁剪</b><span class="en">Rounding &amp; Clipping</span>
+            <p>取整决定落在哪个格点，裁剪决定超出范围的数怎么处理；同样 INT8 也可能结果不同。</p>
+            <div class="rel">→ <a href="concepts-number.html#c5">数值映射</a></div>
+          </div>
+          <div class="term">
+            <b>对称与非对称量化</b><span class="en">Symmetric / Asymmetric</span>
+            <p>对称零点固定为 0；非对称移动零点覆盖偏移区间，适合单边激活。</p>
+            <div class="rel">→ <a href="concepts-number.html#c5">数值映射</a></div>
+          </div>
+          <div class="term">
+            <b>离群值</b><span class="en">Outlier</span>
+            <p>少数绝对值远大于主体的元素，会撑大 scale、把多数量值挤成 0。</p>
+            <div class="rel">→ <a href="concepts-error.html#c7">控制误差</a> · <a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a></div>
           </div>
         </div>
 
@@ -218,6 +239,11 @@
             <b>QAT</b><span class="en">Quantization-Aware Training</span>
             <p>训练或微调时插入伪量化，让权重适应量化误差。与训练后量化不是同一条路径。</p>
             <div class="rel">→ <a href="algorithms.html#algo-a-qat">QAT 条目</a></div>
+          </div>
+          <div class="term">
+            <b>PTQ（训练后量化）</b><span class="en">Post-Training Quantization</span>
+            <p>在已训练好的模型上直接量化，不重新训练；最常用，可搭配静态或动态激活量化。</p>
+            <div class="rel">→ <a href="concepts-granularity.html#c4">参数获取</a> · <a href="algorithms.html#algo-a-qat">QAT 对照</a></div>
           </div>
           <div class="term">
             <b>2:4 结构化稀疏</b><span class="en">2:4 Structured Sparsity</span>
@@ -370,7 +396,7 @@
 
 </div></main>
 <footer class="site-foot"><div class="wrap"><div class="fcol"><b>大模型量化知识库</b>条目整理自公开技术资料与开源实现；具体行为以对应版本文档为准。</div><div class="fcol"><b>继续阅读</b><div class="links"><a href="concepts.html">核心概念</a><a href="methods.html">方法与机制</a><a href="pipeline.html">端到端流程</a><a href="benchmarks.html">实测数据</a></div></div></div></footer>
-<script src="assets/data.js?v=8"></script>
-<script src="assets/site.js?v=18"></script>
+<script src="assets/data.js?v=9"></script>
+<script src="assets/site.js?v=19"></script>
 </body>
 </html>

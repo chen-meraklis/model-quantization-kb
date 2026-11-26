@@ -2,11 +2,15 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>
+/* 旧课节锚点重定向：拆分后保持全站既有 concepts.html#cX 链接可用 */
+(function(){var m={c1:'concepts-scheme.html',c2:'concepts-number.html',c5:'concepts-number.html',c3:'concepts-granularity.html',c4:'concepts-granularity.html',c9:'concepts-error.html',c7:'concepts-error.html',c6:'concepts-error.html'};var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'#'+h);})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
-<meta name="description" content="从量化对象、数值格式与映射，到粒度、校准、误差控制，最后组合完整方案。八节交互课程建立连贯的量化基础。">
-<link rel="stylesheet" href="assets/site.css?v=24">
-<link rel="stylesheet" href="assets/concepts.css?v=9">
+<meta name="description" content="你已了解大模型结构；这里建立量化直觉：先找量化落点，再沿数值与映射、粒度与参数、误差与控制、组成方案四站深入。">
+<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/concepts.css?v=10">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -18,20 +22,10 @@
     <div class="page-head">
       <div class="eyebrow">Concepts</div>
       <h1>核心概念</h1>
-      <p class="lead">首页用三问建立直觉；这里沿着「对象 → 格式 → 参数 → 误差 → 方案」逐步展开。每节先解决一个问题，进阶实验按需打开。</p>
-<div class="learning-route"><span>找对象</span><i>→</i><span>理解数值</span><i>→</i><span>配置参数</span><i>→</i><span>控制误差</span><i>→</i><span>组成方案</span></div></div>
+      <p class="lead">你已了解大模型结构；这里建立量化直觉：先找量化落点，再沿四站逐步深入。每站先解决一个问题，进阶实验按需打开。</p>
+      <div class="meta"><span class="badge lv-start">入门</span></div>
+<div class="learning-route"><span class="on">找对象</span><i>→</i><span>理解数值</span><i>→</i><span>配置参数</span><i>→</i><span>控制误差</span><i>→</i><span>组成方案</span></div></div>
 
-    <div class="split">
-      <aside class="toc" id="toc"><div class="t">八节学习路径</div><a href="#c8">01 量化对象</a>
-<a href="#c2">02 数值表示</a>
-<a href="#c5">03 数值映射</a>
-<a href="#c3">04 量化粒度</a>
-<a href="#c4">05 参数获取</a>
-<a href="#c9">06 误差与传播</a>
-<a href="#c7">07 控制误差</a>
-<a href="#c1">08 组成方案</a></aside>
-
-      <div>
 <section class="block lesson" id="c8">
 <h2><span class="num">01</span>量化对象：先找到要改变的数</h2>
 <p class="lesson-question">先回答：压缩的是模型参数、当前输入产生的中间结果，还是历史缓存？</p>
@@ -72,321 +66,33 @@
 </svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption>Q 直接参与当前计算；K / V 写入历史缓存后被注意力读取。W、A 和 KV 标出三种可量化对象，不表示它们必须使用相同精度。</figcaption>
 </figure>
 <div class="grid cols-3 concept-cards"><div class="card tight"><b>W：反复使用的参数</b><p>主要影响参数体积和读取量。W4A16 表示权重 4 bit、激活 16 bit。</p></div><div class="card tight"><b>A：计算中的中间结果</b><p>可降低部分中间张量存储与搬运量；配合相应权重格式和内核，可启用低精度矩阵计算。</p></div><div class="card tight"><b>KV：留给后续步的历史</b><p>随上下文与并发增长。缓存低精度存储，与注意力是否使用低精度计算，需要分别说明。</p></div></div>
-<div class="lesson-takeaway"><b>先分清存储和计算。</b>低位权重可以反量化后参与高精度计算；累加、输出和缓存也可能各用不同精度。仅凭 W / A 位宽无法推断整个算子的计算精度。</div>
+<div class="lesson-takeaway"><b>先分清存储和计算。</b>低位权重可以<span class="qt" data-term="dequant">反量化</span>后参与高精度计算；累加、输出和缓存也可能各用不同精度。仅凭 W / A 位宽无法推断整个算子的计算精度。</div>
 <p class="small muted">继续探索：<a href="runtime.html">在真实模型的二维架构中定位</a> · <a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a></p>
 </section>
 
-<section class="block lesson" id="c2">
-<h2><span class="num">02</span>数值表示：位分配、格点与还原误差</h2>
-<p class="lesson-question">用同一张图看清：一串位怎样表示一个数，又为什么不能总是还原成原值。</p>
-<p>整数格式的数值等距；浮点格式用符号、指数和尾数分配位数，格点随数值变大而变疏。动态范围和局部分辨率是两件事，不能只按位宽判断误差。</p>
-<figure class="qv qv-bits" data-viz="bits" aria-labelledby="bitTitle">
-            <div class="qv-head">
-              <div>
-                <b id="bitTitle">数值表示实验：位编码、格点与还原误差</b>
-                <small>切换格式、拖动原值、点击 0 / 1 翻位，观察编码、还原值与误差一起变化</small>
-              </div>
-              <div class="qseg" role="group" aria-label="选择数值格式">
-                <button type="button" data-bit-fmt="int8" class="on" aria-pressed="true">INT8</button>
-                <button type="button" data-bit-fmt="fp8" aria-pressed="false">FP8 E4M3</button>
-                <button type="button" data-bit-fmt="mxfp8" aria-pressed="false">MXFP8</button>
-                <button type="button" data-bit-fmt="nvfp4" aria-pressed="false">NVFP4</button>
-                <button type="button" data-bit-fmt="mxfp4" aria-pressed="false">MXFP4</button>
-              </div>
-            </div>
-
-            <div class="bit-layout">
-              <div class="bit-main">
-                <p class="bit-hint">点击下方任意一位，可直接修改存储编码。</p>
-                <div class="bit-legend" data-bit-legend></div>
-                <div class="bit-cells" data-bit-cells></div>
-                <div class="bit-aux" data-bit-aux></div>
-                <div class="bit-bounds">
-                  <label>实际最小<input id="bitMin" type="number" step="any" value="-1" data-bit-min></label>
-                  <label>实际最大<input id="bitMax" type="number" step="any" value="1" data-bit-max></label>
-                </div>
-                <p class="bit-map" data-bit-map></p>
-                <div class="bit-axis" data-bit-axis></div>
-                <div class="bit-probe">
-                  <label for="bitW">原始值 w</label>
-                  <input id="bitW" type="range" min="-1000" max="1000" value="117" step="1" data-bit-slider>
-                  <output data-bit-w>0.1173</output>
-                  <button type="button" class="qv-btn" data-bit-reset>按原值重新编码</button>
-                </div>
-                <p class="scroll-hint">窄屏可左右滑动坐标轴</p>
-              </div>
-
-              <div class="bit-side">
-                <div class="bit-read"><span>当前编码</span><b data-bit-code>—</b></div>
-                <div class="bit-read"><span>量化值 q</span><b data-bit-q>—</b></div>
-                <div class="bit-read"><span>张量 scale</span><b data-bit-scale>—</b></div>
-                <div class="bit-read"><span>还原值 ŵ</span><b data-bit-deq>—</b></div>
-                <div class="bit-read"><span>误差 ŵ − w</span><b data-bit-err>—</b></div>
-              </div>
-            </div>
-
-            <p class="bit-compare-note">同一个原值，五种格式的自动量化结果。短条表示绝对误差，使用同一刻度；手动翻位只改变上方实验。</p>
-            <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
-
-            <figcaption>
-              数值实验 · <b>同样的位宽，格点形状不同</b>。对称 minmax 用 scale 把实际范围对齐到 qmax，还原值是 q × scale。MX / NVFP4 的块 scale 是里面另外一层。
-            </figcaption>
-          </figure>
-<div class="table-wrap"><table><thead><tr><th>格式</th><th>位数如何使用</th><th>读图时记住</th></tr></thead><tbody>
-<tr><td>INT4 / INT8</td><td>4 / 8 位补码整数</td><td>原生范围 −8～7 / −128～127；通过 scale 确定真实数值间距。</td></tr>
-<tr><td>FP4 E2M1 / FP8 E4M3</td><td>符号 + 指数 + 尾数</td><td>E2M1 最大幅值 6；本页 E4M3 使用最大有限值 448 的编码约定。</td></tr>
-<tr><td>MXFP4 / MXFP8</td><td>元素格式 + 每 32 个元素共享的 E8M0 scale</td><td>共享 scale 平移数值的指数范围；额外约 8 / 32 = 0.25 bit / 元素。</td></tr>
-<tr><td>NVFP4</td><td>E2M1 + 每 16 个元素共享的 E4M3 scale，另有全局 scale</td><td>块 scale 额外约 0.5 bit / 元素，实际占用还受全局元数据与对齐影响。</td></tr>
-</tbody></table></div>
-<div class="lesson-takeaway"><b>格式决定刻度形状，scale 决定它落在什么范围。</b>块共享格式还需要说明共享范围和 scale 自身的格式；这部分额外存储不能漏算。</div>
+<section class="block" id="path">
+<h2>学习路径 · 四站</h2>
+<p class="section-lead">按顺序深入：先理解数值怎样被近似，再决定参数怎样共享与获取，然后控制误差，最后组合成完整方案。</p>
+<div class="path-grid">
+  <a class="path-card" href="concepts-number.html">
+    <div class="pc-top"><b>数值与映射</b><span class="badge lv-start">入门</span></div>
+    <p>课节 02–03 · 数值格式怎样表示一个数，scale / 零点怎样映射与还原，取整与裁剪怎样影响误差。</p>
+  </a>
+  <a class="path-card" href="concepts-granularity.html">
+    <div class="pc-top"><b>粒度与参数</b><span class="badge lv-start">入门</span></div>
+    <p>课节 04–05 · 哪些元素共享一套参数，参数离线校准还是在线更新，PTQ 与 QAT 的区别。</p>
+  </a>
+  <a class="path-card" href="concepts-error.html">
+    <div class="pc-top"><b>误差与控制</b><span class="badge lv-start">入门</span></div>
+    <p>课节 06–07 · 误差怎样传播到模型输出，离群值、平滑 / 旋转与混合精度怎样控制误差。</p>
+  </a>
+  <a class="path-card" href="concepts-scheme.html">
+    <div class="pc-top"><b>组成方案</b><span class="badge lv-start">入门</span></div>
+    <p>课节 08 · 把对象、格式、粒度、时序组合成一条完整方案摘要，并检查可复现性。</p>
+  </a>
+</div>
+<noscript><p class="small muted">以上四站链接可直接点击；启用 JavaScript 后旧课节锚点会自动跳转到对应子页。</p></noscript>
 </section>
-
-<section class="block lesson" id="c5">
-<h2><span class="num">03</span>数值映射：scale、零点、取整与裁剪</h2>
-<p class="lesson-question">有了格式的刻度，怎样把真实数值放上去，又怎样还原？</p>
-<p>均匀整数量化的一种常见写法是：先除以正数 scale，取整并加上整数零点，再裁剪到允许的码值范围。反量化按相反方向还原。</p>
-<div class="mapping-formula"><code>q = clip(round(x / s) + z, qmin, qmax)</code><code>x̂ = s × (q − z)</code><span>s：scale（格距） · z：zero-point（实数 0 对应的整数码）</span></div>
-<div class="grid cols-2 concept-cards"><div class="card tight"><b>对称：零点通常固定为 0</b><p>常用 s = max|x| / qmax。教学中可选 −127～127 或 −7～7，保留一端编码不用；具体实现可能使用不同范围。</p></div><div class="card tight"><b>非对称：移动零点</b><p>用整数零点覆盖偏移区间，例如单边激活。通常要让范围包含实数 0；引擎需要支持相应零点计算。</p></div></div>
-<figure class="qv" data-viz="axis" aria-labelledby="cvAxisTitle">
-            <div class="qv-head">
-              <div>
-                <b id="cvAxisTitle">单边分布：对称方案的码点分配</b>
-                <small>同一个 [0, 6] 的激活分布，两种零点策略</small>
-              </div>
-              <div class="qseg" role="group" aria-label="选择零点策略">
-                <button type="button" data-qv-sym="sym" class="on" aria-pressed="true">对称</button>
-                <button type="button" data-qv-sym="asym" aria-pressed="false">非对称</button>
-              </div>
-            </div>
-            <div class="qv-meta" data-qv-meta></div>
-            <div class="qv-canvas" data-qv-canvas></div>
-            <p class="scroll-hint">窄屏可左右滑动图表</p>
-            <div class="qv-live" data-qv-live>
-              <div><span>scale</span><b data-l="scale">—</b></div>
-              <div><span>使用码点</span><b data-l="codes">—</b></div>
-              <div><span>zero-point</span><b data-l="zp">—</b></div>
-              <div><span>范围内误差上界</span><b data-l="err">—</b></div>
-            </div>
-            <figcaption>映射实验 · <b>这个单边例子中，对称为负值保留了约一半码点</b>；非对称用 zero-point 平移，把 256 个码点全部覆盖到 [0, 6]。</figcaption>
-          </figure><div class="lesson-takeaway"><b>取整决定格点之间选哪一个，裁剪决定范围外怎么处理。</b>舍入规则、码值范围与零点取值必须明确；同样叫 INT8，也可能得到不同的结果。</div>
-</section>
-
-<section class="block lesson" id="c3">
-<h2><span class="num">04</span>量化粒度：哪些元素共享一套参数</h2>
-<p class="lesson-question">固定格式后，再决定一把尺子管整张张量、一行、一列，还是一小组。</p>
-<p>更细的共享范围通常能隔离局部极值，但会增加 scale 元数据、统计与执行成本。收益需要结合数据分布和内核支持验证。</p>
-<p class="lesson-takeaway">本图把矩阵解释为<strong>激活 X[token, channel]</strong>：行是 token，列是特征通道。per-token 按行共享，per-channel 按列共享；本例 group 用 2×2 小块演示共享；实际实现也常按行内连续元素分组。权重矩阵的行列含义不同，要按实际算子的轴定义重新说明。</p><figure class="qv" data-viz="matrix" aria-labelledby="qvMxTitle">
-            <div class="qv-head">
-              <div>
-                <b id="qvMxTitle">张量粒度：四张对照热力图</b>
-                <small>同一张 8×8，从左到右、从上到下分别是原始值、量化值、还原值、误差。每张图只画一个量；虚线框是共享 scale 的范围</small>
-              </div>
-              <div class="qseg" role="group" aria-label="选择目标精度">
-                <button type="button" data-qv-bits="8" aria-pressed="false">INT8</button>
-                <button type="button" data-qv-bits="4" class="on" aria-pressed="true">INT4</button>
-              </div>
-            </div>
-            <div class="qv-controls">
-              <span class="lab">粒度</span>
-              <div class="qseg" role="group" aria-label="选择量化粒度">
-                <button type="button" data-qv-mode="tensor" class="on" aria-pressed="true">per-tensor</button>
-                <button type="button" data-qv-mode="token" aria-pressed="false">per-token</button>
-                <button type="button" data-qv-mode="channel" aria-pressed="false">per-channel</button>
-                <button type="button" data-qv-mode="group" aria-pressed="false">per-group</button>
-              </div>
-            </div>
-            <div class="qv-meta" data-qv-meta></div>
-            <div class="qv-canvas" data-qv-canvas></div>
-            <p class="scroll-hint">窄屏可左右滑动图表</p>
-            <div class="qv-live" data-qv-live>
-              <div><span>scale 个数</span><b data-l="scale">—</b></div>
-              <div><span>最大误差</span><b data-l="max">—</b></div>
-              <div><span>均方根误差</span><b data-l="rmse">—</b></div>
-              <div><span>归零元素</span><b data-l="zero">—</b></div>
-            </div>
-            <figcaption>
-              粒度实验 · 四张图各看一个量。原始值不随粒度变化；per-tensor 时离群值撑大 scale，多数量化成 0。
-            </figcaption>
-          </figure>
-
-          <h3 class="sub">粒度成本与典型落点</h3>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>粒度</th><th>共享范围</th><th>8×8 的 scale 数</th><th>典型落点</th><th>主要代价</th></tr></thead>
-              <tbody>
-                <tr><td><code>per-tensor</code></td><td>整个张量</td><td class="num">1</td><td>激活 / 小模型</td><td>对离群值最敏感</td></tr>
-                <tr><td><code>per-channel</code></td><td>每个输出通道（权重矩阵一行；激活矩阵一列）</td><td class="num">8</td><td>权重常见选择</td><td>需要按通道归约</td></tr>
-                <tr><td><code>per-token</code></td><td>每个 token（激活矩阵一行）</td><td class="num">8</td><td>激活常见选择</td><td>收益取决于批与规约轴；仍有统计开销</td></tr>
-                <tr><td><code>per-head</code></td><td>每个注意力头</td><td class="num">按 head 数</td><td>KV Cache / Attention</td><td>需要 head 对齐</td></tr>
-                <tr><td><code>per-group</code></td><td>按 group size 分组（示意 2×2 块）</td><td class="num">16（示意）</td><td>低比特权重</td><td>元数据与 kernel 更复杂</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="t-cap">权重矩阵的一行对应一个输出通道，因此权重上的 per-row 与 per-channel 同轴；激活矩阵的一行对应一个 token、一列对应一个 channel，per-token 按行统计。</p>
-
-          <div class="callout note">
-            <span class="ci" data-icon="info"></span>
-            <div class="cb">
-              <b>粒度收益不对称</b>
-              <p>
-                Prefill 常同时处理多个 token；decode 每个请求每步通常新增一个 token，但连续批处理可包含多个请求。仅当统计张量只有一行且规约轴一致时，per-token 与 per-tensor 的共享范围才重合；在线 scale 仍可适应跨步变化。
-              </p>
-            </div>
-          </div>
-
-          <p class="small muted">相关：<a href="algorithms.html#algo-a-linear">Linear Quant</a> · <a href="algorithms.html#algo-m-w8a8d">W8A8 动态量化</a></p>
-
-</section>
-
-<section class="block lesson" id="c4">
-<h2><span class="num">05</span>参数获取：离线校准，还是在线更新</h2>
-<p class="lesson-question">固定相同的 per-tensor 粒度，只改变 scale 的获取时间。</p>
-<p>静态量化先用代表性数据校准，推理时复用参数；动态量化按当前张量在线统计。前者不做在线统计，仍可能有量化与反量化成本；后者需要额外统计，但可适应输入范围变化。</p>
-<figure class="qv qv-timing" data-viz="timing" aria-labelledby="tmTitle"><div class="qv-head"><div><b id="tmTitle">同一批激活，同样粒度，只换统计时机</b><small>两边均为对称 INT8、per-tensor、码值 −127～127；静态校准范围固定为 ±1</small></div></div><div data-tm-compare></div><figcaption>切换三批输入，观察静态参数何时闲置范围、何时裁剪。动态更新可以缩小或扩大 scale；单批数值误差不能直接代表模型质量。</figcaption></figure>
-<div class="table-wrap"><table><thead><tr><th>三个独立问题</th><th>可选答案</th></tr></thead><tbody><tr><td>谁共享参数？</td><td>per-tensor / per-token / per-channel / per-group…</td></tr><tr><td>何时获取参数？</td><td>离线校准后固定 / 运行时按输入更新</td></tr><tr><td>是否用训练适应量化？</td><td>PTQ：训练后量化；QAT：在训练中模拟量化影响，调整模型参数。</td></tr></tbody></table></div>
-<div class="lesson-takeaway"><b>PTQ / QAT、静态 / 动态、粒度是不同维度。</b>PTQ 也可以使用动态激活量化；QAT 不等于在线更新 scale。权重、激活和 KV 可以分别配置，最终组合受算法与引擎约束。</div>
-<p class="small muted">继续：<a href="practices.html#p1">如何准备校准集</a> · <a href="methods.html">参数估计与量化机制</a></p>
-</section>
-
-<section class="block lesson" id="c9">
-<h2><span class="num">06</span>误差传播：从局部数值到模型输出</h2>
-<p class="lesson-question">数值实验已经展示了单点还原误差。它进入后续计算后，怎样判断对模型的影响？</p>
-<p><a href="#bitTitle">回到数值表示实验</a>，可以直接对照原值、编码、还原值与误差。本节继续追踪这些偏差怎样影响层输出与最终任务；离群值和裁剪的实验放在下一节「控制误差」。</p>
-<div class="propagation-flow" role="img" aria-label="局部量化偏差经后续运算传递，需分别检查层输出、最终分布和任务结果"><div><b>局部偏差</b><span>取整 / 裁剪</span></div><i aria-hidden="true">→</i><div><b>后续运算</b><span>矩阵乘、残差、归一化等</span></div><i aria-hidden="true">→</i><div><b>输出分布</b><span>比较 logits / 概率</span></div><i aria-hidden="true">→</i><div><b>实际任务</b><span>质量、稳定性与长上下文</span></div></div>
-<div class="lesson-takeaway"><b>误差会传递，不保证逐层变大。</b>后续运算可能放大、抑制或抵消偏差。用相同输入对齐浮点与量化输出，定位明显偏离的位置，再结合任务评测判断影响。</div>
-<p class="small muted">继续：<a href="pipeline.html#s7">精度对齐校验</a> · <a href="benchmarks.html">任务评测与验收证据</a></p>
-</section>
-
-<section class="block lesson" id="c7">
-<h2><span class="num">07</span>控制误差：从分布到敏感模块</h2>
-<p class="lesson-question">发现偏差后，按代价选择更细粒度、调整范围、变换分布或保留高精度。</p>
-<span id="c6" class="anchor-alias"></span>
-<div class="grid cols-2 concept-cards"><div class="card tight"><b>让刻度更贴合数据</b><p>缩小共享组、调整裁剪阈值或改变格式。每种做法都要评估数值损失、元数据和执行代价。</p></div><div class="card tight"><b>把精度留在需要的位置</b><p>用逐层对齐或回退实验找出敏感模块，再做混合精度；敏感度依赖输入、指标与配置。</p></div></div>
-<details class="lesson-lab"><summary>实验：裁剪、平滑与旋转如何改变分布</summary>
-<p>变换前后要保持原始计算关系：平滑需要在关联的激活与权重间补偿；旋转需要配对变换。本图侧重分布与量化刻度，不能独立证明整个模型的收益。</p><figure class="qv qv-out" data-viz="outlier" aria-labelledby="outTitle">
-            <div class="qv-head">
-              <div>
-                <b id="outTitle">离群值如何占用量化刻度</b>
-                <small>同一组权重。蓝是主体，红是离群值</small>
-              </div>
-              <div class="qseg" role="tablist" aria-label="离群值处理">
-                <button type="button" role="tab" data-out-tab="direct" class="on" aria-pressed="true">直接量化</button>
-                <button type="button" role="tab" data-out-tab="clip" aria-pressed="false">裁剪</button>
-                <button type="button" role="tab" data-out-tab="smooth" aria-pressed="false">平滑</button>
-                <button type="button" role="tab" data-out-tab="rotate" aria-pressed="false">旋转</button>
-              </div>
-            </div>
-            <div class="out-stage" data-out-stage></div>
-            <p class="out-line" data-out-line></p>
-            <figcaption>分布实验 · 格子上的数字是落入该码值的权重个数。本例仅使用 −7～7，−8 保留不用；主体为最初标定的非离群元素，误差为 RMSE，尾部误差为离群元素的最大绝对误差。</figcaption>
-          </figure></details>
-<details class="lesson-lab"><summary>示意：用敏感度排序选择回退位置</summary><figure class="vz wide tight">
-            <div class="vz-head">
-              <span class="vz-tag">敏感度示意</span>
-              <b>敏感度分数只用于同一次分析内排序</b>
-            </div>
-            <div class="vz-body">
-            <svg viewBox="0 0 720 250" role="img" aria-label="敏感层排序示意图">
-              <text x="24" y="18" font-size="11" fill="#98a2b3">相对敏感度（数值为排序示意，非固定分档）</text>
-              <g font-size="11.5" fill="#344054" text-anchor="end">
-                <text x="196" y="48">layers.3.mlp.down_proj</text>
-                <text x="196" y="72">layers.63.mlp.down_proj</text>
-                <text x="196" y="96">layers.2.mlp.down_proj</text>
-                <text x="196" y="120">layers.1.mlp.down_proj</text>
-                <text x="196" y="144">layers.4.mlp.down_proj</text>
-                <text x="196" y="168">layers.5.mlp.gate_proj</text>
-                <text x="196" y="192">layers.31.mlp.down_proj</text>
-                <text x="196" y="216">layers.8.mlp.up_proj</text>
-              </g>
-              <g>
-                <rect x="206" y="38" width="420" height="14" rx="4" fill="#0b4a7a"/>
-                <rect x="206" y="62" width="352" height="14" rx="4" fill="#1a6091"/>
-                <rect x="206" y="86" width="300" height="14" rx="4" fill="#2b74a5"/>
-                <rect x="206" y="110" width="268" height="14" rx="4" fill="#3d88b8"/>
-                <rect x="206" y="134" width="236" height="14" rx="4" fill="#569cc7"/>
-                <rect x="206" y="158" width="196" height="14" rx="4" fill="#74b0d3"/>
-                <rect x="206" y="182" width="164" height="14" rx="4" fill="#93c3de"/>
-                <rect x="206" y="206" width="132" height="14" rx="4" fill="#b3d5e8"/>
-              </g>
-              <text x="24" y="240" font-size="10.5" fill="#98a2b3">这里只展示排序方法；实际层顺序取决于模型、数据、指标与量化配置。</text>
-            </svg>
-            </div>
-            <figcaption>图 7 · <b>敏感度分数只用于同一次分析内排序</b>，不同配置之间不可直接比较</figcaption>
-          </figure><p>一次分析中的排序不能直接跨模型比较，也不是任务精度损失的绝对值。回退后应重新评测完整模型。</p></details>
-<div class="lesson-takeaway"><b>控制误差是一组取舍，没有只看位数的统一最优解。</b>先建立浮点基线，一次改变一个因素，用留出数据验证，避免把校准集上的改善当成最终收益。</div>
-<p class="small muted">算法细节：<a href="methods.html">方法与机制</a> · <a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-s-layer-mse">层级 MSE</a></p>
-</section>
-
-<section class="block lesson" id="c1">
-<h2><span class="num">08</span>组成方案：把每个决策说清楚</h2>
-<p class="lesson-question">最后再组合：在哪量化、量化什么、用什么格式、如何共享、何时更新。</p>
-<p>W8A8 只是简写，不包含全部决策。先用下面的构造器检查方案摘要，再把各张量的具体配置和实现条件记录下来。</p><figure class="qv qv-scheme" data-viz="scheme" aria-labelledby="scTitle">
-            <div class="qv-head">
-              <div>
-                <b id="scTitle">把学过的维度组合成一条方案摘要</b>
-                <small>点击模块或选项，下方方案描述与读数会同步更新</small>
-              </div>
-              <div class="qseg" role="group" aria-label="方案预设">
-                <button type="button" data-sc-preset="w8a8" class="on" aria-pressed="true">W8A8 静态</button>
-                <button type="button" data-sc-preset="kv8" aria-pressed="false">KV INT8</button>
-                <button type="button" data-sc-preset="fa8" aria-pressed="false">FA FP8</button>
-              </div>
-            </div>
-
-            <div class="sc-map-note">选择一个作用模块。这是模块选项列表，不表示单一模型的执行顺序。</div><div class="sc-map sc-palette" role="group" aria-label="方案作用模块">
-<button type="button" class="sc-node" data-sc-module="embedding" aria-pressed="false"><b>Embedding</b><span>嵌入权重</span></button>
-<button type="button" class="sc-node" data-sc-module="attention" aria-pressed="false"><b>Attention</b><span>注意力激活</span></button>
-<button type="button" class="sc-node on" data-sc-module="linear" aria-pressed="true"><b>Linear</b><span>线性层 W / A</span></button>
-<button type="button" class="sc-node" data-sc-module="moe" aria-pressed="false"><b>MoE</b><span>专家权重与激活</span></button>
-<button type="button" class="sc-node" data-sc-module="kvcache" aria-pressed="false"><b>KV Cache</b><span>历史缓存</span></button></div><div class="sc-axes">
-              <fieldset class="sc-axis">
-                <legend><span>①</span>作用模块（压在哪）</legend>
-                <p>在模块列表中点选。模块决定误差进入哪条路径，以及它影响权重、激活还是缓存。</p>
-                <span class="sc-module-now" data-sc-module-now>Linear · 线性层</span>
-              </fieldset>
-
-              <fieldset class="sc-axis">
-                <legend><span>②</span>张量角色（压什么）</legend>
-                <p>权重为静态参数，激活随输入变化，KV Cache 跨解码步骤保留。</p>
-                <div class="sc-opts" data-sc-opts="roles" role="group" aria-label="张量角色"></div>
-              </fieldset>
-
-              <fieldset class="sc-axis">
-                <legend><span>③</span>数值格式（压成什么）</legend>
-                <p>位宽与位分配决定误差形态：均匀格点，或带指数的浮点档位。</p>
-                <div class="sc-opts" data-sc-opts="format" role="group" aria-label="数值格式"></div>
-              </fieldset>
-
-              <fieldset class="sc-axis">
-                <legend><span>④</span>粒度与时序（切分方式）</legend>
-                <p>共享同一 scale 的元素范围，以及 scale 的计算时机。</p>
-                <span class="sc-sub">粒度</span>
-                <div class="sc-opts" data-sc-opts="grans" role="group" aria-label="量化粒度"></div>
-                <span class="sc-sub">时序</span>
-                <div class="sc-opts" data-sc-opts="timing" role="group" aria-label="统计时机"></div>
-              </fieldset>
-            </div>
-
-            <div class="sc-out" data-sc-out aria-live="polite"></div>
-
-            <div class="qv-controls">
-              <button type="button" class="qv-btn" data-sc-clear>清空选项</button>
-              <span class="lab">清空后看一次“方案不完整”的状态</span>
-            </div>
-
-            <div class="qv-live" data-sc-live>
-              <div><span>覆盖模块</span><b data-l="cover">—</b></div>
-              <div><span>元素载荷比</span><b data-l="mem">—</b></div>
-              <div><span>质量判断</span><b data-l="risk">—</b></div>
-              <div><span>参数统计</span><b data-l="runtime">—</b></div>
-            </div>
-
-            <figcaption>摘要用于检查学习维度；格式和选项只作教学组合，实际可部署性需查模式与引擎支持。多个粒度选项不会自动指定到各张量，完整配置仍需逐张量明确。载荷比以 BF16 为参照，未计 scale 和对齐。</figcaption>
-          </figure><div class="lesson-takeaway"><b>摘要完整，还不等于实验可复现。</b>还需记录模型与权重 revision、算法与超参、校准数据及预处理、舍入和裁剪规则、逐张量映射、推理后端与版本，以及评测设置。</div>
-<p class="small muted">下一步：<a href="modes.html">检查可用组合</a> · <a href="pipeline.html">按完整流程实施</a> · <a href="recipe.html">打开配方拼图</a></p>
-</section>
-      </div>
-    </div>
   </div>
 </main>
 
@@ -407,12 +113,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=8"></script>
-<script src="assets/quant-math.js?v=1"></script>
-<script src="assets/vendor/d3.v7.min.js"></script>
-<script src="assets/quantviz.js?v=4"></script>
-<script src="assets/bitcodes.js?v=3"></script>
-<script src="assets/concepts-viz.js?v=11"></script>
-<script src="assets/site.js?v=18"></script>
+<script src="assets/data.js?v=9"></script>
+<script src="assets/site.js?v=19"></script>
 </body>
 </html>

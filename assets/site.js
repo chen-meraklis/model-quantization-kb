@@ -9,6 +9,10 @@
   var PAGES = [
     { k: 'home', href: 'index.html', label: '首页', d: '站点导览：从概念、链路到实测的完整知识路径' },
     { k: 'concepts', group: 'basics', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
+    { k: 'concepts-number', href: 'concepts-number.html', label: '数值与映射', d: '数值格式、scale/零点、取整裁剪' },
+    { k: 'concepts-granularity', href: 'concepts-granularity.html', label: '粒度与参数', d: 'per-* 粒度、静态/动态、PTQ/QAT' },
+    { k: 'concepts-error', href: 'concepts-error.html', label: '误差与控制', d: '误差传播、离群值、平滑/旋转、混合精度' },
+    { k: 'concepts-scheme', href: 'concepts-scheme.html', label: '组成方案', d: '把维度组合成完整方案摘要' },
     { k: 'runtime', group: 'basics', href: 'runtime.html', label: '二维架构', d: '逐层探索模型结构、运行流程与量化落点' },
     { k: 'modes', group: 'selection', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
     { k: 'methods', group: 'selection', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
@@ -1266,6 +1270,64 @@
   }
 
   /* ---------------- 启动 ---------------- */
+  /* 新手术语提示：.qt[data-term] 悬浮 / 点击 / 聚焦气泡，释义来自 window.GLOSS */
+  function mountTermTips() {
+    var gloss = window.GLOSS || {};
+    var nodes = document.querySelectorAll('.qt[data-term]');
+    if (!nodes.length) return;
+    var pop = document.createElement('div');
+    pop.className = 'qt-pop';
+    pop.id = 'qt-pop';
+    pop.setAttribute('role', 'tooltip');
+    pop.hidden = true;
+    document.body.appendChild(pop);
+    var active = null, hideTimer = null;
+
+    function show(node) {
+      var g = gloss[node.getAttribute('data-term')];
+      if (!g) return;
+      pop.innerHTML = '<span class="qt-pop-n"></span><span class="qt-pop-d"></span><a class="qt-pop-a">查看条目 →</a>';
+      pop.querySelector('.qt-pop-n').textContent = g.n;
+      pop.querySelector('.qt-pop-d').textContent = g.d;
+      pop.querySelector('.qt-pop-a').href = 'algorithms.html?q=' + encodeURIComponent(g.q || g.n);
+      pop.hidden = false;
+      var r = node.getBoundingClientRect();
+      var pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var vw = document.documentElement.clientWidth;
+      var left = Math.min(Math.max(8, r.left), vw - pw - 8) + window.pageXOffset;
+      var top = r.bottom + window.pageYOffset + 6;
+      if (r.bottom + ph + 14 > window.innerHeight) top = r.top + window.pageYOffset - ph - 6;
+      pop.style.left = left + 'px';
+      pop.style.top = Math.max(window.pageYOffset + 4, top) + 'px';
+      node.setAttribute('aria-describedby', 'qt-pop');
+      active = node;
+    }
+    function hide() {
+      pop.hidden = true;
+      if (active) active.removeAttribute('aria-describedby');
+      active = null;
+    }
+    function scheduleHide() { hideTimer = setTimeout(hide, 160); }
+    function cancelHide() { if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; } }
+
+    Array.prototype.forEach.call(nodes, function (node) {
+      if (!node.hasAttribute('tabindex')) node.setAttribute('tabindex', '0');
+      node.addEventListener('mouseenter', function () { cancelHide(); show(node); });
+      node.addEventListener('mouseleave', scheduleHide);
+      node.addEventListener('focus', function () { cancelHide(); show(node); });
+      node.addEventListener('blur', function () { if (active === node) hide(); });
+      node.addEventListener('click', function (e) { e.preventDefault(); if (active === node) hide(); else show(node); });
+      node.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+    });
+    pop.addEventListener('mouseenter', cancelHide);
+    pop.addEventListener('mouseleave', scheduleHide);
+    document.addEventListener('click', function (e) {
+      if (active && !pop.contains(e.target) && !(e.target.closest && e.target.closest('.qt'))) hide();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+    window.addEventListener('scroll', function () { if (active) hide(); }, { passive: true });
+  }
+
   function boot() {
     renderChrome();
     bindHeader();
@@ -1291,6 +1353,7 @@
     bindMotion();
     bindToc();
     mountIcons();
+    mountTermTips();
     bindScrollHints();
     mountPageNav();
     sectionAnchors();

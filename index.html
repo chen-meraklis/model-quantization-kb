@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大模型量化知识库 · 首页</title>
 <meta name="description" content="用三个问题理解模型量化：什么是量化、有什么作用、怎样完成量化。用一个数值和一张存储图建立直觉，再按需深入学习。">
-<link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/site.css?v=25">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
 <link rel="stylesheet" href="assets/wf/quant-hero.css?v=7">
 </head>
@@ -29,15 +29,15 @@
         </div>
         <div class="hero-quick" aria-label="常用功能直达">
           <span>常用直达</span>
+          <a href="concepts.html">核心概念</a>
           <a href="modes.html">量化模式</a>
-          <a href="recipe.html">配方拼图</a>
           <a href="benchmarks.html">实测数据</a>
           <a href="algorithms.html">术语与条目</a>
         </div>
       </div>
 
       <figure class="qh" data-viz="snap" data-stage="0" aria-labelledby="qhTitle">
-<div class="qh-head"><div><span class="qh-eyebrow">一个权重 · 一次近似</span><h2 id="qhTitle">位数更少，数值可能有偏差</h2></div><span class="qh-format">BF16 → INT4</span></div>
+<div class="qh-head"><div><span class="qh-eyebrow">一个权重 · 一次近似</span><h2 id="qhTitle">位数更少，数值可能有偏差</h2></div><span class="qh-format">BF16 → INT4 <span class="gloss-inline">16 位浮点 → 4 位整数</span></span></div>
 <div class="qh-journey" role="group" aria-label="数值量化的三个阶段">
 <button type="button" class="qh-value" data-qh-step="0" aria-pressed="true"><span>① 原来的数</span><strong data-qh-original>0.6602</strong><small>BF16 · 16 bit</small></button>
 <div class="qh-connector"><span>选最近刻度</span><b aria-hidden="true">→</b></div>
@@ -49,7 +49,7 @@
 <div class="qh-numberline" data-qh-ruler></div>
 <div class="qh-bottom"><div class="qh-storage"><b>每个元素的载荷</b><div><span>16 bit</span><i class="qh-track"><i></i></i></div><div><span>4 bit</span><i class="qh-track"><i class="qh-short"></i></i></div><small>另需保存共享的比例参数。</small></div><div class="qh-error"><span>这一次的还原误差</span><strong data-qh-error>+0.1613</strong><small>还原值 − 原值</small></div></div>
 <div class="qh-playback"><button type="button" data-qh-play>暂停演示</button><div class="qh-samples" role="group" aria-label="选择示例权重"><span>换个数看：</span><button type="button" data-qh-sample="0" aria-pressed="false">0.1172</button><button type="button" data-qh-sample="1" aria-pressed="true">0.6602</button><button type="button" data-qh-sample="2" aria-pressed="false">1.7891</button></div></div>
-<figcaption>这是权重的数值示例，激活与缓存也可以量化。图中数值保留四位小数；共享 scale 约为 0.4107。<a href="concepts.html#c5">到概念页理解刻度与映射 →</a></figcaption>
+<figcaption>这是权重的数值示例，激活与缓存也可以量化。图中数值保留四位小数；共享 scale（比例因子，把整数刻度还原回真实数值）约为 0.4107。<a href="concepts.html#c5">到概念页理解刻度与映射 →</a></figcaption>
 <noscript>0.6602 用整数码 2 存储，按比例还原为 0.8214；载荷由 16 bit 变成 4 bit，同时产生约 +0.1613 的误差。</noscript>
 </figure>
     </div>
@@ -122,32 +122,32 @@
       <h3>基础理解</h3>
       <p>看懂量化改变了什么，以及误差从模型的哪里进入。</p>
       <div class="jump-grid">
-        <a class="jump" href="concepts.html"><span class="ic" data-icon="layers"></span><span class="jt"><b>核心概念</b><span>从对象、数值与参数，学到误差控制和方案组合</span></span></a>
-        <a class="jump" href="runtime.html"><span class="ic teal" data-icon="route"></span><span class="jt"><b>二维架构</b><span>逐层查看结构、运行流程与量化落点</span></span></a>
-        <a class="jump" href="3d/"><span class="ic purple" data-icon="cube"></span><span class="jt"><b>三维架构</b><span>九个模型的结构对照与来源</span></span></a>
+        <a class="jump" href="concepts.html"><span class="ic" data-icon="layers"></span><span class="jt"><b>核心概念</b><span>从对象、数值与参数，学到误差控制和方案组合</span><span class="badge lv-start">入门</span></span></a>
+        <a class="jump" href="runtime.html"><span class="ic teal" data-icon="route"></span><span class="jt"><b>二维架构</b><span>模型结构 · 运行流程 · 量化落点</span><span class="badge lv-tool">工具</span></span></a>
+        <a class="jump" href="3d/"><span class="ic purple" data-icon="cube"></span><span class="jt"><b>三维架构</b><span>九个模型的结构对照与来源</span><span class="badge lv-tool">工具</span></span></a>
       </div></div>
       <div class="catalog-group" id="category-selection">
       <h3>选择方案</h3>
       <p>根据瓶颈选量化对象与位宽，再选误差补偿方法。</p>
       <div class="jump-grid">
-        <a class="jump" href="modes.html"><span class="ic teal" data-icon="sliders"></span><span class="jt"><b>量化模式</b><span>模式组合与前置约束</span></span></a>
-        <a class="jump" href="methods.html"><span class="ic" data-icon="book"></span><span class="jt"><b>方法与机制</b><span>误差补偿、观察器与执行机制</span></span></a>
-        <a class="jump" href="recipe.html"><span class="ic teal" data-icon="spark"></span><span class="jt"><b>配方拼图</b><span>交互拼装 msmodelslim YAML 配方</span></span></a>
+        <a class="jump" href="modes.html"><span class="ic teal" data-icon="sliders"></span><span class="jt"><b>量化模式</b><span>模式组合与前置约束</span><span class="badge lv-adv">进阶</span></span></a>
+        <a class="jump" href="methods.html"><span class="ic" data-icon="book"></span><span class="jt"><b>方法与机制</b><span>误差补偿、观察器与执行机制</span><span class="badge lv-adv">进阶</span></span></a>
+        <a class="jump" href="recipe.html"><span class="ic teal" data-icon="spark"></span><span class="jt"><b>配方拼图</b><span>交互拼装 msmodelslim YAML 配方</span><span class="badge lv-tool">工具</span></span></a>
       </div></div>
       <div class="catalog-group" id="category-delivery">
       <h3>实施交付</h3>
       <p>沿流程落地，在校准、调优、导出与部署中定位问题。</p>
       <div class="jump-grid">
-        <a class="jump" href="pipeline.html"><span class="ic green" data-icon="flow"></span><span class="jt"><b>端到端流程</b><span>从评估到部署的完整链路</span></span></a>
-        <a class="jump" href="practices.html"><span class="ic green" data-icon="tool"></span><span class="jt"><b>工程实践</b><span>校准、显存与故障</span></span></a>
-        <a class="jump" href="hardware.html"><span class="ic green" data-icon="cpu"></span><span class="jt"><b>硬件与部署</b><span>格式 × 引擎的适配</span></span></a>
+        <a class="jump" href="pipeline.html"><span class="ic green" data-icon="flow"></span><span class="jt"><b>端到端流程</b><span>从评估到部署的完整链路</span><span class="badge lv-adv">进阶</span></span></a>
+        <a class="jump" href="practices.html"><span class="ic green" data-icon="tool"></span><span class="jt"><b>工程实践</b><span>校准、显存与故障</span><span class="badge lv-adv">进阶</span></span></a>
+        <a class="jump" href="hardware.html"><span class="ic green" data-icon="cpu"></span><span class="jt"><b>硬件与部署</b><span>格式 × 引擎的适配</span><span class="badge lv-adv">进阶</span></span></a>
       </div></div>
       <div class="catalog-group" id="category-reference">
       <h3>验证查阅</h3>
       <p>核对实验条件，查实现配置与术语，不把个案当作通用结论。</p>
       <div class="jump-grid">
-        <a class="jump" href="benchmarks.html"><span class="ic amber" data-icon="chart"></span><span class="jt"><b>实测数据</b><span>同口径的精度与耗时</span></span></a>
-        <a class="jump" href="algorithms.html"><span class="ic" data-icon="list"></span><span class="jt"><b>术语与条目</b><span>按主题查定义、实现与来源</span></span></a>
+        <a class="jump" href="benchmarks.html"><span class="ic amber" data-icon="chart"></span><span class="jt"><b>实测数据</b><span>同口径的精度与耗时</span><span class="badge lv-ref">查阅</span></span></a>
+        <a class="jump" href="algorithms.html"><span class="ic" data-icon="list"></span><span class="jt"><b>术语与条目</b><span>按主题查定义、实现与来源</span><span class="badge lv-ref">查阅</span></span></a>
       </div></div>
     </section>
   </div>
@@ -174,10 +174,10 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=8"></script>
+<script src="assets/data.js?v=9"></script>
 <script src="assets/quant-math.js?v=1"></script>
 <script src="assets/wf/quant-hero.js?v=7"></script>
 <script src="assets/memviz.js?v=4"></script>
-<script src="assets/site.js?v=18"></script>
+<script src="assets/site.js?v=19"></script>
 </body>
 </html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数值与映射 · 大模型量化知识库</title>
+<meta name="description" content="数值格式怎样表示一个数，scale 与零点怎样映射与还原，取整与裁剪怎样影响误差。核心概念学习路径第 2 站。">
+<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/concepts.css?v=10">
+</head>
+<body data-page="concepts-number" data-crumb="数值与映射">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Concepts · 第 2 站</div>
+      <h1>数值与映射</h1>
+      <p class="lead">先看清一串位怎样表示一个数，再理解真实数值怎样放上刻度、又怎样还原。虚线词可悬浮或点击查看白话释义。</p>
+      <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
+<div class="learning-route"><span>找对象</span><i>→</i><span class="on">理解数值</span><i>→</i><span>配置参数</span><i>→</i><span>控制误差</span><i>→</i><span>组成方案</span></div></div>
+
+    <div class="split">
+      <aside class="toc" id="toc"><div class="t">本站课节</div><a href="#c2">02 数值表示</a>
+<a href="#c5">03 数值映射</a>
+<a href="concepts.html">← 返回核心概念</a></aside>
+
+      <div>
+<section class="block lesson" id="c2">
+<h2><span class="num">02</span>数值表示：位分配、格点与还原误差</h2>
+<p class="lesson-question">用同一张图看清：一串位怎样表示一个数，又为什么不能总是还原成原值。</p>
+<p>整数格式的数值等距；浮点格式用符号、指数和尾数分配位数，<span class="qt" data-term="lattice">格点</span>随数值变大而变疏。动态范围和局部分辨率是两件事，不能只按位宽判断误差。</p>
+<div class="callout note">
+  <span class="ci" data-icon="info"></span>
+  <div class="cb">
+    <b>E / M 记法怎么读</b>
+    <p>E4M3 = 符号 1 位 + 指数 4 位（E，决定范围）+ 尾数 3 位（M，决定精度）= 8 位；E2M1 即 1+2+1 = 4 位。指数位越多范围越大，尾数位越多局部越精细。</p>
+  </div>
+</div>
+<figure class="qv qv-bits" data-viz="bits" aria-labelledby="bitTitle">
+            <div class="qv-head">
+              <div>
+                <b id="bitTitle">数值表示实验：位编码、格点与还原误差</b>
+                <small>切换格式、拖动原值、点击 0 / 1 翻位，观察编码、还原值与误差一起变化</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择数值格式">
+                <button type="button" data-bit-fmt="int8" class="on" aria-pressed="true">INT8</button>
+                <button type="button" data-bit-fmt="fp8" aria-pressed="false">FP8 E4M3</button>
+                <button type="button" data-bit-fmt="mxfp8" aria-pressed="false">MXFP8</button>
+                <button type="button" data-bit-fmt="nvfp4" aria-pressed="false">NVFP4</button>
+                <button type="button" data-bit-fmt="mxfp4" aria-pressed="false">MXFP4</button>
+              </div>
+            </div>
+
+            <div class="bit-layout">
+              <div class="bit-main">
+                <p class="bit-hint">点击下方任意一位，可直接修改存储编码。</p>
+                <div class="bit-legend" data-bit-legend></div>
+                <div class="bit-cells" data-bit-cells></div>
+                <div class="bit-aux" data-bit-aux></div>
+                <div class="bit-bounds">
+                  <label>实际最小<input id="bitMin" type="number" step="any" value="-1" data-bit-min></label>
+                  <label>实际最大<input id="bitMax" type="number" step="any" value="1" data-bit-max></label>
+                </div>
+                <p class="bit-map" data-bit-map></p>
+                <div class="bit-axis" data-bit-axis></div>
+                <div class="bit-probe">
+                  <label for="bitW">原始值 w</label>
+                  <input id="bitW" type="range" min="-1000" max="1000" value="117" step="1" data-bit-slider>
+                  <output data-bit-w>0.1173</output>
+                  <button type="button" class="qv-btn" data-bit-reset>按原值重新编码</button>
+                </div>
+                <p class="scroll-hint">窄屏可左右滑动坐标轴</p>
+              </div>
+
+              <div class="bit-side">
+                <div class="bit-read"><span>当前编码</span><b data-bit-code>—</b></div>
+                <div class="bit-read"><span>量化值 q</span><b data-bit-q>—</b></div>
+                <div class="bit-read"><span>张量 scale</span><b data-bit-scale>—</b></div>
+                <div class="bit-read"><span>还原值 ŵ</span><b data-bit-deq>—</b></div>
+                <div class="bit-read"><span>误差 ŵ − w</span><b data-bit-err>—</b></div>
+              </div>
+            </div>
+
+            <p class="bit-compare-note">同一个原值，五种格式的自动量化结果。短条表示绝对误差，使用同一刻度；手动翻位只改变上方实验。</p>
+            <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
+
+            <figcaption>
+              数值实验 · <b>同样的位宽，格点形状不同</b>。对称 <span class="qt" data-term="minmax">minmax</span> 用 <span class="qt" data-term="scale">scale</span> 把实际范围对齐到 qmax，还原值是 q × scale。MX / NVFP4 的块 scale 是里面另外一层。
+            </figcaption>
+          </figure>
+<div class="table-wrap"><table><thead><tr><th>格式</th><th>位数如何使用</th><th>读图时记住</th></tr></thead><tbody>
+<tr><td>INT4 / INT8</td><td>4 / 8 位补码整数</td><td>原生范围 −8～7 / −128～127；通过 scale 确定真实数值间距。</td></tr>
+<tr><td>FP4 E2M1 / FP8 E4M3</td><td>符号 + 指数 + 尾数</td><td>E2M1 最大幅值 6；本页 E4M3 使用最大有限值 448 的编码约定。</td></tr>
+<tr><td>MXFP4 / MXFP8</td><td>元素格式 + 每 32 个元素共享的 E8M0 scale</td><td>共享 scale 平移数值的指数范围；额外约 8 / 32 = 0.25 bit / 元素。</td></tr>
+<tr><td>NVFP4</td><td>E2M1 + 每 16 个元素共享的 E4M3 scale，另有全局 scale</td><td>块 scale 额外约 0.5 bit / 元素，实际占用还受全局元数据与对齐影响。</td></tr>
+</tbody></table></div>
+<div class="lesson-takeaway"><b>格式决定刻度形状，scale 决定它落在什么范围。</b>块共享格式还需要说明共享范围和 scale 自身的格式；这部分额外存储不能漏算。</div>
+</section>
+
+<section class="block lesson" id="c5">
+<h2><span class="num">03</span>数值映射：scale、零点、取整与裁剪</h2>
+<p class="lesson-question">有了格式的刻度，怎样把真实数值放上去，又怎样还原？</p>
+<p>均匀整数量化的一种常见写法是：先除以正数 <span class="qt" data-term="scale">scale</span>，取整并加上整数<span class="qt" data-term="zero-point">零点</span>，再<span class="qt" data-term="round-clip">裁剪</span>到允许的<span class="qt" data-term="lattice">码值</span>范围。<span class="qt" data-term="dequant">反量化</span>按相反方向还原。</p>
+<div class="mapping-formula"><code>q = clip(round(x / s) + z, qmin, qmax)</code><code>x̂ = s × (q − z)</code><span>s：scale（格距） · z：zero-point（实数 0 对应的整数码）</span></div>
+<div class="grid cols-2 concept-cards"><div class="card tight"><b><span class="qt" data-term="sym">对称</span>：零点通常固定为 0</b><p>常用 s = max|x| / qmax。教学中可选 −127～127 或 −7～7，保留一端编码不用；具体实现可能使用不同范围。</p></div><div class="card tight"><b><span class="qt" data-term="asym">非对称</span>：移动零点</b><p>用整数零点覆盖偏移区间，例如单边激活。通常要让范围包含实数 0；引擎需要支持相应零点计算。</p></div></div>
+<figure class="qv" data-viz="axis" aria-labelledby="cvAxisTitle">
+            <div class="qv-head">
+              <div>
+                <b id="cvAxisTitle">单边分布：对称方案的码点分配</b>
+                <small>同一个 [0, 6] 的激活分布，两种零点策略</small>
+              </div>
+              <div class="qseg" role="group" aria-label="选择零点策略">
+                <button type="button" data-qv-sym="sym" class="on" aria-pressed="true">对称</button>
+                <button type="button" data-qv-sym="asym" aria-pressed="false">非对称</button>
+              </div>
+            </div>
+            <div class="qv-meta" data-qv-meta></div>
+            <div class="qv-canvas" data-qv-canvas></div>
+            <p class="scroll-hint">窄屏可左右滑动图表</p>
+            <div class="qv-live" data-qv-live>
+              <div><span>scale</span><b data-l="scale">—</b></div>
+              <div><span>使用码点</span><b data-l="codes">—</b></div>
+              <div><span>zero-point</span><b data-l="zp">—</b></div>
+              <div><span>范围内误差上界</span><b data-l="err">—</b></div>
+            </div>
+            <figcaption>映射实验 · <b>这个单边例子中，对称为负值保留了约一半码点</b>；非对称用 zero-point 平移，把 256 个码点全部覆盖到 [0, 6]。</figcaption>
+          </figure><div class="lesson-takeaway"><b>取整决定格点之间选哪一个，裁剪决定范围外怎么处理。</b>舍入规则、码值范围与零点取值必须明确；同样叫 INT8，也可能得到不同的结果。</div>
+</section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="concepts-granularity.html">粒度与参数</a>
+        <a href="algorithms.html">条目索引</a>
+        <a href="concepts.html">学习路径</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js?v=9"></script>
+<script src="assets/quant-math.js?v=1"></script>
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/quantviz.js?v=4"></script>
+<script src="assets/bitcodes.js?v=3"></script>
+<script src="assets/concepts-viz.js?v=11"></script>
+<script src="assets/site.js?v=19"></script>
+</body>
+</html>

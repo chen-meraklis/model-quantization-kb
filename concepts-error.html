@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>误差与控制 · 大模型量化知识库</title>
+<meta name="description" content="误差怎样从局部数值传播到模型输出，离群值、平滑/旋转与混合精度怎样控制误差。核心概念学习路径第 4 站。">
+<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/concepts.css?v=10">
+</head>
+<body data-page="concepts-error" data-crumb="误差与控制">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Concepts · 第 4 站</div>
+      <h1>误差与控制</h1>
+      <p class="lead">单点还原误差进入后续计算后怎样影响模型，以及按代价选择控制手段。虚线词可悬浮或点击查看白话释义。</p>
+      <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
+<div class="learning-route"><span>找对象</span><i>→</i><span>理解数值</span><i>→</i><span>配置参数</span><i>→</i><span class="on">控制误差</span><i>→</i><span>组成方案</span></div></div>
+
+    <div class="split">
+      <aside class="toc" id="toc"><div class="t">本站课节</div><a href="#c9">06 误差与传播</a>
+<a href="#c7">07 控制误差</a>
+<a href="concepts.html">← 返回核心概念</a></aside>
+
+      <div>
+<section class="block lesson" id="c9">
+<h2><span class="num">06</span>误差传播：从局部数值到模型输出</h2>
+<p class="lesson-question">数值实验已经展示了单点还原误差。它进入后续计算后，怎样判断对模型的影响？</p>
+<p><a href="concepts-number.html#bitTitle">回到数值表示实验</a>，可以直接对照原值、编码、还原值与误差。本节继续追踪这些偏差怎样影响层输出与最终任务；离群值和裁剪的实验放在下一节「控制误差」。</p>
+<div class="propagation-flow" role="img" aria-label="局部量化偏差经后续运算传递，需分别检查层输出、最终分布和任务结果"><div><b>局部偏差</b><span>取整 / 裁剪</span></div><i aria-hidden="true">→</i><div><b>后续运算</b><span>矩阵乘、残差、归一化等</span></div><i aria-hidden="true">→</i><div><b>输出分布</b><span>比较 logits / 概率</span></div><i aria-hidden="true">→</i><div><b>实际任务</b><span>质量、稳定性与长上下文</span></div></div>
+<div class="lesson-takeaway"><b>误差会传递，不保证逐层变大。</b>后续运算可能放大、抑制或抵消偏差。用相同输入对齐浮点与量化输出，定位明显偏离的位置，再结合任务评测判断影响。</div>
+<p class="small muted">继续：<a href="pipeline.html#s7">精度对齐校验</a> · <a href="benchmarks.html">任务评测与验收证据</a></p>
+</section>
+
+<section class="block lesson" id="c7">
+<h2><span class="num">07</span>控制误差：从分布到敏感模块</h2>
+<p class="lesson-question">发现偏差后，按代价选择更细粒度、调整范围、变换分布或保留高精度。</p>
+<span id="c6" class="anchor-alias"></span>
+<div class="grid cols-2 concept-cards"><div class="card tight"><b>让刻度更贴合数据</b><p>缩小共享组、调整裁剪阈值或改变格式。每种做法都要评估数值损失、元数据和执行代价。</p></div><div class="card tight"><b>把精度留在需要的位置</b><p>用逐层对齐或<span class="qt" data-term="fallback">回退</span>实验找出敏感模块，再做混合精度；敏感度依赖输入、指标与配置。</p></div></div>
+<details class="lesson-lab"><summary>实验：裁剪、平滑与旋转如何改变分布</summary>
+<p>变换前后要保持原始计算关系：平滑需要在关联的激活与权重间补偿；旋转需要配对变换。本图侧重分布与量化刻度，不能独立证明整个模型的收益。</p><figure class="qv qv-out" data-viz="outlier" aria-labelledby="outTitle">
+            <div class="qv-head">
+              <div>
+                <b id="outTitle">离群值如何占用量化刻度</b>
+                <small>同一组权重。蓝是主体，红是<span class="qt" data-term="outlier">离群值</span></small>
+              </div>
+              <div class="qseg" role="tablist" aria-label="离群值处理">
+                <button type="button" role="tab" data-out-tab="direct" class="on" aria-pressed="true">直接量化</button>
+                <button type="button" role="tab" data-out-tab="clip" aria-pressed="false">裁剪</button>
+                <button type="button" role="tab" data-out-tab="smooth" aria-pressed="false">平滑</button>
+                <button type="button" role="tab" data-out-tab="rotate" aria-pressed="false">旋转</button>
+              </div>
+            </div>
+            <div class="out-stage" data-out-stage></div>
+            <p class="out-line" data-out-line></p>
+            <figcaption>分布实验 · 格子上的数字是落入该码值的权重个数。本例仅使用 −7～7，−8 保留不用；主体为最初标定的非离群元素，误差为 RMSE，尾部误差为离群元素的最大绝对误差。</figcaption>
+          </figure></details>
+<details class="lesson-lab"><summary>示意：用敏感度排序选择回退位置</summary><figure class="vz wide tight">
+            <div class="vz-head">
+              <span class="vz-tag">敏感度示意</span>
+              <b>敏感度分数只用于同一次分析内排序</b>
+            </div>
+            <div class="vz-body">
+            <svg viewBox="0 0 720 250" role="img" aria-label="敏感层排序示意图">
+              <text x="24" y="18" font-size="11" fill="#98a2b3">相对敏感度（数值为排序示意，非固定分档）</text>
+              <g font-size="11.5" fill="#344054" text-anchor="end">
+                <text x="196" y="48">layers.3.mlp.down_proj</text>
+                <text x="196" y="72">layers.63.mlp.down_proj</text>
+                <text x="196" y="96">layers.2.mlp.down_proj</text>
+                <text x="196" y="120">layers.1.mlp.down_proj</text>
+                <text x="196" y="144">layers.4.mlp.down_proj</text>
+                <text x="196" y="168">layers.5.mlp.gate_proj</text>
+                <text x="196" y="192">layers.31.mlp.down_proj</text>
+                <text x="196" y="216">layers.8.mlp.up_proj</text>
+              </g>
+              <g>
+                <rect x="206" y="38" width="420" height="14" rx="4" fill="#0b4a7a"/>
+                <rect x="206" y="62" width="352" height="14" rx="4" fill="#1a6091"/>
+                <rect x="206" y="86" width="300" height="14" rx="4" fill="#2b74a5"/>
+                <rect x="206" y="110" width="268" height="14" rx="4" fill="#3d88b8"/>
+                <rect x="206" y="134" width="236" height="14" rx="4" fill="#569cc7"/>
+                <rect x="206" y="158" width="196" height="14" rx="4" fill="#74b0d3"/>
+                <rect x="206" y="182" width="164" height="14" rx="4" fill="#93c3de"/>
+                <rect x="206" y="206" width="132" height="14" rx="4" fill="#b3d5e8"/>
+              </g>
+              <text x="24" y="240" font-size="10.5" fill="#98a2b3">这里只展示排序方法；实际层顺序取决于模型、数据、指标与量化配置。</text>
+            </svg>
+            </div>
+            <figcaption>图 7 · <b><span class="qt" data-term="sensitivity">敏感度分数</span>只用于同一次分析内排序</b>，不同配置之间不可直接比较</figcaption>
+          </figure><p>一次分析中的排序不能直接跨模型比较，也不是任务精度损失的绝对值。回退后应重新评测完整模型。</p></details>
+<div class="lesson-takeaway"><b>控制误差是一组取舍，没有只看位数的统一最优解。</b>先建立浮点基线，一次改变一个因素，用留出数据验证，避免把校准集上的改善当成最终收益。</div>
+<p class="small muted">算法细节：<a href="methods.html">方法与机制</a> · <a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-s-layer-mse">层级 MSE</a></p>
+</section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="concepts-scheme.html">组成方案</a>
+        <a href="methods.html">方法与机制</a>
+        <a href="concepts.html">学习路径</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js?v=9"></script>
+<script src="assets/quant-math.js?v=1"></script>
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/quantviz.js?v=4"></script>
+<script src="assets/concepts-viz.js?v=11"></script>
+<script src="assets/site.js?v=19"></script>
+</body>
+</html>
