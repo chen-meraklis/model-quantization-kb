@@ -9,6 +9,7 @@
   var PAGES = [
     { k: 'home', href: 'index.html', label: '首页', d: '站点导览：从概念、链路到实测的完整知识路径' },
     { k: 'concepts', group: 'basics', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
+    { k: 'concepts-objects', href: 'concepts-objects.html', label: '量化对象', d: '权重/激活/KV Cache 三个量化落点' },
     { k: 'concepts-number', href: 'concepts-number.html', label: '数值与映射', d: '数值格式、scale/零点、取整裁剪' },
     { k: 'concepts-granularity', href: 'concepts-granularity.html', label: '粒度与参数', d: 'per-* 粒度、静态/动态、PTQ/QAT' },
     { k: 'concepts-error', href: 'concepts-error.html', label: '误差与控制', d: '误差传播、离群值、平滑/旋转、混合精度' },

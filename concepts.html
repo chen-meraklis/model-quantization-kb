@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <script>
 /* 旧课节锚点重定向：拆分后保持全站既有 concepts.html#cX 链接可用 */
-(function(){var m={c1:'concepts-scheme.html',c2:'concepts-number.html',c5:'concepts-number.html',c3:'concepts-granularity.html',c4:'concepts-granularity.html',c9:'concepts-error.html',c7:'concepts-error.html',c6:'concepts-error.html'};var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'#'+h);})();
+(function(){var m={c8:'concepts-objects.html',c1:'concepts-scheme.html',c2:'concepts-number.html',c5:'concepts-number.html',c3:'concepts-granularity.html',c4:'concepts-granularity.html',c9:'concepts-error.html',c7:'concepts-error.html',c6:'concepts-error.html'};var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'#'+h);})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>核心概念 · 大模型量化知识库</title>
-<meta name="description" content="你已了解大模型结构；这里建立量化直觉：先找量化落点，再沿数值与映射、粒度与参数、误差与控制、组成方案四站深入。">
+<meta name="description" content="你已了解大模型结构；这里建立量化直觉。五站并列：找对象、理解数值、配置参数、控制误差、组成方案。">
 <link rel="stylesheet" href="assets/site.css?v=25">
-<link rel="stylesheet" href="assets/concepts.css?v=10">
+<link rel="stylesheet" href="assets/concepts.css?v=11">
 </head>
 <body data-page="concepts" data-crumb="核心概念">
 
@@ -22,76 +22,36 @@
     <div class="page-head">
       <div class="eyebrow">Concepts</div>
       <h1>核心概念</h1>
-      <p class="lead">你已了解大模型结构；这里建立量化直觉：先找量化落点，再沿四站逐步深入。每站先解决一个问题，进阶实验按需打开。</p>
+      <p class="lead">你已了解大模型结构；这里建立量化直觉。下面五站并列、按顺序深入，点路线或卡片进入对应课节。</p>
       <div class="meta"><span class="badge lv-start">入门</span></div>
-<div class="learning-route"><span class="on">找对象</span><i>→</i><span>理解数值</span><i>→</i><span>配置参数</span><i>→</i><span>控制误差</span><i>→</i><span>组成方案</span></div></div>
-
-<section class="block lesson" id="c8">
-<h2><span class="num">01</span>量化对象：先找到要改变的数</h2>
-<p class="lesson-question">先回答：压缩的是模型参数、当前输入产生的中间结果，还是历史缓存？</p>
-<p>量化可以作用于权重（W）、激活（A）和 KV Cache。它们的生命周期与用途不同，选择了其中一项，不代表另外两项也会改变。</p>
-<figure class="qv object-figure" aria-labelledby="objectTitle">
-<div class="qv-head"><div><b id="objectTitle">一次解码中的三个量化落点</b><small>简化的 Decoder 片段；每条箭头都表示数据的去向</small></div></div>
-<div class="object-diagram">
-<svg viewBox="0 0 800 330" role="img" aria-label="输入激活与投影权重进入 QKV 投影；Q 直接流向注意力，K 和 V 写入缓存，再从缓存读入注意力；结果输出给后续模块">
-<defs><marker id="objectArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#6b7889"/></marker></defs>
-<g fill="none" stroke="#6b7889" stroke-width="1.7" marker-end="url(#objectArrow)">
-<path d="M122 151 H177"/><path d="M244 87 V122"/>
-<path d="M310 140 H343 V90 H386"/><path d="M310 163 H343 V245 H386"/>
-<path d="M496 90 H708 V122"/><path d="M496 245 H566"/>
-<path d="M630 216 V161 H648"/><path d="M708 182 V263 H748"/>
-</g>
-<g font-family="inherit" font-size="12" fill="#56657a">
-<text x="145" y="137" text-anchor="middle">输入</text><text x="254" y="109">参与计算</text>
-<text x="535" y="78">Q 直接参与计算</text><text x="530" y="232" text-anchor="middle">写入</text>
-<text x="616" y="195" text-anchor="end">读 K / V</text><text x="698" y="295" text-anchor="end">传给后续模块 →</text>
-</g>
-<g stroke="#d5e5f2" fill="#f4f8fb">
-<rect x="16" y="122" width="106" height="60" rx="9"/>
-<rect x="177" y="25" width="133" height="62" rx="9"/>
-<rect x="177" y="122" width="133" height="60" rx="9"/>
-<rect x="386" y="62" width="110" height="56" rx="9"/>
-<rect x="386" y="216" width="110" height="58" rx="9"/>
-<rect x="648" y="122" width="126" height="60" rx="9"/>
-</g>
-<rect x="566" y="216" width="130" height="58" rx="9" fill="#f3f0ff" stroke="#d8cef5"/>
-<g font-family="inherit" text-anchor="middle" fill="#101828" font-size="14" font-weight="600">
-<text x="69" y="147">输入激活</text><text x="244" y="50">投影权重</text><text x="244" y="147">QKV 投影</text>
-<text x="441" y="85">当前 Q</text><text x="441" y="241">当前 K / V</text><text x="631" y="241">KV Cache</text><text x="711" y="147">注意力计算</text>
-</g>
-<g font-family="inherit" text-anchor="middle" fill="#56657a" font-size="11">
-<text x="69" y="167">A · 随输入变化</text><text x="244" y="71">W · 模型参数</text><text x="244" y="167">Linear 运算</text>
-<text x="441" y="105">A · 当前激活</text><text x="441" y="261">A · 当前激活</text><text x="631" y="261">KV · 保存历史</text><text x="711" y="167">输出 A · 激活</text>
-</g>
-</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption>Q 直接参与当前计算；K / V 写入历史缓存后被注意力读取。W、A 和 KV 标出三种可量化对象，不表示它们必须使用相同精度。</figcaption>
-</figure>
-<div class="grid cols-3 concept-cards"><div class="card tight"><b>W：反复使用的参数</b><p>主要影响参数体积和读取量。W4A16 表示权重 4 bit、激活 16 bit。</p></div><div class="card tight"><b>A：计算中的中间结果</b><p>可降低部分中间张量存储与搬运量；配合相应权重格式和内核，可启用低精度矩阵计算。</p></div><div class="card tight"><b>KV：留给后续步的历史</b><p>随上下文与并发增长。缓存低精度存储，与注意力是否使用低精度计算，需要分别说明。</p></div></div>
-<div class="lesson-takeaway"><b>先分清存储和计算。</b>低位权重可以<span class="qt" data-term="dequant">反量化</span>后参与高精度计算；累加、输出和缓存也可能各用不同精度。仅凭 W / A 位宽无法推断整个算子的计算精度。</div>
-<p class="small muted">继续探索：<a href="runtime.html">在真实模型的二维架构中定位</a> · <a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a></p>
-</section>
+<div class="learning-route"><a href="concepts-objects.html">找对象</a><i>→</i><a href="concepts-number.html">理解数值</a><i>→</i><a href="concepts-granularity.html">配置参数</a><i>→</i><a href="concepts-error.html">控制误差</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
 
 <section class="block" id="path">
-<h2>学习路径 · 四站</h2>
-<p class="section-lead">按顺序深入：先理解数值怎样被近似，再决定参数怎样共享与获取，然后控制误差，最后组合成完整方案。</p>
+<h2>学习路径 · 五站</h2>
+<p class="section-lead">先找到要改变的数，再理解数值怎样被近似、参数怎样共享与获取，然后控制误差，最后组合成完整方案。</p>
 <div class="path-grid">
+  <a class="path-card" href="concepts-objects.html">
+    <div class="pc-top"><b>找对象</b><span class="badge lv-start">入门</span></div>
+    <p>课节 01 · 分清权重、激活、KV Cache 三个量化落点，以及存储与计算的区别。</p>
+  </a>
   <a class="path-card" href="concepts-number.html">
     <div class="pc-top"><b>数值与映射</b><span class="badge lv-start">入门</span></div>
-    <p>课节 02–03 · 数值格式怎样表示一个数，scale / 零点怎样映射与还原，取整与裁剪怎样影响误差。</p>
+    <p>课节 02–03 · 数值格式怎样表示一个数，scale / 零点怎样映射与还原。</p>
   </a>
   <a class="path-card" href="concepts-granularity.html">
     <div class="pc-top"><b>粒度与参数</b><span class="badge lv-start">入门</span></div>
-    <p>课节 04–05 · 哪些元素共享一套参数，参数离线校准还是在线更新，PTQ 与 QAT 的区别。</p>
+    <p>课节 04–05 · 哪些元素共享一套参数，离线校准还是在线更新，PTQ 与 QAT。</p>
   </a>
   <a class="path-card" href="concepts-error.html">
     <div class="pc-top"><b>误差与控制</b><span class="badge lv-start">入门</span></div>
-    <p>课节 06–07 · 误差怎样传播到模型输出，离群值、平滑 / 旋转与混合精度怎样控制误差。</p>
+    <p>课节 06–07 · 误差怎样传播到输出，离群值、平滑 / 旋转与混合精度。</p>
   </a>
   <a class="path-card" href="concepts-scheme.html">
     <div class="pc-top"><b>组成方案</b><span class="badge lv-start">入门</span></div>
-    <p>课节 08 · 把对象、格式、粒度、时序组合成一条完整方案摘要，并检查可复现性。</p>
+    <p>课节 08 · 把对象、格式、粒度、时序组合成一条完整方案摘要。</p>
   </a>
 </div>
-<noscript><p class="small muted">以上四站链接可直接点击；启用 JavaScript 后旧课节锚点会自动跳转到对应子页。</p></noscript>
+<noscript><p class="small muted">以上五站链接可直接点击；启用 JavaScript 后旧课节锚点会自动跳转到对应子页。</p></noscript>
 </section>
   </div>
 </main>
@@ -114,6 +74,6 @@
 </footer>
 
 <script src="assets/data.js?v=9"></script>
-<script src="assets/site.js?v=19"></script>
+<script src="assets/site.js?v=20"></script>
 </body>
 </html>
