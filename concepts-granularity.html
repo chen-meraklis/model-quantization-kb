@@ -18,7 +18,7 @@
     <div class="page-head">
       <div class="eyebrow">Concepts · 第 3 站</div>
       <h1>粒度与参数</h1>
-      <p class="lead">固定格式后，决定一把尺子管多大范围，以及 scale 什么时候求出来。虚线词可悬浮或点击查看白话释义。</p>
+      <p class="lead">虚线词可悬浮或点击查看白话释义。</p>
       <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
 <div class="learning-route"><a href="concepts-objects.html">找对象</a><i>→</i><a href="concepts-number.html">理解数值</a><i>→</i><a class="on" href="concepts-granularity.html">配置参数</a><i>→</i><a href="concepts-error.html">控制误差</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
 
@@ -36,7 +36,7 @@
             <div class="qv-head">
               <div>
                 <b id="qvMxTitle">张量粒度：四张对照热力图</b>
-                <small>同一张 8×8，从左到右、从上到下分别是原始值、量化值、还原值、误差。每张图只画一个量；虚线框是共享 scale 的范围</small>
+                <small>同一张 8×8，虚线框是共享 scale 的范围</small>
               </div>
               <div class="qseg" role="group" aria-label="选择目标精度">
                 <button type="button" data-qv-bits="8" aria-pressed="false">INT8</button>
@@ -62,7 +62,7 @@
               <div><span>归零元素</span><b data-l="zero">—</b></div>
             </div>
             <figcaption>
-              粒度实验 · 四张图各看一个量。原始值不随粒度变化；<span class="qt" data-term="per-tensor">per-tensor</span> 时<span class="qt" data-term="outlier">离群值</span>撑大 scale，多数量化成 0。
+              粒度实验 · <span class="qt" data-term="per-tensor">per-tensor</span> 时<span class="qt" data-term="outlier">离群值</span>撑大 scale，多数量化成 0。
             </figcaption>
           </figure>
 
@@ -79,7 +79,6 @@
               </tbody>
             </table>
           </div>
-          <p class="t-cap">权重矩阵的一行对应一个输出通道，因此权重上的 per-row 与 per-channel 同轴；激活矩阵的一行对应一个 token、一列对应一个 channel，per-token 按行统计。</p>
 
           <div class="callout note">
             <span class="ci" data-icon="info"></span>

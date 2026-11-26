@@ -77,7 +77,6 @@
           <text x="20" y="246" font-size="11" fill="#667085">③ 依赖版本不匹配：量化与推理对 transformers 版本要求不同，未切换则加载报错</text>
         </svg>
         </div>
-        <figcaption>图 1 · <b>每一段适配都需要显式核对</b>，不能靠「应该可以」。</figcaption>
       </figure>
 
       <figure class="motion">
@@ -222,11 +221,9 @@
             <text x="620" y="170" font-size="10.5" fill="#b42318" text-anchor="middle">不过 → 不可用</text>
 
             <rect x="20" y="196" width="1000" height="50" rx="10" fill="#f8fafc" stroke="#e9edf3"/>
-            <text x="38" y="217" font-size="11" fill="#667085">未验证（−）≠ 不可用：可以尝试，但量化效果与功能稳定性不在保证范围内。</text>
             <text x="38" y="235" font-size="11" fill="#667085">换模型、换引擎、换硬件，三道闸门都要重新核对一遍，不能沿用上一次的结论。</text>
           </svg>
         </div>
-        <figcaption>图 3 · <b>矩阵里的 √ 只是「三关都过」的结果</b>，不是某种位宽自带的能力。</figcaption>
       </figure>
 
       <div class="table-wrap">
@@ -397,7 +394,6 @@
           <text x="20" y="442" font-size="10.5" fill="#98a2b3">菱形为判断节点，圆角矩形为结论；两道判断都通过，量化才真正加速</text>
         </svg>
         </div>
-        <figcaption>图 4 · <b>判定顺序固定为「引擎 → 格式 → 算子」</b>，两关都过才谈性能收益</figcaption>
       </figure>
       <div class="hw-choose-insp" data-hw="chooseinsp" aria-live="polite"><p class="hw-choose-hint">点击上图任一格式节点查看能力与限制。</p></div>
     </section>
@@ -448,7 +444,7 @@
           </g>
         </svg>
         </div>
-        <figcaption>图 4b · 格式与消费方的对应示意；能力上限与限制见下方卡片。</figcaption>
+        <figcaption>图 4b · 能力上限与限制见下方卡片。</figcaption>
       </figure>
 
       <script type="application/json" id="hwFormatData">

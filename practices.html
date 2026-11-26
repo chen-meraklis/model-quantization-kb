@@ -104,7 +104,6 @@
               <path class="m-dash" d="M944,122 V186 H108 V130" stroke="#7fa3bd" fill="none" marker-end="url(#p1Flow)"/>
               <text x="530" y="204" font-size="10.5" text-anchor="middle" fill="#7b8fa2">下一轮：换数据重跑，缩放因子重新求解</text>
             </svg>
-            <figcaption>图 2 · 第 2 步若把填充位计入统计，缩放因子可能偏离真实文本分布</figcaption>
           </figure>
 
           <div class="table-wrap">
@@ -184,7 +183,6 @@
               <text x="20" y="138" font-size="11.5" fill="#5b7185">补偿类操作依赖已量化的权重，只能放在最后；顺序颠倒，等价于在错误的目标上做优化。</text>
             </svg>
             </div>
-            <figcaption><b>先变换、再求解、后补偿</b>：每一步的输入都必须是上一步处理后的分布。</figcaption>
           </figure>
 
           <p class="small muted">算法的具体补偿机制见 <a href="methods.html#md2">方法页</a>。这里的顺序是常见依赖示意；实现可能把统计与补偿交错安排，应沿实际处理器链验证。</p>
@@ -247,7 +245,7 @@
               <text x="40" y="140" font-size="10.5" fill="#98a2b3">示意仅展示当前层；常驻参数、缓存与辅助张量仍需单独计入，逐层流程见方法页。</text>
             </svg>
             </div>
-            <figcaption>图 3b · 峰值落在统计与求解阶段；逐层载入 → 统计 → 量化 → 释放见 <a href="methods.html#md4">方法页动图</a>。</figcaption>
+            <figcaption>图 3b · 逐层载入 → 统计 → 量化 → 释放见 <a href="methods.html#md4">方法页动图</a>。</figcaption>
           </figure>
 
           <div class="compare">
@@ -355,7 +353,6 @@
               <text x="20" y="256" font-size="10.5" fill="#98a2b3">每组首项为最常见起点；同一症状可能落在多组，按「首查」顺序逐项排除。</text>
             </svg>
             </div>
-            <figcaption>先定位分组，再定位具体症状。<b>若跳过「基线可复现」与「产物被正确执行」两个前提，精度差异可能来自评测链路本身。</b></figcaption>
           </figure>
 
           <div class="callout tip">

@@ -91,7 +91,6 @@
           <span><i style="background:#1d7a4c"></i>最终方案</span>
         </div>
         </div>
-        <figcaption>图 1 · <b>AIME25 精度随调优动作变化</b></figcaption>
       </figure>
 
       <ol class="pathway">
@@ -178,7 +177,7 @@
           <span><i style="background:#0e7c86"></i>量化模型</span>
         </div>
         </div>
-        <figcaption>图 2 · 参考值与量化记录不构成统一环境的受控差分。DeepSeek 公开基线来源见 <a href="https://gitcode.com/Ascend/msmodelslim/blob/20db10875b2c3f55ce9c8731ed544effbf051e0e/docs/zh/best_practices/deepseek_v4_flash_w8a8_quick_quantization_case.md" target="_blank" rel="noopener">原案例的结果说明</a>。</figcaption>
+        <figcaption>图 2 · DeepSeek 公开基线来源见 <a href="https://gitcode.com/Ascend/msmodelslim/blob/20db10875b2c3f55ce9c8731ed544effbf051e0e/docs/zh/best_practices/deepseek_v4_flash_w8a8_quick_quantization_case.md" target="_blank" rel="noopener">原案例的结果说明</a>。</figcaption>
       </figure>
       <div class="callout note">
         <span class="ci" data-icon="alert"></span>
@@ -209,7 +208,6 @@
             <text x="10" y="134" font-size="10.5" fill="#98a2b3">分片数由 part_file_size（示例 4GB）决定，示例产出 8 个分片</text>
           </svg>
           </div>
-          <figcaption>图 3 · <b>Qwen3.6-27B W8A8 权重体积</b>：原始 50+GB → 量化后 30+GB。</figcaption>
         </figure>
 
         <div class="card tight">
@@ -262,7 +260,6 @@
           <text x="270" y="206" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例 · GPQA（aime/gpqa 0-shot cot 配置）。</text>
         </svg>
         </div>
-        <figcaption>图 4 · <b>诊断分数不能代替独立验收</b>：加入 badcase 后必须换用未参与校准与选参的留出集。</figcaption>
       </figure>
       <div class="compare">
         <div class="cmp green">
