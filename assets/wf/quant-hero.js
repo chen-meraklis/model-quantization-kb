@@ -32,25 +32,31 @@
       ticks += '<line x1="' + tx + '" x2="' + tx + '" y1="' + (on ? 102 : 106) + '" y2="' + (on ? 122 : 118) + '" stroke="' + (on ? 'var(--brand-2)' : 'var(--ink-4)') + '" stroke-width="' + (on ? 3 : 1.5) + '"/>' +
         '<text x="' + tx + '" y="136" text-anchor="middle" font-size="11" fill="' + (on ? 'var(--brand-2)' : 'var(--ink-4)') + '" font-weight="' + (on ? 700 : 400) + '">' + c + '</text>';
     }
+    var tickX = x(result.code * scale);
     var opTick = stage >= 1 ? 1 : 0.35;
-    var opRest = stage >= 2 ? 1 : 0.35;
+    var opDown = stage === 1 ? 1 : 0;
+    var opRest = stage >= 2 ? 1 : 0;
     var oLeft = originalX <= restoredX;
     var oAnchor = oLeft ? 'end' : 'start', oDx = oLeft ? -8 : 8;
     var rAnchor = oLeft ? 'start' : 'end', rDx = oLeft ? 8 : -8;
-    function tri(px, fill) { return '<path d="M' + px + ' 44 L' + (px - 5) + ' 52 L' + (px + 5) + ' 52 Z" fill="' + fill + '"/>'; }
-    query('[data-qh-ruler]').innerHTML = '<svg viewBox="0 0 560 146" role="img" aria-label="BF16 连续轴与 INT4 刻度轴均固定全量程，还原值与所选刻度垂直对应">' +
-      '<text x="20" y="14" font-size="10" fill="var(--ink-4)">BF16 · 连续</text>' +
+    function marker(px, fill) {
+      return '<line x1="' + px + '" y1="32" x2="' + px + '" y2="44" stroke="' + fill + '" stroke-width="1" stroke-dasharray="2 2"/>' +
+        '<path d="M' + px + ' 32 L' + (px - 4) + ' 26 L' + (px + 4) + ' 26 Z" fill="' + fill + '"/>';
+    }
+    query('[data-qh-ruler]').innerHTML = '<svg viewBox="0 0 560 146" role="img" aria-label="BF16 到 INT4 再到还原值的两步虚线映射">' +
+      '<text x="20" y="12" font-size="10" fill="var(--ink-4)">BF16 · 连续</text>' +
       '<line x1="20" x2="540" y1="44" y2="44" stroke="var(--line)"/>' +
       '<line x1="20" x2="20" y1="40" y2="48" stroke="var(--ink-4)"/><line x1="280" x2="280" y1="40" y2="48" stroke="var(--ink-4)"/><line x1="540" x2="540" y1="40" y2="48" stroke="var(--ink-4)"/>' +
       '<text x="20" y="66" font-size="10" fill="var(--ink-4)">−2.875</text>' +
       '<text x="280" y="66" text-anchor="middle" font-size="10" fill="var(--ink-4)">0</text>' +
       '<text x="540" y="66" text-anchor="end" font-size="10" fill="var(--ink-4)">2.875</text>' +
-      '<g opacity="' + opRest + '"><line x1="' + restoredX + '" y1="44" x2="' + restoredX + '" y2="112" stroke="var(--brand-2)" stroke-width="1.5"/>' +
+      '<line x1="' + originalX + '" y1="44" x2="' + tickX + '" y2="112" stroke="var(--ink-4)" stroke-width="1.5" stroke-dasharray="4 3" opacity="' + opDown + '"/>' +
+      '<g opacity="' + opRest + '"><line x1="' + tickX + '" y1="112" x2="' + restoredX + '" y2="44" stroke="var(--brand-2)" stroke-width="1.5" stroke-dasharray="4 3"/>' +
       '<line x1="' + originalX + '" x2="' + restoredX + '" y1="44" y2="44" stroke="var(--amber)" stroke-width="4"/>' +
-      tri(restoredX, 'var(--brand-2)') +
-      '<text x="' + (restoredX + rDx) + '" y="30" text-anchor="' + rAnchor + '" font-size="12" fill="var(--brand-2)">还原 ' + format(result.restored) + '</text></g>' +
-      tri(originalX, 'var(--brand)') +
-      '<text x="' + (originalX + oDx) + '" y="30" text-anchor="' + oAnchor + '" font-size="12" fill="var(--brand)">原值 ' + format(result.value) + '</text>' +
+      marker(restoredX, 'var(--brand-2)') +
+      '<text x="' + (restoredX + rDx) + '" y="20" text-anchor="' + rAnchor + '" font-size="12" fill="var(--brand-2)">还原 ' + format(result.restored) + '</text></g>' +
+      marker(originalX, 'var(--brand)') +
+      '<text x="' + (originalX + oDx) + '" y="20" text-anchor="' + oAnchor + '" font-size="12" fill="var(--brand)">原值 ' + format(result.value) + '</text>' +
       '<text x="20" y="92" font-size="10" fill="var(--ink-4)">INT4 · 刻度</text>' +
       '<line x1="20" x2="540" y1="112" y2="112" stroke="var(--line)"/>' +
       '<g opacity="' + opTick + '">' + ticks + '</g>' +
