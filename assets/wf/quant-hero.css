@@ -11,10 +11,9 @@ body[data-page="home"] .hero .cta .btn { font-size: 13px; padding: 10px 13px; }
 .qh button:focus-visible { outline: 3px solid var(--brand-2); outline-offset: 3px; }
 .qh-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .qh .qh-head h2 { font-size: 20px; padding: 0; margin: 0; border: 0; }
-.qh-format { color: var(--brand); background: var(--brand-4); border-radius: 6px; padding: 6px 9px; font: 600 12px var(--mono); white-space: nowrap; }
-.qh-journey { display: grid; grid-template-columns: minmax(0, 1fr) 42px minmax(0, .8fr) 42px minmax(0, 1fr); align-items: center; margin-top: 26px; gap: 5px; }
+.qh-journey { display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(0, .8fr) 76px minmax(0, 1fr); align-items: center; margin-top: 26px; gap: 5px; }
 .qh-value { min-width: 0; padding: 18px 8px; text-align: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; transition: background .25s, border-color .25s; }
-.qh-value span { display: block; color: var(--ink-3); font-size: 13px; }
+.qh-value span { display: block; color: var(--ink-2); font-size: 13px; font-weight: 600; }
 .qh-value strong { display: block; color: var(--ink); margin: 12px 0; font: 600 clamp(20px, 2vw, 28px) var(--mono); letter-spacing: -.06em; }
 .qh-value[aria-pressed="true"] { background: var(--brand-4); border-color: var(--brand); }
 .qh-value[aria-pressed="true"] strong { color: var(--brand); }
@@ -23,18 +22,15 @@ body[data-page="home"] .hero .cta .btn { font-size: 13px; padding: 10px 13px; }
 .qh-connector span { white-space: nowrap; font-size: 11px; }
 .qh-numberline { margin-top: 18px; }
 .qh-numberline svg { display: block; width: 100%; height: 98px; font-size: 14px; font-family: var(--sans); }
-.qh-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 22px; padding: 16px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
-.qh-storage b, .qh-error > span { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 12px; }
-.qh-storage > div { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--ink-3); margin: 8px 0; }
-.qh-storage > div > span { width: 44px; flex: none; }
-.qh-track { height: 8px; flex: 1; background: var(--surface-3); border-radius: 4px; }
-.qh-track > i { display: block; width: 100%; height: 8px; border-radius: 4px; background: var(--brand); }
-.qh-track > .qh-short { width: 25%; background: var(--brand-2); }
+.qh-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 16px 0; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+.qh-scale b, .qh-error > span { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 12px; }
+.qh-scale strong { display: block; font: 600 25px var(--mono); color: var(--brand); margin-bottom: 7px; }
+.qh-scale small { font-size: 12px; color: var(--ink-3); }
 .qh-error strong { display: block; font: 600 25px var(--mono); color: var(--amber); margin-bottom: 7px; }
 .qh-playback { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 18px 0 12px; }
-.qh-playback button { border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 12px; color: var(--ink-2); background: var(--card); }
-.qh-samples { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
-.qh-samples button[aria-pressed="true"] { border-color: var(--brand-2); color: var(--brand-2); background: var(--brand-4); }
+.qh-playback button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; font-size: 14px; color: var(--ink-2); background: var(--card); }
+.qh-playback .qh-random { border-color: var(--brand-2); color: var(--brand-2); background: var(--brand-4); font-weight: 600; }
+.qh-playback .qh-random:hover { background: var(--brand-3); }
 .qh figcaption { font-size: 12px; line-height: 1.8; color: var(--ink-3); }
 .home-settings summary { padding: 16px 18px; cursor: pointer; font-size: 14px; color: var(--brand); }
 .mem-fig figcaption { padding: 8px 18px 18px; color: var(--ink-3); font-size: 13px; line-height: 1.8; }
