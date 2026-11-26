@@ -20,11 +20,6 @@
     query('[data-qh-code]').textContent = String(result.code);
     query('[data-qh-restored]').textContent = format(result.restored);
     query('[data-qh-error]').textContent = (result.error > 0 ? '+' : '') + format(result.error);
-    query('[data-qh-caption]').textContent = [
-      '① 原来的数：这是一个实际 BF16 权重，先记住它的位置。',
-      '② 低位存储：用 4 bit 的整数码表示附近刻度，本例存下的是整数 ' + result.code + '。',
-      '③ 按共享比例还原后，数值变成 ' + format(result.restored) + '；原值与还原值的距离就是误差。'
-    ][stage];
     var left = Math.min(result.value, result.restored) - 0.12;
     var right = Math.max(result.value, result.restored) + 0.12;
     function position(value) { return 42 + (value - left) / (right - left) * 476; }

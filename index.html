@@ -7,7 +7,7 @@
 <meta name="description" content="用三个问题理解模型量化：什么是量化、有什么作用、怎样完成量化。用一个数值和一张存储图建立直觉，再按需深入学习。">
 <link rel="stylesheet" href="assets/site.css?v=25">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<link rel="stylesheet" href="assets/wf/quant-hero.css?v=7">
+<link rel="stylesheet" href="assets/wf/quant-hero.css?v=8">
 </head>
 <body data-page="home">
 
@@ -37,19 +37,18 @@
       </div>
 
       <figure class="qh" data-viz="snap" data-stage="0" aria-labelledby="qhTitle">
-<div class="qh-head"><div><span class="qh-eyebrow">一个权重 · 一次近似</span><h2 id="qhTitle">位数更少，数值可能有偏差</h2></div><span class="qh-format">BF16 → INT4 <span class="gloss-inline">16 位浮点 → 4 位整数</span></span></div>
+<div class="qh-head"><h2 id="qhTitle">位数更少，数值可能有偏差</h2><span class="qh-format">BF16 → INT4</span></div>
 <div class="qh-journey" role="group" aria-label="数值量化的三个阶段">
-<button type="button" class="qh-value" data-qh-step="0" aria-pressed="true"><span>① 原来的数</span><strong data-qh-original>0.6602</strong><small>BF16 · 16 bit</small></button>
+<button type="button" class="qh-value" data-qh-step="0" aria-pressed="true"><span>① 原来的数</span><strong data-qh-original>0.6602</strong></button>
 <div class="qh-connector"><span>选最近刻度</span><b aria-hidden="true">→</b></div>
-<button type="button" class="qh-value" data-qh-step="1" aria-pressed="false"><span>② 低位存储</span><strong data-qh-code>2</strong><small>INT4 · 4 bit</small></button>
+<button type="button" class="qh-value" data-qh-step="1" aria-pressed="false"><span>② 低位存储</span><strong data-qh-code>2</strong></button>
 <div class="qh-connector"><span>按比例还原</span><b aria-hidden="true">→</b></div>
-<button type="button" class="qh-value" data-qh-step="2" aria-pressed="false"><span>③ 还原后的数</span><strong data-qh-restored>0.8214</strong><small>与原值对照</small></button>
+<button type="button" class="qh-value" data-qh-step="2" aria-pressed="false"><span>③ 还原后的数</span><strong data-qh-restored>0.8214</strong></button>
 </div>
-<p class="qh-caption" data-qh-caption>原值保留在左侧，方便看清量化前后的差别。</p>
 <div class="qh-numberline" data-qh-ruler></div>
-<div class="qh-bottom"><div class="qh-storage"><b>每个元素的载荷</b><div><span>16 bit</span><i class="qh-track"><i></i></i></div><div><span>4 bit</span><i class="qh-track"><i class="qh-short"></i></i></div><small>另需保存共享的比例参数。</small></div><div class="qh-error"><span>这一次的还原误差</span><strong data-qh-error>+0.1613</strong><small>还原值 − 原值</small></div></div>
-<div class="qh-playback"><button type="button" data-qh-play>暂停演示</button><div class="qh-samples" role="group" aria-label="选择示例权重"><span>换个数看：</span><button type="button" data-qh-sample="0" aria-pressed="false">0.1172</button><button type="button" data-qh-sample="1" aria-pressed="true">0.6602</button><button type="button" data-qh-sample="2" aria-pressed="false">1.7891</button></div></div>
-<figcaption>这是权重的数值示例，激活与缓存也可以量化。图中数值保留四位小数；共享 scale（比例因子，把整数刻度还原回真实数值）约为 0.4107。<a href="concepts.html#c5">到概念页理解刻度与映射 →</a></figcaption>
+<div class="qh-bottom"><div class="qh-storage"><b>存储占用</b><div><span>16 bit</span><i class="qh-track"><i></i></i></div><div><span>4 bit</span><i class="qh-track"><i class="qh-short"></i></i></div></div><div class="qh-error"><span>还原误差</span><strong data-qh-error>+0.1613</strong></div></div>
+<div class="qh-playback"><button type="button" data-qh-play>暂停演示</button><div class="qh-samples" role="group" aria-label="选择示例权重"><span>示例：</span><button type="button" data-qh-sample="0" aria-pressed="false">0.1172</button><button type="button" data-qh-sample="1" aria-pressed="true">0.6602</button><button type="button" data-qh-sample="2" aria-pressed="false">1.7891</button></div></div>
+<figcaption>scale（还原比例）≈ 0.4107。<a href="concepts.html#c5">理解刻度与映射 →</a></figcaption>
 <noscript>0.6602 用整数码 2 存储，按比例还原为 0.8214；载荷由 16 bit 变成 4 bit，同时产生约 +0.1613 的误差。</noscript>
 </figure>
     </div>
@@ -176,7 +175,7 @@
 
 <script src="assets/data.js?v=9"></script>
 <script src="assets/quant-math.js?v=1"></script>
-<script src="assets/wf/quant-hero.js?v=7"></script>
+<script src="assets/wf/quant-hero.js?v=8"></script>
 <script src="assets/memviz.js?v=4"></script>
 <script src="assets/site.js?v=20"></script>
 </body>
