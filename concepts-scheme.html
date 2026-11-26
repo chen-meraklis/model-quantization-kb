@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>组成方案 · 大模型量化知识库</title>
+<meta name="description" content="把量化对象、数值格式、粒度与时序组合成一条完整方案摘要，并检查可复现性。核心概念学习路径第 5 站。">
+<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/concepts.css?v=10">
+</head>
+<body data-page="concepts-scheme" data-crumb="组成方案">
+
+<header id="siteHeader"></header>
+<div id="crumbs"></div>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div class="eyebrow">Concepts · 第 5 站</div>
+      <h1>组成方案</h1>
+      <p class="lead">最后再组合：在哪量化、量化什么、用什么格式、如何共享、何时更新。虚线词可悬浮或点击查看白话释义。</p>
+      <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
+<div class="learning-route"><span>找对象</span><i>→</i><span>理解数值</span><i>→</i><span>配置参数</span><i>→</i><span>控制误差</span><i>→</i><span class="on">组成方案</span></div></div>
+
+    <div class="split">
+      <aside class="toc" id="toc"><div class="t">本站课节</div><a href="#c1">08 组成方案</a>
+<a href="concepts.html">← 返回核心概念</a></aside>
+
+      <div>
+<section class="block lesson" id="c1">
+<h2><span class="num">08</span>组成方案：把每个决策说清楚</h2>
+<p class="lesson-question">最后再组合：在哪量化、量化什么、用什么格式、如何共享、何时更新。</p>
+<p><span class="qt" data-term="w8a8">W8A8</span> 只是简写，不包含全部决策。先用下面的构造器检查方案摘要，再把各张量的具体配置和实现条件记录下来。</p><figure class="qv qv-scheme" data-viz="scheme" aria-labelledby="scTitle">
+            <div class="qv-head">
+              <div>
+                <b id="scTitle">把学过的维度组合成一条方案摘要</b>
+                <small>点击模块或选项，下方方案描述与读数会同步更新</small>
+              </div>
+              <div class="qseg" role="group" aria-label="方案预设">
+                <button type="button" data-sc-preset="w8a8" class="on" aria-pressed="true">W8A8 静态</button>
+                <button type="button" data-sc-preset="kv8" aria-pressed="false">KV INT8</button>
+                <button type="button" data-sc-preset="fa8" aria-pressed="false">FA FP8</button>
+              </div>
+            </div>
+
+            <div class="sc-map-note">选择一个作用模块。这是模块选项列表，不表示单一模型的执行顺序。</div><div class="sc-map sc-palette" role="group" aria-label="方案作用模块">
+<button type="button" class="sc-node" data-sc-module="embedding" aria-pressed="false"><b>Embedding</b><span>嵌入权重</span></button>
+<button type="button" class="sc-node" data-sc-module="attention" aria-pressed="false"><b>Attention</b><span>注意力激活</span></button>
+<button type="button" class="sc-node on" data-sc-module="linear" aria-pressed="true"><b>Linear</b><span>线性层 W / A</span></button>
+<button type="button" class="sc-node" data-sc-module="moe" aria-pressed="false"><b>MoE</b><span>专家权重与激活</span></button>
+<button type="button" class="sc-node" data-sc-module="kvcache" aria-pressed="false"><b>KV Cache</b><span>历史缓存</span></button></div><div class="sc-axes">
+              <fieldset class="sc-axis">
+                <legend><span>①</span>作用模块（压在哪）</legend>
+                <p>在模块列表中点选。模块决定误差进入哪条路径，以及它影响权重、激活还是缓存。</p>
+                <span class="sc-module-now" data-sc-module-now>Linear · 线性层</span>
+              </fieldset>
+
+              <fieldset class="sc-axis">
+                <legend><span>②</span>张量角色（压什么）</legend>
+                <p>权重为静态参数，激活随输入变化，KV Cache 跨解码步骤保留。</p>
+                <div class="sc-opts" data-sc-opts="roles" role="group" aria-label="张量角色"></div>
+              </fieldset>
+
+              <fieldset class="sc-axis">
+                <legend><span>③</span>数值格式（压成什么）</legend>
+                <p>位宽与位分配决定误差形态：均匀格点，或带指数的浮点档位。</p>
+                <div class="sc-opts" data-sc-opts="format" role="group" aria-label="数值格式"></div>
+              </fieldset>
+
+              <fieldset class="sc-axis">
+                <legend><span>④</span>粒度与时序（切分方式）</legend>
+                <p>共享同一 <span class="qt" data-term="scale">scale</span> 的元素范围，以及 scale 的计算时机。</p>
+                <span class="sc-sub">粒度</span>
+                <div class="sc-opts" data-sc-opts="grans" role="group" aria-label="量化粒度"></div>
+                <span class="sc-sub">时序</span>
+                <div class="sc-opts" data-sc-opts="timing" role="group" aria-label="统计时机"></div>
+              </fieldset>
+            </div>
+
+            <div class="sc-out" data-sc-out aria-live="polite"></div>
+
+            <div class="qv-controls">
+              <button type="button" class="qv-btn" data-sc-clear>清空选项</button>
+              <span class="lab">清空后看一次“方案不完整”的状态</span>
+            </div>
+
+            <div class="qv-live" data-sc-live>
+              <div><span>覆盖模块</span><b data-l="cover">—</b></div>
+              <div><span>元素载荷比</span><b data-l="mem">—</b></div>
+              <div><span>质量判断</span><b data-l="risk">—</b></div>
+              <div><span>参数统计</span><b data-l="runtime">—</b></div>
+            </div>
+
+            <figcaption>摘要用于检查学习维度；格式和选项只作教学组合，实际可部署性需查模式与引擎支持。多个粒度选项不会自动指定到各张量，完整配置仍需逐张量明确。载荷比以 BF16 为参照，未计 scale 和对齐。</figcaption>
+          </figure><div class="lesson-takeaway"><b>摘要完整，还不等于实验可复现。</b>还需记录模型与权重 revision、算法与超参、<span class="qt" data-term="calib">校准数据</span>及预处理、舍入和裁剪规则、逐张量映射、推理后端与版本，以及评测设置。</div>
+<p class="small muted">下一步：<a href="modes.html">检查可用组合</a> · <a href="pipeline.html">按完整流程实施</a> · <a href="recipe.html">打开配方拼图</a></p>
+</section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="fcol">
+      <b>大模型量化知识库</b>
+      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+    </div>
+    <div class="fcol">
+      <b>本页相关</b>
+      <div class="links">
+        <a href="modes.html">量化模式</a>
+        <a href="recipe.html">配方拼图</a>
+        <a href="concepts.html">学习路径</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/data.js?v=9"></script>
+<script src="assets/quant-math.js?v=1"></script>
+<script src="assets/vendor/d3.v7.min.js"></script>
+<script src="assets/quantviz.js?v=4"></script>
+<script src="assets/concepts-viz.js?v=11"></script>
+<script src="assets/site.js?v=19"></script>
+</body>
+</html>

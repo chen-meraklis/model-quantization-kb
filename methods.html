@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
-<link rel="stylesheet" href="assets/site.css?v=24">
+<link rel="stylesheet" href="assets/site.css?v=25">
 <link rel="stylesheet" href="assets/methods.css?v=1">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
@@ -21,7 +21,8 @@
       <p class="lead">
         位宽决定压缩上限，算法决定误差的补偿方式。<strong>相同位宽组合在更换误差补偿方式后，精度可能产生显著差异</strong>。
         本页解释误差补偿、观察器、逐层执行与缓存读写；方案和部署条件通过链接查阅。
-      </p></div>
+      </p>
+      <div class="meta"><span class="badge lv-adv">进阶</span><a class="badge ghost" href="concepts.html">量化新手？先学核心概念 →</a></div></div>
 
     <div class="split">
       <aside class="toc" id="toc">
@@ -424,7 +425,7 @@
 </footer>
 
 <script src="assets/data.js?v=9"></script>
-<script src="assets/site.js?v=18"></script>
+<script src="assets/site.js?v=19"></script>
 <script src="assets/methods.js?v=1"></script>
 </body>
 </html>

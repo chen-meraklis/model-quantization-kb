@@ -1322,7 +1322,7 @@ details.fold .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: n
 .jump .ic svg { width: 16px; height: 16px; }
 .jump .jt { display: block; min-width: 0; }
 .jump .jt b { display: block; font-size: 15.5px; font-weight: 650; color: var(--ink); line-height: 1.35; }
-.jump .jt span { display: block; font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
+.jump .jt span:not(.badge) { display: block; font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
 
 @media (max-width: 940px) {
   .jump-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1453,6 +1453,56 @@ tbody tr:target {
 }
 tbody tr:target td:first-child {
   box-shadow: inset 3px 0 0 var(--brand-2);
+}
+
+/* ---------- 28. 新手友好度：难度徽章 / 术语提示 / 学习路径卡 ---------- */
+.badge.lv-start { background: var(--green-soft); color: var(--green); border-color: #cfe8da; }
+.badge.lv-adv { background: var(--amber-soft); color: var(--amber); border-color: #f2e0c2; }
+.badge.lv-tool { background: var(--purple-soft); color: var(--purple); border-color: #e2d8f3; }
+.badge.lv-ref { background: #f4f5f7; color: var(--ink-3); border-color: var(--line); }
+.jump .jt .badge { margin-top: 6px; }
+
+/* 内联短注释：关键术语首次出现处，不依赖 hover */
+.gloss-inline { font-size: .82em; color: var(--ink-3); font-weight: 400; }
+
+/* 术语提示：可悬浮 / 点击 / 键盘聚焦的虚线词 */
+.qt {
+  border-bottom: 1px dashed var(--brand-2); cursor: help;
+  transition: color var(--t-fast), border-color var(--t-fast);
+}
+.qt:hover, .qt:focus-visible { color: var(--brand); border-bottom-color: var(--brand); }
+.qt:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.qt-pop {
+  position: absolute; z-index: 1200; max-width: 280px; min-width: 200px;
+  padding: 10px 12px; background: #fff; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); box-shadow: var(--shadow-lg);
+  font-size: 13.5px; line-height: 1.6; color: var(--ink-2);
+}
+.qt-pop[hidden] { display: none; }
+.qt-pop-n { display: block; font-weight: 650; color: var(--ink); margin-bottom: 3px; font-size: 13px; }
+.qt-pop-d { display: block; }
+.qt-pop-a { display: inline-block; margin-top: 7px; font-size: 12.5px; color: var(--brand); font-weight: 600; }
+.qt-pop-a:hover { text-decoration: underline; }
+
+/* 枢纽页学习路径卡（2×2） */
+.path-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.path-card {
+  display: block; padding: 16px 18px; background: #fff;
+  border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-xs);
+  transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast);
+}
+.path-card:hover { border-color: #c3d5e4; background: var(--brand-4); transform: translateY(-1px); color: inherit; }
+.path-card .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.path-card b { font-size: 16.5px; font-weight: 650; color: var(--ink); }
+.path-card .pc-no { font-family: var(--mono); font-size: 12px; color: var(--ink-4); }
+.path-card p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink-3); }
+
+@media (max-width: 760px) {
+  .path-grid { grid-template-columns: minmax(0, 1fr); }
+  .qt-pop { max-width: min(280px, calc(100vw - 32px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qt, .path-card { transition: none; }
 }
 
 .bridge-cta {
