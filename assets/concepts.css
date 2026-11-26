@@ -186,9 +186,13 @@
 }
 
 .learning-route { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 24px 0 0; font-size: 13px; color: var(--brand); }
-.learning-route span { padding: 7px 12px; border-radius: 6px; background: var(--brand-3); }
-.learning-route span.on { background: var(--brand); color: #fff; font-weight: 600; }
+.learning-route span, .learning-route a { padding: 7px 12px; border-radius: 6px; background: var(--brand-3); }
+.learning-route a { color: var(--brand); text-decoration: none; transition: background var(--t-fast), color var(--t-fast); }
+.learning-route a:hover { background: var(--brand-2); color: #fff; }
+.learning-route span.on, .learning-route a.on { background: var(--brand); color: #fff; font-weight: 600; }
 .learning-route i { font-style: normal; color: var(--ink-4); }
+/* 枢纽页五站并列（覆盖 site.css 的两列默认） */
+.path-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 .lesson-question { color: var(--brand); font-size: 18px; line-height: 1.8; margin: 0 0 18px; }
 .lesson .qseg { flex-wrap: wrap; max-width: 100%; }
 .lesson-takeaway { padding: 18px 20px; border-left: 3px solid var(--brand-2); border-radius: 0 8px 8px 0; background: var(--brand-4); color: var(--ink-2); font-size: 15px; line-height: 1.9; margin: 24px 0; }
