@@ -22,17 +22,12 @@
     query('[data-qh-error]').textContent = (result.error > 0 ? '+' : '') + format(result.error);
     var scale = q.scale;
     var RANGE = 2.875;
-    var pad = 2.2 * scale;
-    var left = Math.min(result.value, result.restored) - pad;
-    var right = Math.max(result.value, result.restored) + pad;
-    function xTop(v) { return 20 + (v - left) / (right - left) * 520; }
-    function xBot(v) { return 20 + (v + RANGE) / (2 * RANGE) * 520; }
-    var originalX = xTop(result.value);
-    var restoredX = xTop(result.restored);
-    var codeX = xBot(result.code * scale);
+    function x(v) { return 20 + (v + RANGE) / (2 * RANGE) * 520; }
+    var originalX = x(result.value);
+    var restoredX = x(result.restored);
     var ticks = '';
     for (var c = -7; c <= 7; c++) {
-      var tx = xBot(c * scale);
+      var tx = x(c * scale);
       var on = c === result.code;
       ticks += '<line x1="' + tx + '" x2="' + tx + '" y1="' + (on ? 102 : 106) + '" y2="' + (on ? 122 : 118) + '" stroke="' + (on ? 'var(--brand-2)' : 'var(--ink-4)') + '" stroke-width="' + (on ? 3 : 1.5) + '"/>' +
         '<text x="' + tx + '" y="136" text-anchor="middle" font-size="11" fill="' + (on ? 'var(--brand-2)' : 'var(--ink-4)') + '" font-weight="' + (on ? 700 : 400) + '">' + c + '</text>';
@@ -42,21 +37,21 @@
     var oLeft = originalX <= restoredX;
     var oAnchor = oLeft ? 'end' : 'start', oDx = oLeft ? -8 : 8;
     var rAnchor = oLeft ? 'start' : 'end', rDx = oLeft ? 8 : -8;
-    function tri(x, fill) { return '<path d="M' + x + ' 44 L' + (x - 5) + ' 52 L' + (x + 5) + ' 52 Z" fill="' + fill + '"/>'; }
-    query('[data-qh-ruler]').innerHTML = '<svg viewBox="0 0 560 146" role="img" aria-label="BF16 连续轴与固定 INT4 刻度轴的斜线映射">' +
-      '<text x="20" y="14" font-size="10" fill="var(--ink-4)">BF16 · 连续（局部放大）</text>' +
+    function tri(px, fill) { return '<path d="M' + px + ' 44 L' + (px - 5) + ' 52 L' + (px + 5) + ' 52 Z" fill="' + fill + '"/>'; }
+    query('[data-qh-ruler]').innerHTML = '<svg viewBox="0 0 560 146" role="img" aria-label="BF16 连续轴与 INT4 刻度轴均固定全量程，还原值与所选刻度垂直对应">' +
+      '<text x="20" y="14" font-size="10" fill="var(--ink-4)">BF16 · 连续</text>' +
       '<line x1="20" x2="540" y1="44" y2="44" stroke="var(--line)"/>' +
-      '<line x1="20" x2="20" y1="40" y2="48" stroke="var(--ink-4)"/><line x1="540" x2="540" y1="40" y2="48" stroke="var(--ink-4)"/>' +
-      '<text x="20" y="66" font-size="10" fill="var(--ink-4)">' + left.toFixed(2) + '</text>' +
-      '<text x="540" y="66" text-anchor="end" font-size="10" fill="var(--ink-4)">' + right.toFixed(2) + '</text>' +
-      '<line x1="' + originalX + '" y1="44" x2="' + codeX + '" y2="112" stroke="var(--ink-4)" stroke-width="1.5" opacity="' + opTick + '"/>' +
-      '<g opacity="' + opRest + '"><line x1="' + codeX + '" y1="112" x2="' + restoredX + '" y2="44" stroke="var(--brand-2)" stroke-width="1.5"/>' +
+      '<line x1="20" x2="20" y1="40" y2="48" stroke="var(--ink-4)"/><line x1="280" x2="280" y1="40" y2="48" stroke="var(--ink-4)"/><line x1="540" x2="540" y1="40" y2="48" stroke="var(--ink-4)"/>' +
+      '<text x="20" y="66" font-size="10" fill="var(--ink-4)">−2.875</text>' +
+      '<text x="280" y="66" text-anchor="middle" font-size="10" fill="var(--ink-4)">0</text>' +
+      '<text x="540" y="66" text-anchor="end" font-size="10" fill="var(--ink-4)">2.875</text>' +
+      '<g opacity="' + opRest + '"><line x1="' + restoredX + '" y1="44" x2="' + restoredX + '" y2="112" stroke="var(--brand-2)" stroke-width="1.5"/>' +
       '<line x1="' + originalX + '" x2="' + restoredX + '" y1="44" y2="44" stroke="var(--amber)" stroke-width="4"/>' +
       tri(restoredX, 'var(--brand-2)') +
       '<text x="' + (restoredX + rDx) + '" y="30" text-anchor="' + rAnchor + '" font-size="12" fill="var(--brand-2)">还原 ' + format(result.restored) + '</text></g>' +
       tri(originalX, 'var(--brand)') +
       '<text x="' + (originalX + oDx) + '" y="30" text-anchor="' + oAnchor + '" font-size="12" fill="var(--brand)">原值 ' + format(result.value) + '</text>' +
-      '<text x="20" y="92" font-size="10" fill="var(--ink-4)">INT4 · 固定刻度</text>' +
+      '<text x="20" y="92" font-size="10" fill="var(--ink-4)">INT4 · 刻度</text>' +
       '<line x1="20" x2="540" y1="112" y2="112" stroke="var(--line)"/>' +
       '<g opacity="' + opTick + '">' + ticks + '</g>' +
       '</svg>';
