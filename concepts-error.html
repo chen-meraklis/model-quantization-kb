@@ -18,7 +18,7 @@
     <div class="page-head">
       <div class="eyebrow">Concepts · 第 4 站</div>
       <h1>误差与控制</h1>
-      <p class="lead">单点还原误差进入后续计算后怎样影响模型，以及按代价选择控制手段。虚线词可悬浮或点击查看白话释义。</p>
+      <p class="lead">虚线词可悬浮或点击查看白话释义。</p>
       <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
 <div class="learning-route"><a href="concepts-objects.html">找对象</a><i>→</i><a href="concepts-number.html">理解数值</a><i>→</i><a href="concepts-granularity.html">配置参数</a><i>→</i><a class="on" href="concepts-error.html">控制误差</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
 
@@ -57,13 +57,12 @@
               </div>
             </div>
             <div class="out-stage" data-out-stage></div>
-            <p class="out-line" data-out-line></p>
             <figcaption>分布实验 · 格子上的数字是落入该码值的权重个数。本例仅使用 −7～7，−8 保留不用；主体为最初标定的非离群元素，误差为 RMSE，尾部误差为离群元素的最大绝对误差。</figcaption>
           </figure></details>
 <details class="lesson-lab"><summary>示意：用敏感度排序选择回退位置</summary><figure class="vz wide tight">
             <div class="vz-head">
               <span class="vz-tag">敏感度示意</span>
-              <b>敏感度分数只用于同一次分析内排序</b>
+              <b>敏感度排序示意</b>
             </div>
             <div class="vz-body">
             <svg viewBox="0 0 720 250" role="img" aria-label="敏感层排序示意图">
@@ -88,11 +87,10 @@
                 <rect x="206" y="182" width="164" height="14" rx="4" fill="#93c3de"/>
                 <rect x="206" y="206" width="132" height="14" rx="4" fill="#b3d5e8"/>
               </g>
-              <text x="24" y="240" font-size="10.5" fill="#98a2b3">这里只展示排序方法；实际层顺序取决于模型、数据、指标与量化配置。</text>
             </svg>
             </div>
             <figcaption>图 7 · <b><span class="qt" data-term="sensitivity">敏感度分数</span>只用于同一次分析内排序</b>，不同配置之间不可直接比较</figcaption>
-          </figure><p>一次分析中的排序不能直接跨模型比较，也不是任务精度损失的绝对值。回退后应重新评测完整模型。</p></details>
+          </figure><p>排序不是任务精度损失的绝对值。回退后应重新评测完整模型。</p></details>
 <div class="lesson-takeaway"><b>控制误差是一组取舍，没有只看位数的统一最优解。</b>先建立浮点基线，一次改变一个因素，用留出数据验证，避免把校准集上的改善当成最终收益。</div>
 <p class="small muted">算法细节：<a href="methods.html">方法与机制</a> · <a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-s-layer-mse">层级 MSE</a></p>
 </section>

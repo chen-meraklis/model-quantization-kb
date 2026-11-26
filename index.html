@@ -57,7 +57,6 @@
   <div class="wrap">
     <section class="block" id="memory" style="margin-top:44px">
       <h2><span class="num">02</span>有什么作用？先减少存储，再看能否加速</h2>
-      <p class="section-lead">权重更小，模型更容易装下；缓存更小，长上下文和并发更从容。激活也可以压缩，但整机性能还取决于实际执行方式。</p>
 
       <figure class="vz wide mem-fig" data-mem>
         <div class="vz-head">
@@ -111,12 +110,11 @@
 <div class="home-benefits"><div><b>W · 参数更轻</b><p>减少权重存储与读取；带宽受限且内核适配时，生成可能更快。</p></div><div><b>A · 中间数据更轻</b><p>减少部分激活的存储和搬运；与权重及内核配合，才可能加速矩阵计算。</p></div><div><b>KV · 历史更省空间</b><p>缓存占用降低，可支持更长上下文或更多并发；速度收益依赖读写与转换成本。</p></div></div>
 <p class="home-note">位宽缩小几倍，不等于模型就快几倍。比较相同硬件与负载下的延迟、吞吐和峰值显存。<a href="hardware.html#h-performance">查看性能收益的条件 →</a></p>
 </section>
-<section class="block" id="how"><h2><span class="num">03</span>怎么量化？完成这三步</h2><p class="section-lead">把一个数编码只是局部操作；模型量化还需要选方案、做转换，再验证效果。</p>
+<section class="block" id="how"><h2><span class="num">03</span>怎么量化？完成这三步</h2>
 <ol class="home-workflow"><li><span>1</span><div><h3>选对象与方案</h3><p>先看资源瓶颈，再选择 W、A 或 KV 的格式与精度，并确认硬件和引擎支持。</p><a href="modes.html">查看量化模式 →</a></div></li><li><span>2</span><div><h3>确定参数并转换</h3><p>按方案估计 scale 等参数，按需准备校准数据，完成量化与模型导出。</p><a href="concepts.html#c4">理解参数从哪里来 →</a></div></li><li><span>3</span><div><h3>评测与部署</h3><p>对照浮点基线检查任务质量和性能；效果不达标时，调整方案再验证。</p><a href="pipeline.html">进入完整实施流程 →</a></div></li></ol>
 </section>
 <section class="block" id="catalog">
       <h2>接下来，按需要深入</h2>
-      <p class="section-lead">先理解，再选方案、实施交付，最后用证据验收。按当前任务进入相应分组。</p>
       <div class="catalog-group" id="category-basics">
       <h3>基础理解</h3>
       <p>看懂量化改变了什么，以及误差从模型的哪里进入。</p>

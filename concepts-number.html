@@ -18,7 +18,7 @@
     <div class="page-head">
       <div class="eyebrow">Concepts · 第 2 站</div>
       <h1>数值与映射</h1>
-      <p class="lead">先看清一串位怎样表示一个数，再理解真实数值怎样放上刻度、又怎样还原。虚线词可悬浮或点击查看白话释义。</p>
+      <p class="lead">虚线词可悬浮或点击查看白话释义。</p>
       <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
 <div class="learning-route"><a href="concepts-objects.html">找对象</a><i>→</i><a class="on" href="concepts-number.html">理解数值</a><i>→</i><a href="concepts-granularity.html">配置参数</a><i>→</i><a href="concepts-error.html">控制误差</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
 
@@ -42,8 +42,7 @@
 <figure class="qv qv-bits" data-viz="bits" aria-labelledby="bitTitle">
             <div class="qv-head">
               <div>
-                <b id="bitTitle">数值表示实验：位编码、格点与还原误差</b>
-                <small>切换格式、拖动原值、点击 0 / 1 翻位，观察编码、还原值与误差一起变化</small>
+                <b id="bitTitle">数值表示实验</b>
               </div>
               <div class="qseg" role="group" aria-label="选择数值格式">
                 <button type="button" data-bit-fmt="int8" class="on" aria-pressed="true">INT8</button>
@@ -88,7 +87,7 @@
             <div class="bit-compare" data-bit-compare aria-label="同一原始值在不同格式下的还原值"></div>
 
             <figcaption>
-              数值实验 · <b>同样的位宽，格点形状不同</b>。对称 <span class="qt" data-term="minmax">minmax</span> 用 <span class="qt" data-term="scale">scale</span> 把实际范围对齐到 qmax，还原值是 q × scale。MX / NVFP4 的块 scale 是里面另外一层。
+              数值实验 · <b>同样的位宽，格点形状不同</b>。
             </figcaption>
           </figure>
 <div class="table-wrap"><table><thead><tr><th>格式</th><th>位数如何使用</th><th>读图时记住</th></tr></thead><tbody>
@@ -110,7 +109,6 @@
             <div class="qv-head">
               <div>
                 <b id="cvAxisTitle">单边分布：对称方案的码点分配</b>
-                <small>同一个 [0, 6] 的激活分布，两种零点策略</small>
               </div>
               <div class="qseg" role="group" aria-label="选择零点策略">
                 <button type="button" data-qv-sym="sym" class="on" aria-pressed="true">对称</button>
