@@ -7,7 +7,7 @@
 <meta name="description" content="用三个问题理解模型量化：什么是量化、有什么作用、怎样完成量化。用一个数值和一张存储图建立直觉，再按需深入学习。">
 <link rel="stylesheet" href="assets/site.css?v=25">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<link rel="stylesheet" href="assets/wf/quant-hero.css?v=9">
+<link rel="stylesheet" href="assets/wf/quant-hero.css?v=10">
 </head>
 <body data-page="home">
 
@@ -36,8 +36,8 @@
         </div>
       </div>
 
-      <figure class="qh" data-viz="snap" data-stage="0" aria-labelledby="qhTitle">
-<div class="qh-head"><h2 id="qhTitle">位数更少，数值可能有偏差</h2></div>
+      <figure class="qh" data-viz="snap" data-stage="0" aria-label="BF16 到 INT4 的量化映射演示">
+<div class="qh-range"><span>BF16 <b>−2.875 ~ 2.875</b></span><i>→</i><span>INT4 <b>−7 ~ 7</b></span><em>scale = 2.875 ÷ 7</em></div>
 <div class="qh-journey" role="group" aria-label="数值量化的三个阶段">
 <button type="button" class="qh-value" data-qh-step="0" aria-pressed="true"><span>BF16</span><strong data-qh-original>0.6602</strong></button>
 <div class="qh-connector"><span>选最近刻度</span><b aria-hidden="true">→</b></div>
@@ -175,7 +175,7 @@
 
 <script src="assets/data.js?v=9"></script>
 <script src="assets/quant-math.js?v=1"></script>
-<script src="assets/wf/quant-hero.js?v=9"></script>
+<script src="assets/wf/quant-hero.js?v=10"></script>
 <script src="assets/memviz.js?v=4"></script>
 <script src="assets/site.js?v=20"></script>
 </body>
