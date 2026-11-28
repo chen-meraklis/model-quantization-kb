@@ -51,6 +51,8 @@
     targetModelType: 'Qwen3-32B',
     activeExpert: null,
     collapsed: {},
+    benefitParamsB: null,
+    benefitParamsTouched: false,
     recipe: null
   };
 
@@ -76,6 +78,8 @@
     if (!Array.isArray(state.recipe.spec.process)) state.recipe.spec.process = [];
     if (!Array.isArray(state.recipe.spec.save)) state.recipe.spec.save = [{ type: 'ascendv1_saver', part_file_size: 4 }];
     state.collapsed = {};
+    state.benefitParamsB = null;
+    state.benefitParamsTouched = false;
     state.targetModelType = inferModelType(state.recipe);
     if (state.recipe.spec.per_expert && typeof state.recipe.spec.per_expert === 'object') {
       var eks = Object.keys(state.recipe.spec.per_expert);
@@ -110,6 +114,8 @@
     state.targetModelType = 'Qwen3-32B';
     state.activeExpert = null;
     state.collapsed = {};
+    state.benefitParamsB = null;
+    state.benefitParamsTouched = false;
     renderAll();
   }
 
@@ -248,9 +254,11 @@
         var on = p.id === state.activePresetId;
         var apiShort = p.recipe.apiversion === 'multimodal_sd_modelslim_v1' ? 'SD'
           : p.recipe.apiversion === 'multimodal_vlm_modelslim_v1' ? 'VLM' : 'LLM';
+        var benefitText = benefitCardText(p.recipe);
         return '<button type="button" class="rcp-preset-card' + (on ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' +
           '<div class="rcp-preset-head"><span class="api-tag">' + apiShort + '</span><span class="rcp-preset-bits">' + esc(presetBitsText(p)) + '</span></div>' +
           '<b title="' + esc(p.id) + '">' + esc(p.id) + '</b>' +
+          '<div class="rcp-preset-benefit" title="' + esc(benefitText) + '">' + esc(benefitText) + '</div>' +
           '<div class="rcp-preset-sub" title="' + esc(p.title) + '">' + esc(p.title) + '</div></button>';
       }).join('') : '<div class="rcp-help">没有匹配的存量配方，请更换关键词。</div>';
     }
@@ -980,6 +988,265 @@
     return issues;
   }
 
+  /* ---------------- 显存 / 性能收益估算 ---------------- */
+  function dtypeBits(dtype) {
+    if (!dtype || dtype === 'float') return 16;
+    if (/8/.test(dtype)) return 8;
+    if (/4/.test(dtype)) return 4;
+    return 16;
+  }
+
+  function collectRecipeProcessors(recipe) {
+    var out = [];
+    function visitList(list) {
+      if (!Array.isArray(list)) return;
+      list.forEach(function (p) {
+        if (!p || typeof p !== 'object') return;
+        if (Array.isArray(p.configs)) visitList(p.configs);
+        out.push(p);
+      });
+    }
+    var spec = recipe && recipe.spec;
+    if (!spec) return out;
+    visitList(spec.process);
+    if (spec.per_expert && typeof spec.per_expert === 'object') {
+      Object.keys(spec.per_expert).forEach(function (k) { visitList(spec.per_expert[k]); });
+    }
+    return out;
+  }
+
+  function summarizeBitItems(items) {
+    var quantized = items.filter(function (x) { return x.bits < 16; });
+    if (!quantized.length) return null;
+    var minBits = Math.min.apply(Math, quantized.map(function (x) { return x.bits; }));
+    var maxBits = Math.max.apply(Math, quantized.map(function (x) { return x.bits; }));
+    var minRatio = minBits / 16;
+    var maxRatio = maxBits / 16;
+    var seen = {};
+    var examples = [];
+    quantized.forEach(function (x) {
+      var label = x.label + (x.scope ? '/' + x.scope : '');
+      var key = x.source + '|' + label;
+      if (seen[key] || examples.length >= 3) return;
+      seen[key] = true;
+      examples.push({ source: x.source, label: label });
+    });
+    return {
+      minBits: minBits,
+      maxBits: maxBits,
+      minRatio: minRatio,
+      maxRatio: maxRatio,
+      exact: minBits === maxBits,
+      saveLo: Math.round((1 - maxRatio) * 100),
+      saveHi: Math.round((1 - minRatio) * 100),
+      examples: examples
+    };
+  }
+
+  function pushQConfigBits(p, qc, suffix, acc) {
+    if (!qc) return;
+    if (qc.weight && qc.weight.dtype) {
+      acc.weights.push({
+        bits: dtypeBits(qc.weight.dtype),
+        label: qc.weight.dtype,
+        scope: qc.weight.scope,
+        source: p.type + '.' + suffix + '.weight'
+      });
+    }
+    if (qc.act && qc.act.dtype && qc.act.dtype !== 'float') {
+      acc.acts.push({
+        bits: dtypeBits(qc.act.dtype),
+        label: qc.act.dtype,
+        scope: qc.act.scope,
+        source: p.type + '.' + suffix + '.act'
+      });
+    }
+  }
+
+  function estimateBenefits(recipe) {
+    var acc = { weights: [], acts: [], cache: [], fa: [], sparse: [] };
+    var quantTypes = ['linear_quant', 'autoround_quant', 'trainable_linear_quant', 'flatquant'];
+    collectRecipeProcessors(recipe).forEach(function (p) {
+      if (quantTypes.indexOf(p.type) >= 0) {
+        pushQConfigBits(p, p.qconfig, 'qconfig', acc);
+        if (p.weight_qconfig) pushQConfigBits(p, { weight: p.weight_qconfig }, 'weight_qconfig', acc);
+        if (Array.isArray(p.strategies)) {
+          p.strategies.forEach(function (st, si) {
+            pushQConfigBits(p, st && st.qconfig, 'strategies.' + si + '.qconfig', acc);
+          });
+        }
+        if (p.type === 'flatquant') {
+          if (p.w_bits) acc.weights.push({ bits: Number(p.w_bits), label: 'int' + p.w_bits, scope: '', source: 'flatquant.w_bits' });
+          if (p.a_bits) acc.acts.push({ bits: Number(p.a_bits), label: 'int' + p.a_bits, scope: '', source: 'flatquant.a_bits' });
+        }
+      }
+      if (p.type === 'dynamic_cache' && p.qconfig && p.qconfig.dtype) {
+        acc.cache.push({ bits: dtypeBits(p.qconfig.dtype), label: p.qconfig.dtype, scope: p.qconfig.scope, source: 'dynamic_cache.qconfig' });
+      }
+      if (p.type === 'fa3_quant') {
+        if (p.qconfig && p.qconfig.dtype) {
+          acc.fa.push({ bits: dtypeBits(p.qconfig.dtype), label: p.qconfig.dtype, scope: p.qconfig.scope, source: 'fa3_quant.qconfig' });
+        }
+        if (p.details && typeof p.details === 'object') {
+          ['fa_q', 'fa_k', 'fa_v'].forEach(function (k) {
+            var q = p.details[k];
+            if (q && q.dtype) acc.fa.push({ bits: dtypeBits(q.dtype), label: q.dtype, scope: q.scope, source: 'fa3_quant.details.' + k });
+          });
+        }
+      }
+      if (p.type === 'float_sparse') {
+        acc.sparse.push(Number(p.sparse_ratio != null ? p.sparse_ratio : 0.4));
+      }
+    });
+    return {
+      weight: summarizeBitItems(acc.weights),
+      act: summarizeBitItems(acc.acts),
+      cache: summarizeBitItems(acc.cache),
+      fa: summarizeBitItems(acc.fa),
+      sparseRatio: acc.sparse.length ? Math.max.apply(Math, acc.sparse) : 0
+    };
+  }
+
+  function savingText(sum) {
+    if (!sum) return '—';
+    return sum.saveLo === sum.saveHi ? '↓' + sum.saveLo + '%' : '↓' + sum.saveLo + '–' + sum.saveHi + '%';
+  }
+
+  function ratioText(sum) {
+    if (!sum) return '100%';
+    var lo = Math.round(sum.minRatio * 100);
+    var hi = Math.round(sum.maxRatio * 100);
+    return lo === hi ? hi + '%' : lo + '–' + hi + '%';
+  }
+
+  function bitRangeText(sum) {
+    if (!sum) return 'FP16';
+    return sum.exact ? ('W' + sum.minBits) : ('W' + sum.minBits + '–W' + sum.maxBits);
+  }
+
+  function gbValue(n) {
+    var v = n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
+    return String(v).replace(/\.0$/, '');
+  }
+
+  function inferBenefitParamsB() {
+    var text = state.targetModelType || '';
+    var m = text.match(/(\d+(?:\.\d+)?)\s*B\b/i);
+    return m ? Number(m[1]) : 32;
+  }
+
+  function perfScore(bits) {
+    if (bits == null || bits >= 16) return 1;
+    if (bits <= 4) return 5;
+    if (bits <= 8) return 4;
+    return 2;
+  }
+
+  function buildPerfRows(est) {
+    var wBits = est.weight ? est.weight.minBits : null;
+    var aBits = est.act ? est.act.minBits : null;
+    var faBits = est.fa ? est.fa.minBits : null;
+    var kvBits = est.cache ? est.cache.minBits : null;
+    return [
+      {
+        label: 'Decode 带宽',
+        score: perfScore(wBits),
+        text: est.weight ? bitRangeText(est.weight) + ' 降低权重读取流量' : '权重仍按 FP16 读取'
+      },
+      {
+        label: 'Prefill 计算',
+        score: perfScore(aBits),
+        text: est.act ? '激活进入低比特 GEMM 路径' : '激活保持浮点，计算收益有限'
+      },
+      {
+        label: 'Attention',
+        score: perfScore(faBits),
+        text: est.fa ? 'Q/K/V 使用低比特注意力' : '未配置 fa3_quant'
+      },
+      {
+        label: '长上下文并发',
+        score: perfScore(kvBits),
+        text: est.cache ? 'KV Cache 占用 ' + ratioText(est.cache) + ' FP16' : '未配置 dynamic_cache'
+      }
+    ];
+  }
+
+  function renderPerfCell(row) {
+    var dots = '';
+    for (var i = 1; i <= 5; i++) dots += '<i class="' + (i <= row.score ? 'on' : '') + '"></i>';
+    return '<div class="rcp-perf-cell"><span>' + esc(row.label) + '</span>' +
+      '<div class="rcp-perf-dots" aria-label="收益潜力 ' + row.score + '/5">' + dots + '</div>' +
+      '<small>' + esc(row.text) + '</small></div>';
+  }
+
+  function memoryMetricHtml(title, sum, emptyText, absText) {
+    var ratioPct = sum ? Math.round(sum.maxRatio * 100) : 100;
+    var sub = sum ? (absText || ('量化后约为 FP16 的 ' + ratioText(sum))) : emptyText;
+    return '<div class="rcp-benefit-metric' + (sum ? '' : ' empty') + '">' +
+      '<div class="rcp-benefit-metric-head"><span>' + esc(title) + '</span><b>' + esc(savingText(sum)) + '</b></div>' +
+      '<div class="rcp-memory-bar"><i style="width:' + ratioPct + '%"></i></div>' +
+      '<div class="rcp-memory-scale"><span>量化后 ' + esc(ratioText(sum)) + '</span><span>FP16 100%</span></div>' +
+      '<small>' + esc(sub) + '</small></div>';
+  }
+
+  function renderBenefitPanel() {
+    var host = el('benefitContent');
+    if (!host || !state.recipe) return;
+    var input = el('benefitParamsInput');
+    var inferred = inferBenefitParamsB();
+    if (input && !state.benefitParamsTouched) input.value = inferred;
+    var params = state.benefitParamsTouched && state.benefitParamsB ? state.benefitParamsB : inferred;
+    if (!params || params <= 0) params = 32;
+
+    var est = estimateBenefits(state.recipe);
+    var fp16Gb = params * 2;
+    var weightAbs = '';
+    if (est.weight) {
+      var lowGb = fp16Gb * est.weight.minRatio;
+      var highGb = fp16Gb * est.weight.maxRatio;
+      weightAbs = gbValue(fp16Gb) + ' GB → ' + (est.weight.exact ? gbValue(lowGb) : gbValue(lowGb) + '–' + gbValue(highGb)) + ' GB（仅权重）';
+    }
+
+    var perfRows = buildPerfRows(est);
+    var links = [];
+    if (est.weight && est.weight.examples.length) {
+      links.push('<span class="rcp-benefit-link"><b>权重</b><code>' + esc(est.weight.examples[0].source + ' · ' + est.weight.examples[0].label) + '</code><em>' + esc(savingText(est.weight)) + '</em></span>');
+    }
+    if (est.cache && est.cache.examples.length) {
+      links.push('<span class="rcp-benefit-link"><b>KV</b><code>' + esc(est.cache.examples[0].source + ' · ' + est.cache.examples[0].label) + '</code><em>' + esc(savingText(est.cache)) + '</em></span>');
+    }
+    if (est.act && est.act.examples.length) {
+      links.push('<span class="rcp-benefit-link"><b>激活</b><code>' + esc(est.act.examples[0].source + ' · ' + est.act.examples[0].label) + '</code><em>Prefill 潜力</em></span>');
+    }
+    if (est.fa && est.fa.examples.length) {
+      links.push('<span class="rcp-benefit-link"><b>FA3</b><code>' + esc(est.fa.examples[0].source + ' · ' + est.fa.examples[0].label) + '</code><em>Attention 潜力</em></span>');
+    }
+    if (est.sparseRatio) {
+      links.push('<span class="rcp-benefit-link"><b>稀疏</b><code>float_sparse · ratio ' + esc(est.sparseRatio) + '</code><em>需内核支持</em></span>');
+    }
+
+    host.innerHTML =
+      '<div class="rcp-benefit-grid">' +
+        memoryMetricHtml('权重显存', est.weight, '未配置线性权重量化', weightAbs) +
+        memoryMetricHtml('KV Cache 显存', est.cache, '未启用 dynamic_cache；长上下文无缓存压缩收益') +
+      '</div>' +
+      '<div class="rcp-perf-title"><span>性能收益画像</span><em>结构潜力 · 非实测加速比</em></div>' +
+      '<div class="rcp-perf-grid">' + perfRows.map(renderPerfCell).join('') + '</div>' +
+      (links.length ? '<div class="rcp-benefit-links">' + links.join('') + '</div>' : '') +
+      '<div class="rcp-benefit-note">位宽收益按 FP16 基线做理论换算；混合精度展示范围。实际吞吐/时延取决于硬件内核、batch、上下文长度与框架开销，需在目标环境 benchmark。<a href="benchmarks.html#b-eval">查看性能评测清单 →</a></div>';
+  }
+
+  function benefitCardText(recipe) {
+    var est = estimateBenefits(recipe);
+    var rows = buildPerfRows(est);
+    var parts = [];
+    if (est.weight) parts.push('权重' + savingText(est.weight));
+    if (est.cache) parts.push('KV' + savingText(est.cache));
+    if (est.sparseRatio) parts.push('稀疏' + Math.round(est.sparseRatio * 100) + '%');
+    parts.push('Decode ' + rows[0].score + '/5');
+    return parts.join(' · ');
+  }
+
   /* ---------------- YAML 序列化（支持可选锚点复用） ---------------- */
   function yamlScalar(v) {
     if (v === null || v === undefined) return 'null';
@@ -1172,6 +1439,7 @@
   }
 
   function updateOutput() {
+    renderBenefitPanel();
     var yamlText = serializeYaml();
     var codeEl = el('yamlPreviewCode');
     if (codeEl) {
@@ -1265,6 +1533,16 @@
     });
     var resetBtn = el('resetBlankBtn');
     if (resetBtn) resetBtn.addEventListener('click', resetBlank);
+
+    var benefitPanel = el('benefitPanel');
+    if (benefitPanel) {
+      benefitPanel.addEventListener('input', function (e) {
+        if (e.target.id !== 'benefitParamsInput') return;
+        state.benefitParamsTouched = true;
+        state.benefitParamsB = Number(e.target.value || 0);
+        renderBenefitPanel();
+      });
+    }
 
     // 模块 A：协议 & 元数据
     var hdr = el('pzHeaderBody');
