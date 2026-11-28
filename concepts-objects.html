@@ -18,9 +18,9 @@
     <div class="page-head">
       <div class="eyebrow">Concepts · 第 1 / 5 站</div>
       <h1>量化对象</h1>
-      <p class="lead">量化改变的是模型里的哪类数：权重、激活，还是 KV Cache。</p>
+      <p class="lead">明确量化的作用目标：权重、激活，还是 KV Cache。</p>
       <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
-<div class="learning-route"><a class="on" href="concepts-objects.html">找对象</a><i>→</i><a href="concepts-number.html">理解数值</a><i>→</i><a href="concepts-granularity.html">配置参数</a><i>→</i><a href="concepts-error.html">控制误差</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
+<div class="learning-route"><a class="on" href="concepts-objects.html">量化对象</a><i>→</i><a href="concepts-number.html">数值与映射</a><i>→</i><a href="concepts-granularity.html">粒度与参数</a><i>→</i><a href="concepts-error.html">误差与控制</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
 
     <div class="split">
       <aside class="toc" id="toc"><div class="t">本站课节</div><a href="#c8">01 量化对象</a>
@@ -28,8 +28,8 @@
 
       <div>
 <section class="block lesson" id="c8">
-<h2><span class="num">01</span>量化对象：先找到要改变的数</h2>
-<p class="lesson-question">先回答：压缩的是模型参数、当前输入产生的中间结果，还是历史缓存？</p>
+<h2><span class="num">01</span>量化对象：区分三类待量化张量</h2>
+<p class="lesson-question">首先要明确：量化的目标是模型参数、推理过程中的中间结果，还是历史缓存？</p>
 <p>量化可以作用于权重（W）、激活（A）和 KV Cache。它们的生命周期与用途不同，选择了其中一项，不代表另外两项也会改变。</p>
 <figure class="qv object-figure" aria-labelledby="objectTitle">
 <div class="qv-head"><div><b id="objectTitle">一次解码中的三个量化落点</b><small>简化的 Decoder 片段</small></div></div>
@@ -64,9 +64,9 @@
 <text x="69" y="167">A · 随输入变化</text><text x="244" y="71">W · 模型参数</text><text x="244" y="167">Linear 运算</text>
 <text x="441" y="105">A · 当前激活</text><text x="441" y="261">A · 当前激活</text><text x="631" y="261">KV · 保存历史</text><text x="711" y="167">输出 A · 激活</text>
 </g>
-</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption>W、A 和 KV 标出三种可量化对象，不表示它们必须使用相同精度。</figcaption>
+</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption>W、A 与 KV 分别代表三类可量化对象，三者无需采用相同的位宽或精度。</figcaption>
 </figure>
-<div class="grid cols-3 concept-cards"><div class="card tight"><b>W：反复使用的参数</b><p>主要影响参数体积和读取量。W4A16 表示权重 4 bit、激活 16 bit。</p></div><div class="card tight"><b>A：计算中的中间结果</b><p>可降低部分中间张量存储与搬运量；配合相应权重格式和内核，可启用低精度矩阵计算。</p></div><div class="card tight"><b>KV：留给后续步的历史</b><p>随上下文与并发增长。缓存低精度存储，与注意力是否使用低精度计算，需要分别说明。</p></div></div>
+<div class="grid cols-3 concept-cards"><div class="card tight"><b>W（权重）：跨步复用的模型参数</b><p>主要影响参数体积和读取量。W4A16 表示权重 4 bit、激活 16 bit。</p></div><div class="card tight"><b>A（激活）：前向计算中的中间张量</b><p>可降低部分中间张量存储与搬运量；配合相应权重格式和内核，可启用低精度矩阵计算。</p></div><div class="card tight"><b>KV（缓存）：跨步保留的历史键值</b><p>随上下文与并发增长。缓存低精度存储，与注意力是否使用低精度计算，需要分别说明。</p></div></div>
 <div class="lesson-takeaway"><b>先分清存储和计算。</b>低位权重可以<span class="qt" data-term="dequant">反量化</span>后参与高精度计算；累加、输出和缓存也可能各用不同精度。仅凭 W / A 位宽无法推断整个算子的计算精度。</div>
 <p class="small muted">继续探索：<a href="runtime.html">在真实模型的二维架构中定位</a> · <a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a></p>
 </section>
@@ -92,7 +92,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=9"></script>
+<script src="assets/data.js?v=10"></script>
 <script src="assets/site.js?v=21"></script>
 </body>
 </html>

@@ -6,9 +6,9 @@ import {sourceHTML} from './sources.js';
 import {MODELS, getModel, DEFAULTS} from './models/catalog.js?v=14';
 import {buildArchitecture} from './spatial-build.js?v=3';
 import {attentionSpec,accessCell,positionalValue,toyLogits,softmax} from './presentation.mjs';
-import {chapters,duration as storyDuration,storyPosition,StoryClock,setComparison,setQuantTour} from './story.mjs?v=4';
+import {chapters,duration as storyDuration,storyPosition,StoryClock,setComparison,setQuantTour} from './story.mjs?v=5';
 import {buildCameraPaths,sampleCameraPath} from './camera-path.mjs?v=4';
-import {legendHTML,quantInfoFor} from './quant.js?v=2';
+import {legendHTML,quantInfoFor} from './quant.js?v=3';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const state={era:0,time:0,playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,pace:1,n:4096,ready:false,selected:null,quant:false,single:false};
 // 英文标签统一在这里映射，数据文件保持上游原样。

@@ -84,7 +84,7 @@
           <text x="36" y="154" font-size="11" fill="#98a2b3">权重</text>
           <text x="78" y="154" font-size="11" fill="#344054">per-channel 静态</text>
           <text x="36" y="178" font-size="11" fill="#98a2b3">取舍</text>
-          <text x="78" y="178" font-size="11.5" fill="#5b7185">压激活位宽，算力收益最大</text>
+          <text x="78" y="178" font-size="11.5" fill="#5b7185">降低激活位宽，算力收益更明显</text>
           <text x="36" y="204" font-size="11.5" fill="#98a2b3">每个 token 的 scale 成本被整批摊薄</text>
 
           <text x="369" y="100" font-size="11.5" fill="#98a2b3" text-anchor="middle">N 个 token</text>
@@ -118,8 +118,8 @@
           <text x="630" y="154" font-size="11" fill="#98a2b3">权重</text>
           <text x="672" y="154" font-size="11" fill="#344054">per-channel 静态（复用）</text>
           <text x="630" y="178" font-size="11" fill="#98a2b3">取舍</text>
-          <text x="672" y="178" font-size="11.5" fill="#5b7185">省掉每步算 scale 的开销</text>
-          <text x="630" y="204" font-size="11.5" fill="#98a2b3">延迟敏感，静态参数才划算</text>
+          <text x="672" y="178" font-size="11.5" fill="#5b7185">省去每步实时计算 scale 的开销</text>
+          <text x="630" y="204" font-size="11.5" fill="#98a2b3">对延迟敏感的场景更适合静态参数</text>
 
           <text x="963" y="100" font-size="11.5" fill="#98a2b3" text-anchor="middle">1 个 token</text>
           <rect x="916" y="108" width="94" height="32" rx="3" fill="#e8f1f8" stroke="#cfe0ee"/>
@@ -184,11 +184,11 @@
 
           <g>
             <rect x="20" y="40" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="62" font-size="11" fill="#344054">权重放不下 / 带宽受限</text>
+            <text x="36" y="62" font-size="11" fill="#344054">权重显存不足 / 带宽受限</text>
             <text x="36" y="78" font-size="11.5" fill="#98a2b3">decode 阶段尤为明显</text>
             <rect x="330" y="40" width="250" height="50" rx="9" fill="#e8f1f8" stroke="#cfe0ee"/>
             <text x="346" y="62" font-size="11" fill="#0b4a7a">W8A8 → W4A8</text>
-            <text x="346" y="78" font-size="11.5" fill="#5b7185">先压权重，激活保持 8bit</text>
+            <text x="346" y="78" font-size="11.5" fill="#5b7185">优先压缩权重，激活保持 8bit</text>
             <rect x="660" y="40" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="62" font-size="11" fill="#344054">加 Iterative Smooth，必要时按敏感层回退</text>
             <text x="676" y="78" font-size="11.5" fill="#98a2b3">低比特对离群值更敏感</text>
@@ -196,7 +196,7 @@
 
           <g>
             <rect x="20" y="104" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="126" font-size="11" fill="#344054">长序列 KV Cache 爆显存</text>
+            <text x="36" y="126" font-size="11" fill="#344054">长序列 KV Cache 显存占用过高</text>
             <text x="36" y="142" font-size="11.5" fill="#98a2b3">缓存随序列线性增长</text>
             <rect x="330" y="104" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="346" y="126" font-size="11" fill="#0e7c86">KVCache Quant（C8）</text>
@@ -220,11 +220,11 @@
 
           <g>
             <rect x="20" y="232" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="254" font-size="11" fill="#344054">精度极其敏感 / 必须稳</text>
+            <text x="36" y="254" font-size="11" fill="#344054">精度要求极高 / 不容波动</text>
             <text x="36" y="270" font-size="11.5" fill="#98a2b3">业务零容错</text>
             <rect x="330" y="232" width="250" height="50" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
             <text x="346" y="254" font-size="11" fill="#1d7a4c">W8A16 或 W8A8 + 回退</text>
-            <text x="346" y="270" font-size="11.5" fill="#5b7185">只压权重，激活保持高精度</text>
+            <text x="346" y="270" font-size="11.5" fill="#5b7185">仅量化权重，激活保持高精度</text>
             <rect x="660" y="232" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="254" font-size="11" fill="#344054">接受更低的压缩率，换取可预期的精度</text>
             <text x="676" y="270" font-size="11.5" fill="#98a2b3">回退层会带来体积与性能开销</text>
@@ -338,7 +338,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=9"></script>
+<script src="assets/data.js?v=10"></script>
 <script src="assets/site.js?v=21"></script>
 <script src="assets/modes.js?v=1"></script>
 </body>

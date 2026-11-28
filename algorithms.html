@@ -113,7 +113,7 @@
           </div>
           <div class="term">
             <b>离群值</b><span class="en">Outlier</span>
-            <p>少数绝对值远大于主体的元素，会撑大 scale、把多数量值挤成 0。</p>
+            <p>少数绝对值远大于主体的元素会拉大 scale，使多数常规数值被量化为 0。</p>
             <div class="rel">→ <a href="concepts-error.html#c7">控制误差</a> · <a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a></div>
           </div>
         </div>
@@ -197,7 +197,7 @@
           </div>
           <div class="term">
             <b>W8A16</b><span class="en">Weight 8-bit, Activation FP16</span>
-            <p>只压权重，激活保留 FP16。</p>
+            <p>仅量化权重，激活保留 FP16。</p>
             <div class="rel">→ <a href="modes.html#algo-m-w8a16">W8A16 静态</a> · <a href="hardware.html#h-gate">引擎范围</a></div>
           </div>
           <div class="term">
@@ -355,7 +355,7 @@
         <div class="cmp teal">
           <h4>静态 <span class="badge ghost">vs</span> 动态</h4>
           <p>前者参数离线求得并冻结，后者推理时按输入求得；时机定义见 <a href="concepts-granularity.html#c4">核心概念</a>。</p>
-          <div class="cmp-foot">判断依据：看推理图里是否还留着统计激活的规约算子。</div>
+          <div class="cmp-foot">判断依据：检查推理计算图中是否仍保留统计激活的规约算子。</div>
         </div>
         <div class="cmp amber">
           <h4>per-channel <span class="badge ghost">vs</span> per-token</h4>
@@ -369,7 +369,7 @@
         </div>
         <div class="cmp green">
           <h4>W8A8 <span class="badge ghost">vs</span> W8A16</h4>
-          <p>差别只在激活是否量化：后者激活保持 FP16，只压权重。</p>
+          <p>差别只在激活是否量化：后者激活保持 FP16，仅量化权重。</p>
           <div class="cmp-foot">判断依据：先核对实际权重/激活 dtype，再按目标任务比较风险与收益。</div>
         </div>
         <div class="cmp red">
@@ -395,7 +395,7 @@
 
 </div></main>
 <footer class="site-foot"><div class="wrap"><div class="fcol"><b>大模型量化知识库</b>条目整理自公开技术资料与开源实现；具体行为以对应版本文档为准。</div><div class="fcol"><b>继续阅读</b><div class="links"><a href="concepts.html">核心概念</a><a href="methods.html">方法与机制</a><a href="pipeline.html">端到端流程</a><a href="benchmarks.html">实测数据</a></div></div></div></footer>
-<script src="assets/data.js?v=9"></script>
+<script src="assets/data.js?v=10"></script>
 <script src="assets/site.js?v=21"></script>
 </body>
 </html>

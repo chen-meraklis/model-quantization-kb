@@ -22,7 +22,7 @@
         <h1>用更少位数，<br>表达模型中的数</h1>
         <p class="lead">量化，就是用更少的位数近似表示模型中的数值。存储更小了，也可能带来误差；目标是在资源和模型效果之间取得合适的平衡。</p>
 
-        <p class="home-question"><span>01</span> 什么是量化？先看一个数。</p>
+        <p class="home-question"><span>01</span> 什么是量化？从单个数值开始</p>
 <div class="cta">
           <a class="btn primary" href="concepts.html">系统学习核心概念 →</a>
           <a class="btn line" href="runtime.html">探索二维架构与运行流程</a>
@@ -56,7 +56,7 @@
 
   <div class="wrap">
     <section class="block" id="memory" style="margin-top:44px">
-      <h2><span class="num">02</span>有什么作用？先减少存储，再看能否加速</h2>
+      <h2><span class="num">02</span>有什么作用？降低存储开销，并视算子条件实现加速</h2>
 
       <figure class="vz wide mem-fig" data-mem>
         <div class="vz-head">
@@ -107,18 +107,18 @@
           </div>
         </div>
       </details><details class="home-settings"><summary>估算口径与限制</summary><p class="home-caveat">仅合计权重载荷、一份 [batch, sequence, hidden] 中间激活和全层 KV；不代表运行峰值，未计 scale、其他激活、工作区与内存管理开销。位宽选项用于说明存储关系，不保证每种组合都可部署。GB 使用十进制。</p></details><figcaption>简化估算：只合计权重、一份中间激活与全层 KV，不代表运行峰值。</figcaption></figure>
-<ul class="home-benefits"><li><b>W · 参数更轻</b>减少权重存储与读取；带宽受限且内核适配时，生成可能更快。</li><li><b>A · 中间数据更轻</b>减少部分激活的存储和搬运；与权重及内核配合，才可能加速矩阵计算。</li><li><b>KV · 历史更省空间</b>缓存占用降低，可支持更长上下文或更多并发；速度收益依赖读写与转换成本。</li></ul>
+<ul class="home-benefits"><li><b>W · 压缩权重参数</b>减少权重存储与读取；带宽受限且内核适配时，生成可能更快。</li><li><b>A · 压缩中间激活</b>减少部分激活的存储和搬运；与权重及内核配合，才可能加速矩阵计算。</li><li><b>KV · 压缩历史缓存</b>缓存占用降低，可支持更长上下文或更多并发；速度收益依赖读写与转换成本。</li></ul>
 <p class="home-note">位宽缩小几倍，不等于模型就快几倍。比较相同硬件与负载下的延迟、吞吐和峰值显存。<a href="hardware.html#h-performance">查看性能收益的条件 →</a></p>
 </section>
-<section class="block" id="how"><h2><span class="num">03</span>怎么量化？完成这三步</h2>
-<ol class="home-workflow"><li><span>1</span><div><h3>选对象与方案</h3><p>先看资源瓶颈，再选择 W、A 或 KV 的格式与精度，并确认硬件和引擎支持。</p><a href="modes.html">查看量化模式 →</a></div></li><li><span>2</span><div><h3>确定参数并转换</h3><p>按方案估计 scale 等参数，按需准备校准数据，完成量化与模型导出。</p><a href="concepts-granularity.html#c4">理解参数从哪里来 →</a></div></li><li><span>3</span><div><h3>评测与部署</h3><p>对照浮点基线检查任务质量和性能；效果不达标时，调整方案再验证。</p><a href="pipeline.html">进入完整实施流程 →</a></div></li></ol>
+<section class="block" id="how"><h2><span class="num">03</span>如何实施量化？核心三步</h2>
+<ol class="home-workflow"><li><span>1</span><div><h3>选对象与方案</h3><p>首先定位资源瓶颈，再确定 W、A 或 KV 的格式与位宽，并确认硬件和引擎支持。</p><a href="modes.html">查看量化模式 →</a></div></li><li><span>2</span><div><h3>确定参数并转换</h3><p>按方案估计 scale 等参数，按需准备校准数据，完成量化与模型导出。</p><a href="concepts-granularity.html#c4">理解参数从哪里来 →</a></div></li><li><span>3</span><div><h3>评测与部署</h3><p>对照浮点基线检查任务质量和性能；效果不达标时，调整方案再验证。</p><a href="pipeline.html">进入完整实施流程 →</a></div></li></ol>
 </section>
 <section class="block" id="catalog">
       <h2>接下来，按需要深入</h2>
       <div class="goal-grid" aria-label="带着问题直达">
-        <a class="goal" href="modes.html#m-bottleneck"><b>显存不够</b><span>量化模式 · 按瓶颈选择</span></a>
-        <a class="goal" href="hardware.html#h-performance"><b>速度上不去</b><span>硬件与部署 · 性能收益条件</span></a>
-        <a class="goal" href="practices.html#p4"><b>精度掉了</b><span>工程实践 · 失败模式对照</span></a>
+        <a class="goal" href="modes.html#m-bottleneck"><b>显存受限</b><span>量化模式 · 按瓶颈选择</span></a>
+        <a class="goal" href="hardware.html#h-performance"><b>推理速度未提升</b><span>硬件与部署 · 性能收益条件</span></a>
+        <a class="goal" href="practices.html#p4"><b>量化后精度下降</b><span>工程实践 · 失败模式对照</span></a>
         <a class="goal" href="methods.html#md5"><b>长上下文 / 大并发</b><span>方法与机制 · KV Cache 量化</span></a>
         <a class="goal" href="hardware.html#h-choose"><b>昇腾上落地</b><span>硬件与部署 · 从引擎倒推格式</span></a>
       </div>
@@ -178,7 +178,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=9"></script>
+<script src="assets/data.js?v=10"></script>
 <script src="assets/quant-math.js?v=1"></script>
 <script src="assets/wf/quant-hero.js?v=13"></script>
 <script src="assets/memviz.js?v=4"></script>

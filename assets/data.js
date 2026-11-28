@@ -138,7 +138,7 @@ const RAW = [
  prec:'精度档位「低损失」；公开资料未给统一数值。案例对比见实测页。',
  comp:'在线逐 token 归约。同案例耗时见实测页。',
  hw:'Atlas A2 / A3 / 950PR&950DT；需框架支持逐 token 参数计算。',
- lim:'依赖逐 token 动态量化算子；4bit 激活场景仍需离群抑制兜底。',
+ lim:'依赖逐 token 动态量化算子；4bit 激活场景仍需离群抑制保障精度。',
  cfg:'act: per_token / int8 / symmetric / minmax；weight: per_channel 或 per_group / int8 / symmetric',
  src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_dynamic.md'},
 
@@ -156,7 +156,7 @@ const RAW = [
  src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a16_static.md'},
 
 {id:'m-w4a16',name:'W4A16 权重量化',en:'W4A16',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:3,cost:2,
- grp:'linear', w:'INT4', a:'FP16（不量化）', acq:'权重静态', note:'只压权重，精度 {na}；不宜套用 W8A16 的引擎结论',
+ grp:'linear', w:'INT4', a:'FP16（不量化）', acq:'权重静态', note:'仅量化权重，精度 {na}；不宜套用 W8A16 的引擎结论',
  p:'权重采用 4bit、激活保持 16bit；部署实现可融合解包、反量化与矩阵乘。具体格式和计算路径由配方及内核决定。',
  pros:'激活侧没有量化误差；权重比 W8A16 更小。',
  cons:'4bit 权重误差需评估；反量化开销可能抵消带宽收益，位宽不能直接换算吞吐倍数。',
@@ -164,7 +164,7 @@ const RAW = [
  prec:'知识库尚未给出统一数值。',
  comp:'知识库尚未给出统一数值。',
  hw:'llm-compressor 提供 GPTQ W4A16 与 vLLM 部署示例；支持范围需匹配格式、设备及引擎版本。',
- lim:'和 W8A16 一样只压权重，但位宽和引擎支持都不是同一条结论。',
+ lim:'与 W8A16 同样仅量化权重，但位宽和引擎支持范围不同。',
  cfg:'weight: int4 / per_channel 或 per_group；act 不量化',
  src:'https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/examples/quantization_w4a16/README.md'},
 
@@ -183,7 +183,7 @@ const RAW = [
 
 {id:'m-w4a4',name:'W4A4 动态量化',en:'W4A4 Dynamic',axis:'对象',cat:'模式',steps:['s1','s9','s10'],risk:4,cost:3,
  grp:'linear', w:'INT4 per-channel / per-group', a:'INT4 per-token', acq:'激活动态', note:'4bit W/A，调优与回退风险较高',
- p:'权重与激活均为 INT4，激活 per-token 动态、权重 per-channel 或 per-group；以细粒度与动态量化兜底精度。',
+ p:'权重与激活均为 INT4，激活采用 per-token 动态量化、权重采用 per-channel 或 per-group 量化，以细粒度与动态统计保障精度。',
  pros:'不计尺度、打包和回退层时，W/A 主体位数均为 FP16 的 1/4。',
  cons:'有符号 INT4 仅 -8~7 共 16 档；通常需要平滑、重构或回退，是否达标需任务评测。',
  scope:'对精度不敏感或可接受调优成本的高压缩部署；配合 LAOS / TLQ / AutoRound。',
@@ -224,7 +224,7 @@ const RAW = [
  grp:'linear', w:'FP8 (E4M3) per-channel', a:'FP8 (E4M3) per-token', acq:'激活动态', note:'动态范围较宽',
  p:'权重与激活均为 FP8 E4M3（1 符号 + 4 指数 + 3 尾数，max 448）；权重 per-channel、激活 per-token 动态，只存对称 scale。',
  pros:'浮点指数保留动态范围，对离群值比 INT8 更稳；位宽仍为 8bit。',
- cons:'E4M3 上界 448，溢出需 scale 兜底；FP8 算子生态窄于 INT8。',
+ cons:'E4M3 上界为 448，需通过 scale 缩放避免溢出；FP8 算子生态窄于 INT8。',
  scope:'支持 FP8 的硬件部署；宽动态范围、多离群值激活的模型。',
  prec:'精度档位「低损失」；公开资料未给统一数值。',
  comp:'动态 per-token 统计；依赖 FP8 GEMM。',
@@ -522,7 +522,7 @@ const RAW = [
 
 {id:'a-hqq',name:'HQQ 半二次分裂量化',en:'HQQ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,
  p:'把量化误差最小化拆成半二次分裂的近端迭代：交替更新量化参数（scale / offset）与辅助变量，迭代求解，无需校准数据。',
- pros:'免校准，无校准数据也可完成权重量化；迭代为闭式更新，开销低；W8A16 场景省事。',
+ pros:'免校准，无校准数据时也可完成权重量化；迭代采用闭式更新，开销较低，适用于 W8A16 场景。',
  cons:'只利用权重自身分布，缺少激活侧信息；极低比特收益有限。',
  scope:'W8A16 权重量化；无校准数据或对量化耗时敏感的场景。',
  prec:'通常将其列为 W8A16 推荐算法；未给统一数值。',
@@ -786,7 +786,7 @@ const RAW = [
 
 {id:'o-awq',name:'AWQ 激活感知权重量化',en:'AWQ',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,
  p:'基于激活值统计特征识别重要权重通道，通过逐通道缩放保护显著通道，并在缩放系数上做网格搜索以最小化量化误差。',
- pros:'只保护重要通道，性价比高；无需反向传播；与 SSZ 可组合为 Flex AWQ SSZ。',
+ pros:'仅保护关键通道，开销与精度收益比更优；无需反向传播；可与 SSZ 组合为 Flex AWQ SSZ。',
  cons:'缩放粒度受限；搜索步长影响效果；对极端离群仍需其他抑制。',
  scope:'LLM 低比特权重量化；4bit 场景。',
  prec:'公开资料未给统一数值；低比特收益更明显。',
@@ -1588,7 +1588,7 @@ window.GLOSS = {
   'dynamic': { n: '动态量化', d: '推理时按当前输入在线统计参数，能适应范围变化。', q: '动态量化' },
   'ptq': { n: 'PTQ（训练后量化）', d: '在已训练好的模型上直接量化，不重新训练；最常用。', q: 'PTQ（训练后量化）' },
   'qat': { n: 'QAT（量化感知训练）', d: '在训练中模拟量化误差并调整参数，代价更高。', q: 'QAT' },
-  'outlier': { n: '离群值', d: '少数绝对值远大于主体的元素，会撑大 scale、把多数量值挤成 0。', q: '离群值' },
+  'outlier': { n: '离群值', d: '少数绝对值远大于主体的元素会拉大 scale，使多数常规数值被量化为 0。', q: '离群值' },
   'calib': { n: '校准集', d: '用来统计激活分布、估计量化参数的代表性样本。', q: '校准集' },
   'sym': { n: '对称量化', d: '零点固定为 0，刻度关于 0 对称；适合近似对称的权重。', q: '对称与非对称量化' },
   'asym': { n: '非对称量化', d: '移动零点覆盖偏移区间，适合单边分布的激活。', q: '对称与非对称量化' },

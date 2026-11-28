@@ -737,7 +737,7 @@
       "phase": "suppress",
       "phaseLabel": "离群抑制",
       "title": "Flex AWQ SSZ 平滑",
-      "desc": "结合目标 QConfig 的 AWQ/SSZ 联合缩放搜索，常用于 W4A8 压低权重误差。",
+      "desc": "结合目标 QConfig 的 AWQ/SSZ 联合缩放搜索，常用于 W4A8 场景下降低权重误差。",
       "defaults": {
         "type": "flex_awq_ssz",
         "enable_subgraph_type": [

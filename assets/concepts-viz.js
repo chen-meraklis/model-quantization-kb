@@ -70,7 +70,7 @@
       timings: ['static'],
       defaultRoles: ['weights'],
       defaultGrans: ['per-channel'],
-      why: 'Embedding 通常只压权重；查表是访存瓶颈，量化主要省体积。'
+      why: 'Embedding 通常仅量化权重；查表属于访存瓶颈，量化主要用于缩减存储体积。'
     },
     attention: {
       label: 'Attention · 注意力',
