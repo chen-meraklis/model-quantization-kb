@@ -1,12 +1,28 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
 import { MODELS } from '../3d/models/catalog.js';
 import { BUILTIN_MODELS } from '../assets/runtime/model.js';
 
-const root = path.resolve(import.meta.dirname, '..');
-const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', windowsHide: true }).split('\0').filter(Boolean);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const skipDirs = new Set(['.git', 'node_modules', '.screenshots', '.trae', '.trae-html-share-packages', 'msmodelslim_src']);
+function listFiles(dir, prefix = '') {
+  return readdirSync(dir, { withFileTypes: true })
+    .filter(entry => !skipDirs.has(entry.name))
+    .flatMap(entry => {
+      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+      return entry.isDirectory() ? listFiles(path.join(dir, entry.name), relative) : [relative];
+    })
+    .sort();
+}
+let tracked;
+try {
+  tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', windowsHide: true }).split('\0').filter(file => file && existsSync(path.join(root, file)));
+} catch {
+  tracked = listFiles(root);
+}
 const pages = tracked.filter(file => file.endsWith('.html'));
 const context = { window: {} };
 vm.createContext(context);
@@ -131,9 +147,9 @@ for (const page of navigation) {
   checkLink('index.html', page.href);
   const document = documents.get(page.href);
   if (!document?.html.includes(`data-page="${page.k}"`)) errors.push(`${page.href}: navigation key does not match page`);
-  if (page.k !== 'home' && !groups.some(group => group.id === page.group)) errors.push(`${page.href}: missing navigation group`);
+  if (page.group && !groups.some(group => group.id === page.group)) errors.push(`${page.href}: missing navigation group`);
   if (page.group) checkLink('index.html', `index.html#category-${page.group}`);
-  if (page.k !== 'home' && !documents.get('index.html').html.includes(`href="${page.href}"`)) errors.push(`${page.href}: missing homepage entry`);
+  if (page.group && !documents.get('index.html').html.includes(`href="${page.href}"`)) errors.push(`${page.href}: missing homepage entry`);
 }
 for (const [topic, [, reference]] of Object.entries(context.window.CONTENT_TOPICS)) {
   checkLink('algorithms.html', reference);

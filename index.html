@@ -48,7 +48,7 @@
 <div class="qh-numberline" data-qh-ruler></div>
 <div class="qh-bottom"><div class="qh-scale"><b>共享 scale</b><strong data-qh-scale>0.4107</strong><small>还原比例</small></div><div class="qh-error"><span>还原误差</span><strong data-qh-error>+0.1613</strong></div></div>
 <div class="qh-playback"><button type="button" data-qh-play>暂停演示</button><button type="button" class="qh-random" data-qh-random>随机示例 ↻</button></div>
-<figcaption><a href="concepts.html#c5">理解刻度与映射 →</a></figcaption>
+<figcaption><a href="concepts-number.html#c5">理解刻度与映射 →</a></figcaption>
 <noscript>0.6602 用整数码 2 存储，按比例还原为 0.8214；载荷由 16 bit 变成 4 bit，同时产生约 +0.1613 的误差。</noscript>
 </figure>
     </div>
@@ -111,7 +111,7 @@
 <p class="home-note">位宽缩小几倍，不等于模型就快几倍。比较相同硬件与负载下的延迟、吞吐和峰值显存。<a href="hardware.html#h-performance">查看性能收益的条件 →</a></p>
 </section>
 <section class="block" id="how"><h2><span class="num">03</span>怎么量化？完成这三步</h2>
-<ol class="home-workflow"><li><span>1</span><div><h3>选对象与方案</h3><p>先看资源瓶颈，再选择 W、A 或 KV 的格式与精度，并确认硬件和引擎支持。</p><a href="modes.html">查看量化模式 →</a></div></li><li><span>2</span><div><h3>确定参数并转换</h3><p>按方案估计 scale 等参数，按需准备校准数据，完成量化与模型导出。</p><a href="concepts.html#c4">理解参数从哪里来 →</a></div></li><li><span>3</span><div><h3>评测与部署</h3><p>对照浮点基线检查任务质量和性能；效果不达标时，调整方案再验证。</p><a href="pipeline.html">进入完整实施流程 →</a></div></li></ol>
+<ol class="home-workflow"><li><span>1</span><div><h3>选对象与方案</h3><p>先看资源瓶颈，再选择 W、A 或 KV 的格式与精度，并确认硬件和引擎支持。</p><a href="modes.html">查看量化模式 →</a></div></li><li><span>2</span><div><h3>确定参数并转换</h3><p>按方案估计 scale 等参数，按需准备校准数据，完成量化与模型导出。</p><a href="concepts-granularity.html#c4">理解参数从哪里来 →</a></div></li><li><span>3</span><div><h3>评测与部署</h3><p>对照浮点基线检查任务质量和性能；效果不达标时，调整方案再验证。</p><a href="pipeline.html">进入完整实施流程 →</a></div></li></ol>
 </section>
 <section class="block" id="catalog">
       <h2>接下来，按需要深入</h2>

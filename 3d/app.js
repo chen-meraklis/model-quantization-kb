@@ -41,7 +41,7 @@ const icon=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ico
 const palette={old:0xedb565,new:0x65d9ce,idle:0x365164,purple:0xc093dd,blue:0x70adf0,red:0xef7d80};
 const wrap=$('#scene-wrap'),labelsEl=$('#labels'),renderer=new THREE.WebGLRenderer({canvas:$('#scene'),alpha:true,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.setClearColor(0x0b131e,0);
-let width=1,height=1,kit,cubeGeometry,tokenGeometry,transition=null,syncing=false,labels=[],glbTemplates={},spatialStore=[];const dummy=new THREE.Object3D(),color=new THREE.Color();
+let width=1,height=1,cubeGeometry,tokenGeometry,transition=null,syncing=false,labels=[],glbTemplates={},spatialStore=[],detailUnitsPromise=null,spatialDataPromise=null,glbPromises={};const dummy=new THREE.Object3D(),color=new THREE.Color();
 const single=()=>!story.active&&(state.single||width<980),viewport=v=>({x:single()?0:v.side*width/2,w:single()?width:width/2,show:!single()||v.side===state.era});
 const views=[0,1].map(side=>{const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xc9e4ff,0x35424e,2.4));const light=new THREE.DirectionalLight(0xfff0d7,3.5);light.position.set(-9,17,16);scene.add(light);const rim=new THREE.DirectionalLight(0x7aadf3,2);rim.position.set(9,11,-8);scene.add(rim);
  const camera=new THREE.PerspectiveCamera(36,1,.05,500),surface=document.createElement('div');surface.style.cssText='position:absolute;top:0;bottom:0;touch-action:none';wrap.insertBefore(surface,labelsEl);
@@ -147,13 +147,39 @@ function fillView(v,root,data,generated){
  for(const f of v.data.frames||[])addLabel(v,f.label,[f.tx,f.ty,-.2],'small');
  v.flow=new THREE.InstancedMesh(tokenGeometry,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,toneMapped:false}),1024);v.flow.frustumCulled=false;v.flow.renderOrder=4;v.scene.add(v.flow);
 }
+function loadDetailUnits(){
+ detailUnitsPromise ||= new GLTFLoader().loadAsync('./assets/detail_units.glb?review=1').then(gltf=>{cubeGeometry=gltf.scene.getObjectByName('cache_unit').geometry;tokenGeometry=gltf.scene.getObjectByName('token_unit').geometry});
+ return detailUnitsPromise;
+}
+function loadSpatialData(){
+ spatialDataPromise ||= fetch('./assets/spatial-data.json?review=6').then(r=>{if(!r.ok)throw new Error('spatial-data '+r.status);return r.json()});
+ return spatialDataPromise;
+}
+function loadGlbTemplate(name){
+ glbPromises[name] ||= new GLTFLoader().loadAsync('./assets/'+name+'.glb?review=6').then(gltf=>gltf.scene);
+ return glbPromises[name];
+}
 function applyModel(v,id){
  const model=getModel(id);
+ if(model.source==='glb'&&!glbTemplates[model.glb]){loadGlbModel(v,id);return;}
  detachView(v);
  v.model=model;v.modern=!!model.modern;v.accent=model.accent;v.facts=model.facts;
  if(model.source==='glb') fillView(v,glbTemplates[model.glb].clone(true),structuredClone(spatialStore[model.glbIndex]),false);
  else {const built=buildArchitecture(model.spatial,model.modern);fillView(v,built.root,built.data,true);}
  paintQuant(v);
+}
+async function loadGlbModel(v,id){
+ const model=getModel(id);
+ $('#loading').hidden=false;$('#loading').textContent='正在加载 '+model.short+' 的三维结构…';
+ try{
+  const [template,data]=await Promise.all([loadGlbTemplate(model.glb),loadSpatialData()]);
+  glbTemplates[model.glb]=template;spatialStore=data;
+  const index=views.indexOf(v),select=index<0?null:document.querySelector(`.model-pick[data-era="${index}"] select`);
+  if(select&&select.value!==id){$('#loading').hidden=true;return;}
+  applyModel(v,id);updateChrome();home(true);$('#loading').hidden=true;
+ }catch(e){
+  console.error(e);$('#loading').textContent='三维结构加载失败，请通过本地静态服务访问并刷新重试。';$('#loading').hidden=false;state.error=String(e);
+ }
 }
 function paintQuant(v){
  if(!v.root||!v.data)return;
@@ -398,10 +424,7 @@ $('#play').onclick=()=>{state.playing=!state.playing;updatePlay()};$('#pace').on
 document.addEventListener('keydown',e=>{if($('#source-dialog').open)return;if(e.key==='Escape'){story.active?stopStory():home();return;}if(['INPUT','SELECT'].includes(document.activeElement.tagName))return;if(!story.active&&panKeys[e.key]){e.preventDefault();keyboardPan(...panKeys[e.key],e.shiftKey);return;}if(!story.active&&(e.key==='+'||e.key==='=')){e.preventDefault();keyboardZoom(1,e.shiftKey);return;}if(!story.active&&(e.key==='-'||e.key==='_')){e.preventDefault();keyboardZoom(-1,e.shiftKey);return;}if(story.active){if(e.code==='Space'){e.preventDefault();toggleStoryPlayback();}else if(e.key==='ArrowRight'){e.preventDefault();nextChapter();}else if(e.key==='ArrowLeft'){e.preventDefault();previousChapter();}else if(e.key==='Home'){e.preventDefault();seekStory(0);}else if(e.key==='End'){e.preventDefault();seekStory(storyDuration);}}else if(e.code==='Space'&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();state.playing=!state.playing;updatePlay();}});
 document.addEventListener('visibilitychange',()=>story.clock.resetVisibility());
 $('#sources').onclick=()=>{story.resumeAfterDialog=story.active&&story.clock.playing;if(story.resumeAfterDialog)pauseStory();$('#source-dialog').showModal();};$('#close-sources').onclick=()=>$('#source-dialog').close();$('#source-dialog').addEventListener('close',()=>{if(story.resumeAfterDialog&&story.active){story.clock.play(performance.now());updateStoryTransport();}story.resumeAfterDialog=false;});
-try{const loader=new GLTFLoader(),[assets,data]=await Promise.all([Promise.all(['spatial-original','spatial-deepseek','detail_kit'].map(n=>loader.loadAsync('./assets/'+n+'.glb?review=6'))),fetch('./assets/spatial-data.json?review=6').then(r=>r.json())]);kit=assets[2].scene;cubeGeometry=kit.getObjectByName('cache_unit').geometry;tokenGeometry=kit.getObjectByName('token_unit').geometry;
- glbTemplates={'spatial-original':assets[0].scene,'spatial-deepseek':assets[1].scene};spatialStore=data;
- for(const [i,v] of views.entries()) applyModel(v, DEFAULTS[i]);
- state.ready=true;$('#loading').hidden=true;updateChrome();resize();updatePlay();
+try{await loadDetailUnits();for(const [i,v] of views.entries()) applyModel(v, DEFAULTS[i]);state.ready=true;$('#loading').hidden=true;updateChrome();resize();updatePlay();
 }catch(e){console.error(e);$('#loading').textContent='无法打开模型架构，请通过本地静态服务访问并刷新重试。';state.error=String(e)}
 let before=performance.now();function frame(now){const dt=Math.max(0,Math.min(.08,(now-before)/1000));before=now;if(state.ready){if(story.active){const p=story.clock.tick(now,!document.hidden);if(story.cueKey!==`${p.index}:${p.cueIndex}`)applyStoryCue(p);updateStoryCamera(now);updateStoryTransport(p);}if((story.active?story.clock.playing:state.playing)&&!document.hidden)state.time+=dt*(story.active?1:state.pace);
  if(transition){const t=Math.min(1,(now-transition.time)/1000),s=t*t*(3-2*t);syncing=true;views.forEach((v,i)=>{v.controls.target.lerpVectors(transition.starts[i].t,transition.targets[i],s);v.camera.position.lerpVectors(transition.starts[i].p,transition.targets[i].clone().add(transition.offsets[i]),s);v.controls.update()});syncing=false;if(t===1)transition=null}

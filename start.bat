@@ -33,10 +33,10 @@ start "" "%URL%"
 exit /b 0
 
 :no_node
-echo [WARN] Node.js not found. Opening index.html directly instead.
-echo        For the full local server, install Node.js from https://nodejs.org/
-start "" "%~dp0index.html"
-timeout /t 3 >nul
+echo [ERROR] Node.js not found.
+echo         runtime.html and 3d/ need a local static server, so file:// cannot open them.
+echo         Install Node.js from https://nodejs.org/ and run this script again.
+pause
 exit /b 1
 
 :failed
