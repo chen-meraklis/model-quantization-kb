@@ -148,7 +148,13 @@
     }
   }
 
-  function init() { initMd2(); initMd6(); }
+  function init() {
+    if (window.location.hash === '#gptq-viz') {
+      window.location.replace('algorithms.html#algo-a-gptq');
+      return;
+    }
+    initMd2(); initMd6();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
