@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>端到端流程 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化端到端流程：需求评估、结构解析、校准集准备、风险预判、参数配置、执行、精度校验、性能优化、导出与部署验证。">
-<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/site.css?v=26">
 <link rel="stylesheet" href="assets/pipeline.css?v=1">
 </head>
 <body data-page="pipeline" data-crumb="端到端流程">
@@ -79,7 +79,7 @@
             <path d="M87,67 L104,67" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
             <path d="M262,67 L282,67" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
             <path d="M346,67 L378,67" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
-            <text x="362" y="59" font-size="10.5" fill="#5b7185" text-anchor="middle">否</text>
+            <text x="362" y="59" font-size="11.5" fill="#5b7185" text-anchor="middle">否</text>
             <path d="M544,67 L570,67" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
             <path d="M736,67 L762,67" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
 
@@ -88,7 +88,7 @@
             <!-- 已验证快捷路径 -> 直达 05 -->
             <path class="pl-flow-anim" d="M314,96 V125 H214 V162" fill="none" stroke="#1d7a4c" stroke-width="1.6" marker-end="url(#plArGreen)"/>
             <rect x="220" y="116" width="84" height="17" rx="8.5" fill="#edf7f1" stroke="#b9dfc8"/>
-            <text x="262" y="128" font-size="10" font-weight="600" fill="#1d7a4c" text-anchor="middle">是 · 一键直达</text>
+            <text x="262" y="128" font-size="11" font-weight="600" fill="#1d7a4c" text-anchor="middle">是 · 一键直达</text>
 
             <!-- Row 2 连线 -->
             <path d="M87,200 L104,200" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
@@ -96,12 +96,12 @@
             <path d="M462,200 L554,200" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
             <path d="M720,200 L742,200" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
             <path d="M806,200 L838,200" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
-            <text x="822" y="192" font-size="10.5" font-weight="600" fill="#1d7a4c" text-anchor="middle">是</text>
+            <text x="822" y="192" font-size="11.5" font-weight="600" fill="#1d7a4c" text-anchor="middle">是</text>
 
             <!-- 达标? -> 不达标回退 05 闭环 -->
             <path class="pl-flow-anim" d="M774,229 V263 H188 V238" fill="none" stroke="#b42318" stroke-width="1.6" marker-end="url(#plArRed)"/>
             <rect x="386" y="254" width="212" height="18" rx="9" fill="#fef3f2" stroke="#f3c6c2"/>
-            <text x="492" y="266" font-size="10.5" font-weight="600" fill="#b42318" text-anchor="middle">不达标：回退 05 调抑制 / 粒度 / 回退层</text>
+            <text x="492" y="266" font-size="11.5" font-weight="600" fill="#b42318" text-anchor="middle">不达标：回退 05 调抑制 / 粒度 / 回退层</text>
 
             <!-- 08 -> 09 交付连线 -->
             <path d="M922,235 V279 H198 V305" fill="none" stroke="#8ca4ba" stroke-width="1.6" marker-end="url(#plAr)"/>
@@ -114,15 +114,15 @@
             <!-- 决策菱形：已验证？ -->
             <g>
               <path d="M314,38 L346,67 L314,96 L282,67 Z" fill="#ffffff" stroke="#7fb3d5" stroke-width="1.5"/>
-              <text x="314" y="64" font-size="10.5" font-weight="600" fill="#101828" text-anchor="middle">矩阵</text>
-              <text x="314" y="77" font-size="10.5" font-weight="600" fill="#101828" text-anchor="middle">已验证?</text>
+              <text x="314" y="64" font-size="11.5" font-weight="600" fill="#101828" text-anchor="middle">矩阵</text>
+              <text x="314" y="77" font-size="11.5" font-weight="600" fill="#101828" text-anchor="middle">已验证?</text>
             </g>
 
             <!-- 决策菱形：达标？ -->
             <g>
               <path d="M774,171 L806,200 L774,229 L742,200 Z" fill="#ffffff" stroke="#d8a24a" stroke-width="1.5"/>
-              <text x="774" y="197" font-size="10.5" font-weight="600" fill="#101828" text-anchor="middle">精度</text>
-              <text x="774" y="210" font-size="10.5" font-weight="600" fill="#101828" text-anchor="middle">达标?</text>
+              <text x="774" y="197" font-size="11.5" font-weight="600" fill="#101828" text-anchor="middle">精度</text>
+              <text x="774" y="210" font-size="11.5" font-weight="600" fill="#101828" text-anchor="middle">达标?</text>
             </g>
 
             <!-- 3 个误判警示闸门 -->
@@ -130,21 +130,21 @@
               <circle class="pl-gate-ring" cx="74" cy="67" r="17" fill="#fef3f2" stroke="#b42318" stroke-opacity="0"/>
               <circle cx="74" cy="67" r="13" fill="#fef3f2" stroke="#b42318" stroke-width="1.6"/>
               <text x="74" y="72" font-size="13" font-weight="700" fill="#b42318" text-anchor="middle">!</text>
-              <text x="74" y="94" font-size="10" font-weight="600" fill="#b42318" text-anchor="middle">先基线</text>
+              <text x="74" y="94" font-size="11" font-weight="600" fill="#b42318" text-anchor="middle">先基线</text>
             </g>
 
             <g class="pl-gate" data-gate="g2" tabindex="0" role="button" aria-label="常见误判：05前配置过度复杂">
               <circle class="pl-gate-ring" cx="74" cy="200" r="17" fill="#fffaf0" stroke="#b26a00" stroke-opacity="0"/>
               <circle cx="74" cy="200" r="13" fill="#fffaf0" stroke="#b26a00" stroke-width="1.6"/>
               <text x="74" y="205" font-size="13" font-weight="700" fill="#b26a00" text-anchor="middle">!</text>
-              <text x="74" y="227" font-size="10" font-weight="600" fill="#b26a00" text-anchor="middle">简起步</text>
+              <text x="74" y="227" font-size="11" font-weight="600" fill="#b26a00" text-anchor="middle">简起步</text>
             </g>
 
             <g class="pl-gate" data-gate="g3" tabindex="0" role="button" aria-label="常见误判：09后导出即视为可部署">
               <circle class="pl-gate-ring" cx="328" cy="343" r="17" fill="#f5f0ff" stroke="#6b4c9a" stroke-opacity="0"/>
               <circle cx="328" cy="343" r="13" fill="#f5f0ff" stroke="#6b4c9a" stroke-width="1.6"/>
               <text x="328" y="348" font-size="13" font-weight="700" fill="#6b4c9a" text-anchor="middle">!</text>
-              <text x="328" y="370" font-size="10" font-weight="600" fill="#6b4c9a" text-anchor="middle">核格式</text>
+              <text x="328" y="370" font-size="11" font-weight="600" fill="#6b4c9a" text-anchor="middle">核格式</text>
             </g>
 
             <!-- 10 个核心节点 -->
@@ -153,10 +153,10 @@
               <rect class="pl-card" x="106" y="32" width="156" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="106" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
               <rect x="118" y="40" width="22" height="16" rx="4" fill="#edf4fa"/>
-              <text x="129" y="52" font-size="10" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">01</text>
+              <text x="129" y="52" font-size="11" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">01</text>
               <text x="146" y="52" font-size="12" font-weight="700" fill="#101828">量化需求评估</text>
-              <text x="118" y="73" font-size="10.5" fill="#5b7185">支持矩阵 · 浮点基线</text>
-              <text x="118" y="89" font-size="10" fill="#98a2b3">定阈值与目标格式</text>
+              <text x="118" y="73" font-size="11.5" fill="#5b7185">支持矩阵 · 浮点基线</text>
+              <text x="118" y="89" font-size="11" fill="#98a2b3">定阈值与目标格式</text>
             </g>
 
             <g class="pl-node" data-step="s2" tabindex="0" role="button" aria-label="02 待量化模型结构解析">
@@ -164,10 +164,10 @@
               <rect class="pl-card" x="380" y="32" width="164" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="380" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
               <rect x="392" y="40" width="22" height="16" rx="4" fill="#edf4fa"/>
-              <text x="403" y="52" font-size="10" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">02</text>
+              <text x="403" y="52" font-size="11" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">02</text>
               <text x="420" y="52" font-size="12" font-weight="700" fill="#101828">模型结构解析</text>
-              <text x="392" y="73" font-size="10.5" fill="#5b7185">config · MoE / MLA</text>
-              <text x="392" y="89" font-size="10" fill="#98a2b3">核对适配器路由</text>
+              <text x="392" y="73" font-size="11.5" fill="#5b7185">config · MoE / MLA</text>
+              <text x="392" y="89" font-size="11" fill="#98a2b3">核对适配器路由</text>
             </g>
 
             <g class="pl-node" data-step="s3" tabindex="0" role="button" aria-label="03 校准数据集准备">
@@ -175,10 +175,10 @@
               <rect class="pl-card" x="572" y="32" width="164" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="572" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
               <rect x="584" y="40" width="22" height="16" rx="4" fill="#edf4fa"/>
-              <text x="595" y="52" font-size="10" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">03</text>
+              <text x="595" y="52" font-size="11" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">03</text>
               <text x="612" y="52" font-size="12" font-weight="700" fill="#101828">校准集准备</text>
-              <text x="584" y="73" font-size="10.5" fill="#5b7185">分布对齐 · 序列长度</text>
-              <text x="584" y="89" font-size="10" fill="#98a2b3">严禁混入评测集</text>
+              <text x="584" y="73" font-size="11.5" fill="#5b7185">分布对齐 · 序列长度</text>
+              <text x="584" y="89" font-size="11" fill="#98a2b3">严禁混入评测集</text>
             </g>
 
             <g class="pl-node" data-step="s4" tabindex="0" role="button" aria-label="04 量化风险点预判">
@@ -186,27 +186,27 @@
               <rect class="pl-card" x="764" y="32" width="164" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="764" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
               <rect x="776" y="40" width="22" height="16" rx="4" fill="#edf4fa"/>
-              <text x="787" y="52" font-size="10" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">04</text>
+              <text x="787" y="52" font-size="11" font-weight="700" font-family="monospace" fill="#0b4a7a" text-anchor="middle">04</text>
               <text x="804" y="52" font-size="12" font-weight="700" fill="#101828">量化风险预判</text>
-              <text x="776" y="73" font-size="10.5" fill="#5b7185">kurtosis · MSE · Attn</text>
-              <text x="776" y="89" font-size="10" fill="#98a2b3">输出敏感层与 head.pt</text>
+              <text x="776" y="73" font-size="11.5" fill="#5b7185">kurtosis · MSE · Attn</text>
+              <text x="776" y="89" font-size="11" fill="#98a2b3">输出敏感层与 head.pt</text>
             </g>
 
             <!-- Row 1 右侧准备完成摘要卡 -->
             <rect x="948" y="32" width="142" height="70" rx="10" fill="#ffffff" stroke="#d0dfec" stroke-dasharray="3 3"/>
             <text x="960" y="52" font-size="11" font-weight="700" fill="#0b4a7a">准备阶段交付</text>
-            <text x="960" y="71" font-size="10" fill="#5b7185">· 基线与阈值记录</text>
-            <text x="960" y="87" font-size="10" fill="#5b7185">· 敏感层回退清单</text>
+            <text x="960" y="71" font-size="11" fill="#5b7185">· 基线与阈值记录</text>
+            <text x="960" y="87" font-size="11" fill="#5b7185">· 敏感层回退清单</text>
 
             <g class="pl-node" data-step="s5" tabindex="0" role="button" aria-label="05 量化参数配置">
               <rect class="pl-ring" x="103" y="162" width="170" height="76" rx="12" fill="none" stroke="#0e7c86" stroke-opacity="0"/>
               <rect class="pl-card" x="106" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#c8e3e6"/>
               <rect x="106" y="165" width="5" height="70" rx="2.5" fill="#0e7c86"/>
               <rect x="118" y="173" width="22" height="16" rx="4" fill="#eaf6f7"/>
-              <text x="129" y="185" font-size="10" font-weight="700" font-family="monospace" fill="#0e7c86" text-anchor="middle">05</text>
+              <text x="129" y="185" font-size="11" font-weight="700" font-family="monospace" fill="#0e7c86" text-anchor="middle">05</text>
               <text x="146" y="185" font-size="12" font-weight="700" fill="#101828">量化参数配置</text>
-              <text x="118" y="206" font-size="10.5" fill="#5b7185">YAML 处理器链编排</text>
-              <text x="118" y="222" font-size="10" fill="#98a2b3">旋转 → 抑制 → 量化</text>
+              <text x="118" y="206" font-size="11.5" fill="#5b7185">YAML 处理器链编排</text>
+              <text x="118" y="222" font-size="11" fill="#98a2b3">旋转 → 抑制 → 量化</text>
             </g>
 
             <g class="pl-node" data-step="s6" tabindex="0" role="button" aria-label="06 量化执行">
@@ -214,10 +214,10 @@
               <rect class="pl-card" x="298" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#c8e3e6"/>
               <rect x="298" y="165" width="5" height="70" rx="2.5" fill="#0e7c86"/>
               <rect x="310" y="173" width="22" height="16" rx="4" fill="#eaf6f7"/>
-              <text x="321" y="185" font-size="10" font-weight="700" font-family="monospace" fill="#0e7c86" text-anchor="middle">06</text>
+              <text x="321" y="185" font-size="11" font-weight="700" font-family="monospace" fill="#0e7c86" text-anchor="middle">06</text>
               <text x="338" y="185" font-size="12" font-weight="700" fill="#101828">量化执行</text>
-              <text x="310" y="206" font-size="10.5" fill="#5b7185">逐层 / 多卡分布式</text>
-              <text x="310" y="222" font-size="10" fill="#98a2b3">落盘权重与描述文件</text>
+              <text x="310" y="206" font-size="11.5" fill="#5b7185">逐层 / 多卡分布式</text>
+              <text x="310" y="222" font-size="11" fill="#98a2b3">落盘权重与描述文件</text>
             </g>
 
             <g class="pl-node" data-step="s7" tabindex="0" role="button" aria-label="07 精度对齐校验">
@@ -225,10 +225,10 @@
               <rect class="pl-card" x="556" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#ecd9b9"/>
               <rect x="556" y="165" width="5" height="70" rx="2.5" fill="#b26a00"/>
               <rect x="568" y="173" width="22" height="16" rx="4" fill="#fcf3e4"/>
-              <text x="579" y="185" font-size="10" font-weight="700" font-family="monospace" fill="#b26a00" text-anchor="middle">07</text>
+              <text x="579" y="185" font-size="11" font-weight="700" font-family="monospace" fill="#b26a00" text-anchor="middle">07</text>
               <text x="596" y="185" font-size="12" font-weight="700" fill="#101828">精度对齐校验</text>
-              <text x="568" y="206" font-size="10.5" fill="#5b7185">同集同参 · 伪量化</text>
-              <text x="568" y="222" font-size="10" fill="#98a2b3">逐层排查定位掉点</text>
+              <text x="568" y="206" font-size="11.5" fill="#5b7185">同集同参 · 伪量化</text>
+              <text x="568" y="222" font-size="11" fill="#98a2b3">逐层排查定位掉点</text>
             </g>
 
             <g class="pl-node" data-step="s8" tabindex="0" role="button" aria-label="08 性能优化">
@@ -236,26 +236,26 @@
               <rect class="pl-card" x="840" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#ecd9b9"/>
               <rect x="840" y="165" width="5" height="70" rx="2.5" fill="#b26a00"/>
               <rect x="852" y="173" width="22" height="16" rx="4" fill="#fcf3e4"/>
-              <text x="863" y="185" font-size="10" font-weight="700" font-family="monospace" fill="#b26a00" text-anchor="middle">08</text>
+              <text x="863" y="185" font-size="11" font-weight="700" font-family="monospace" fill="#b26a00" text-anchor="middle">08</text>
               <text x="880" y="185" font-size="12" font-weight="700" fill="#101828">性能优化</text>
-              <text x="852" y="206" font-size="10.5" fill="#5b7185">DP / EP · 显存峰值</text>
-              <text x="852" y="222" font-size="10" fill="#98a2b3">图模式与绑核策略</text>
+              <text x="852" y="206" font-size="11.5" fill="#5b7185">DP / EP · 显存峰值</text>
+              <text x="852" y="222" font-size="11" fill="#98a2b3">图模式与绑核策略</text>
             </g>
 
             <!-- Row 2 右侧小提示 -->
-            <text x="1020" y="192" font-size="10.5" font-weight="600" fill="#9a6200">性能/显存</text>
-            <text x="1020" y="209" font-size="10" fill="#5b7185">异常可调</text>
-            <text x="1020" y="224" font-size="10" fill="#5b7185">06 并行度</text>
+            <text x="1020" y="192" font-size="11.5" font-weight="600" fill="#9a6200">性能/显存</text>
+            <text x="1020" y="209" font-size="11" fill="#5b7185">异常可调</text>
+            <text x="1020" y="224" font-size="11" fill="#5b7185">06 并行度</text>
 
             <g class="pl-node" data-step="s9" tabindex="0" role="button" aria-label="09 量化模型导出">
               <rect class="pl-ring" x="103" y="305" width="190" height="76" rx="12" fill="none" stroke="#1d7a4c" stroke-opacity="0"/>
               <rect class="pl-card" x="106" y="308" width="184" height="70" rx="10" fill="#ffffff" stroke="#c5e2d2"/>
               <rect x="106" y="308" width="5" height="70" rx="2.5" fill="#1d7a4c"/>
               <rect x="118" y="316" width="22" height="16" rx="4" fill="#eaf6ef"/>
-              <text x="129" y="328" font-size="10" font-weight="700" font-family="monospace" fill="#1d7a4c" text-anchor="middle">09</text>
+              <text x="129" y="328" font-size="11" font-weight="700" font-family="monospace" fill="#1d7a4c" text-anchor="middle">09</text>
               <text x="146" y="328" font-size="12" font-weight="700" fill="#101828">量化模型导出</text>
-              <text x="118" y="349" font-size="10.5" fill="#5b7185">AscendV1 · CT · SD</text>
-              <text x="118" y="365" font-size="10" fill="#98a2b3">格式随引擎唯一锁定</text>
+              <text x="118" y="349" font-size="11.5" fill="#5b7185">AscendV1 · CT · SD</text>
+              <text x="118" y="365" font-size="11" fill="#98a2b3">格式随引擎唯一锁定</text>
             </g>
 
             <g class="pl-node" data-step="s10" tabindex="0" role="button" aria-label="10 部署兼容性验证">
@@ -263,10 +263,10 @@
               <rect class="pl-card" x="366" y="308" width="184" height="70" rx="10" fill="#ffffff" stroke="#c5e2d2"/>
               <rect x="366" y="308" width="5" height="70" rx="2.5" fill="#1d7a4c"/>
               <rect x="378" y="316" width="22" height="16" rx="4" fill="#eaf6ef"/>
-              <text x="389" y="328" font-size="10" font-weight="700" font-family="monospace" fill="#1d7a4c" text-anchor="middle">10</text>
+              <text x="389" y="328" font-size="11" font-weight="700" font-family="monospace" fill="#1d7a4c" text-anchor="middle">10</text>
               <text x="406" y="328" font-size="12" font-weight="700" fill="#101828">部署兼容性验证</text>
-              <text x="378" y="349" font-size="10.5" fill="#5b7185">依赖切换 · 预热 · 冒烟</text>
-              <text x="378" y="365" font-size="10" fill="#98a2b3">排除 OOM 与算子回退</text>
+              <text x="378" y="349" font-size="11.5" fill="#5b7185">依赖切换 · 预热 · 冒烟</text>
+              <text x="378" y="365" font-size="11" fill="#98a2b3">排除 OOM 与算子回退</text>
             </g>
 
             <!-- 最终上线交付卡片 -->
@@ -274,7 +274,7 @@
             <circle cx="622" cy="343" r="14" fill="#1d7a4c"/>
             <path d="M616,343 L620,347 L629,338" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             <text x="646" y="335" font-size="12.5" font-weight="700" fill="#145a38">交付就绪 · 可进入线上压测与灰度</text>
-            <text x="646" y="355" font-size="10.5" fill="#3b6e55">核对产物：权重分片 + 描述 JSON + 冒烟日志（加载失败查 09，掉点回 07 / 05）</text>
+            <text x="646" y="355" font-size="11.5" fill="#3b6e55">核对产物：权重分片 + 描述 JSON + 冒烟日志（加载失败查 09，掉点回 07 / 05）</text>
           </svg>
         </div>
 
@@ -308,7 +308,7 @@
   <div class="wrap">
     <div class="fcol">
       <b>大模型量化知识库</b>
-      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+      内容整理自公开技术资料与开源实现；量化示例与部署约束以昇腾 / msmodelslim 为主要参考，其他生态以对应版本文档为准。
     </div>
     <div class="fcol">
       <b>本页相关</b>
@@ -323,7 +323,7 @@
 </footer>
 
 <script src="assets/data.js?v=9"></script>
-<script src="assets/site.js?v=20"></script>
+<script src="assets/site.js?v=21"></script>
 <script src="assets/pipeline.js?v=1"></script>
 </body>
 </html>

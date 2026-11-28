@@ -9,11 +9,11 @@
   var PAGES = [
     { k: 'home', href: 'index.html', label: '首页', d: '站点导览：从概念、链路到实测的完整知识路径' },
     { k: 'concepts', group: 'basics', href: 'concepts.html', label: '核心概念', d: '方案描述维度、量化粒度、数值格式与命名规则' },
-    { k: 'concepts-objects', href: 'concepts-objects.html', label: '量化对象', d: '权重/激活/KV Cache 三个量化落点' },
-    { k: 'concepts-number', href: 'concepts-number.html', label: '数值与映射', d: '数值格式、scale/零点、取整裁剪' },
-    { k: 'concepts-granularity', href: 'concepts-granularity.html', label: '粒度与参数', d: 'per-* 粒度、静态/动态、PTQ/QAT' },
-    { k: 'concepts-error', href: 'concepts-error.html', label: '误差与控制', d: '误差传播、离群值、平滑/旋转、混合精度' },
-    { k: 'concepts-scheme', href: 'concepts-scheme.html', label: '组成方案', d: '把维度组合成完整方案摘要' },
+    { k: 'concepts-objects', parent: 'concepts', href: 'concepts-objects.html', label: '量化对象', d: '权重/激活/KV Cache 三个量化落点' },
+    { k: 'concepts-number', parent: 'concepts', href: 'concepts-number.html', label: '数值与映射', d: '数值格式、scale/零点、取整裁剪' },
+    { k: 'concepts-granularity', parent: 'concepts', href: 'concepts-granularity.html', label: '粒度与参数', d: 'per-* 粒度、静态/动态、PTQ/QAT' },
+    { k: 'concepts-error', parent: 'concepts', href: 'concepts-error.html', label: '误差与控制', d: '误差传播、离群值、平滑/旋转、混合精度' },
+    { k: 'concepts-scheme', parent: 'concepts', href: 'concepts-scheme.html', label: '组成方案', d: '把维度组合成完整方案摘要' },
     { k: 'runtime', group: 'basics', href: 'runtime.html', label: '二维架构', d: '逐层探索模型结构、运行流程与量化落点' },
     { k: 'modes', group: 'selection', href: 'modes.html', label: '量化模式', d: '量化模式的配置、收益与约束' },
     { k: 'methods', group: 'selection', href: 'methods.html', label: '方法与机制', d: 'RTN / GPTQ / AWQ / SmoothQuant 等算法原理' },
@@ -97,6 +97,16 @@
     for (var i = 0; i < PAGES.length; i++) if (PAGES[i].k === k) return i;
     return -1;
   }
+  /* 二级页（如概念五站）的上级页：面包屑与顶栏沿用上级页的分组 */
+  function parentPage(page) {
+    if (!page || !page.parent) return null;
+    return PAGES.filter(function (p) { return p.k === page.parent; })[0] || null;
+  }
+  function groupOf(page) {
+    if (!page) return null;
+    var owner = page.group ? page : parentPage(page);
+    return owner && GROUPS.filter(function (g) { return g.id === owner.group; })[0] || null;
+  }
 
   function riskLabel(r) { return r >= 4 ? '高' : r === 3 ? '中' : r === 2 ? '较低' : '低'; }
   function riskClass(r) { return r >= 4 ? 'high' : r === 3 ? 'mid' : 'low'; }
@@ -126,6 +136,7 @@
   function renderChrome() {
     var page = document.body.getAttribute('data-page') || '';
     var cur = PAGES.filter(function (p) { return p.k === page; })[0];
+    var curGroup = groupOf(cur), curParent = parentPage(cur);
 
     var hdr = el('siteHeader');
     if (hdr) {
@@ -137,7 +148,7 @@
         '<span class="txt"><b>大模型量化知识库</b><span>Quantization Knowledge Base</span></span></a>' +
         '<nav class="nav" id="siteNav" aria-label="主导航">' +
         '<a href="index.html"' + (page === 'home' ? ' class="on" aria-current="page"' : '') + '>首页</a>' + GROUPS.map(function (group) {
-          var active = cur && cur.group === group.id;
+          var active = curGroup && curGroup.id === group.id;
           return '<details class="nav-group' + (active ? ' active' : '') + '"><summary>' + group.label +
             '<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>' +
             '<div class="nav-group-links">' + PAGES.filter(function (p) { return p.group === group.id; }).map(function (p) {
@@ -163,8 +174,8 @@
         parts = ['<span class="cur">首页</span>'];
       } else {
         parts = ['<a href="index.html">首页</a>'];
-        var category = GROUPS.filter(function (group) { return group.id === cur.group; })[0];
-        if (category) parts.push('<a href="index.html#category-' + category.id + '">' + category.label + '</a>');
+        if (curGroup) parts.push('<a href="index.html#category-' + curGroup.id + '">' + curGroup.label + '</a>');
+        if (curParent) parts.push('<a href="' + curParent.href + '">' + curParent.label + '</a>');
         if (sub) {
           parts.push(cur.k === 'home' ? esc(sub) : '<a href="' + cur.href + '">' + cur.label + '</a>');
           parts.push('<span class="cur">' + esc(sub) + '</span>');
@@ -980,17 +991,54 @@
     apply();
   }
 
-  /* ---------------- 动图播放控制 ---------------- */
+  /* ---------------- 动图播放控制 ----------------
+     默认静止；滚动进入视口后才播放，离开视口即暂停。
+     用户手动暂停后不再自动恢复；收起的 <details> 展开进入视口时同样生效。 */
   function bindMotion() {
     $$('.motion').forEach(function (fig) {
       var btn = fig.querySelector('.mbtn');
-      if (!btn) return;
-      btn.addEventListener('click', function () {
-        var paused = fig.classList.toggle('paused');
+      var userPaused = false;
+      function setPaused(paused) {
+        fig.classList.toggle('paused', paused);
+        if (!btn) return;
         btn.textContent = paused ? '播放' : '暂停';
         btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      }
+      if (btn) btn.addEventListener('click', function () {
+        userPaused = !fig.classList.contains('paused');
+        setPaused(userPaused);
       });
+      if (!('IntersectionObserver' in window)) { setPaused(false); return; }
+      setPaused(true);
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) setPaused(true);
+          else if (!userPaused) setPaused(false);
+        });
+      }, { threshold: 0.3 });
+      io.observe(fig);
     });
+  }
+
+  /* ---------------- 本页跳转 ----------------
+     <body data-jumps> 的长页在页头下方生成一行章节入口；只在没有侧栏目录的页面使用。 */
+  function mountPageJumps() {
+    var head = $('.page-head');
+    if (!document.body.hasAttribute('data-jumps') || !head || el('toc')) return;
+    var links = $$('main section.block[id] > h2').map(function (h2) {
+      var clone = h2.cloneNode(true);
+      $$('.num, .anchor-link', clone).forEach(function (n) { n.parentNode.removeChild(n); });
+      var num = h2.querySelector('.num');
+      var title = clone.textContent.replace(/\s+/g, ' ').trim();
+      if (!title) return '';
+      return '<a href="#' + h2.parentNode.id + '">' + (num ? '<b>' + esc(num.textContent.trim()) + '</b>' : '') + esc(title) + '</a>';
+    }).filter(Boolean);
+    if (links.length < 3) return;
+    var nav = document.createElement('nav');
+    nav.className = 'page-jumps';
+    nav.setAttribute('aria-label', '本页章节');
+    nav.innerHTML = '<span>本页</span>' + links.join('');
+    head.insertAdjacentElement('afterend', nav);
   }
 
   /* ---------------- 窄屏图表滑动提示 ---------------- */
@@ -1027,6 +1075,8 @@
       clearTimeout(t);
       t = setTimeout(sync, 160);
     });
+    /* 折叠区展开后图区宽度才确定，需要重新判断是否可横向滚动 */
+    document.addEventListener('toggle', function () { setTimeout(sync, 60); }, true);
   }
 
   /* ---------------- 目录高亮 + 折叠 ---------------- */
@@ -1355,6 +1405,7 @@
     bindToc();
     mountIcons();
     mountTermTips();
+    mountPageJumps();
     bindScrollHints();
     mountPageNav();
     sectionAnchors();

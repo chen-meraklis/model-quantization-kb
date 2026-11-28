@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>实测数据 · 大模型量化知识库</title>
 <meta name="description" content="公开的量化实测数据：Qwen3-32B AIME25 调优阶梯、GPQA 与 OCRBench 精度变化、Qwen3.6-27B 压缩率与耗时。">
-<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/site.css?v=26">
 </head>
-<body data-page="benchmarks" data-crumb="实测数据">
+<body data-page="benchmarks" data-crumb="实测数据" data-jumps>
 
 <header id="siteHeader"></header>
 <div id="crumbs"></div>
@@ -44,7 +44,7 @@
             <line x1="650" y1="26" x2="650" y2="300"/>
             <line x1="810" y1="26" x2="810" y2="300"/>
           </g>
-          <g font-size="10.5" fill="#98a2b3" text-anchor="middle">
+          <g font-size="11.5" fill="#98a2b3" text-anchor="middle">
             <text x="330" y="316">0</text><text x="490" y="316">20</text>
             <text x="650" y="316">40</text><text x="810" y="316">60</text>
             <text x="900" y="316">70</text>
@@ -77,12 +77,12 @@
             <text x="900" y="258">70.00  ·  289s</text>
           </g>
 
-          <g font-size="10" fill="#b42318">
+          <g font-size="11" fill="#b42318">
             <text x="344" y="65">输出乱码</text>
             <text x="344" y="107">仍乱码</text>
             <text x="366" y="149">重复 token，未达标</text>
           </g>
-          <text x="330" y="336" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例（评测工具 AISBench）。</text>
+          <text x="330" y="336" font-size="11.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例（评测工具 AISBench）。</text>
         </svg>
         <div class="legend">
           <span><i style="background:#e3a29c"></i>不可用（乱码）</span>
@@ -136,7 +136,7 @@
             <line x1="150" y1="157.5" x2="1010" y2="157.5"/>
             <line x1="150" y1="200" x2="1010" y2="200"/>
           </g>
-          <g font-size="10.5" fill="#98a2b3" text-anchor="end">
+          <g font-size="11.5" fill="#98a2b3" text-anchor="end">
             <text x="140" y="34">100</text><text x="140" y="76">95</text>
             <text x="140" y="119">90</text><text x="140" y="161">85</text>
             <text x="140" y="204">80</text>
@@ -148,7 +148,7 @@
             <text x="243" y="130" font-size="11" text-anchor="middle" fill="#344054">87.4</text>
             <text x="319" y="126" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">87.88</text>
             <text x="281" y="220" font-size="11.5" text-anchor="middle" fill="#344054">DeepSeek-V4-Flash · GPQA</text>
-            <text x="281" y="236" font-size="10.5" text-anchor="middle" fill="#98a2b3">W8A8</text>
+            <text x="281" y="236" font-size="11.5" text-anchor="middle" fill="#98a2b3">W8A8</text>
           </g>
 
           <g>
@@ -157,7 +157,7 @@
             <text x="499" y="83" font-size="11" text-anchor="middle" fill="#344054">92.9</text>
             <text x="575" y="70" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">94.4</text>
             <text x="537" y="220" font-size="11.5" text-anchor="middle" fill="#344054">Kimi-K3 · GPQA</text>
-            <text x="537" y="236" font-size="10.5" text-anchor="middle" fill="#98a2b3">W4A8</text>
+            <text x="537" y="236" font-size="11.5" text-anchor="middle" fill="#98a2b3">W4A8</text>
           </g>
 
           <g>
@@ -166,11 +166,11 @@
             <text x="755" y="115" font-size="11" text-anchor="middle" fill="#344054">89.1</text>
             <text x="831" y="93" font-size="11" text-anchor="middle" fill="#0e7c86" font-weight="600">91.7</text>
             <text x="793" y="220" font-size="11.5" text-anchor="middle" fill="#344054">Kimi-K3 · OCRBench</text>
-            <text x="793" y="236" font-size="10.5" text-anchor="middle" fill="#98a2b3">W4A8</text>
+            <text x="793" y="236" font-size="11.5" text-anchor="middle" fill="#98a2b3">W4A8</text>
           </g>
 
-          <text x="900" y="220" font-size="10.5" fill="#98a2b3">Kimi-K3 单卡 64GB</text>
-          <text x="900" y="236" font-size="10.5" fill="#98a2b3">仍 OOM，需 EP</text>
+          <text x="900" y="220" font-size="11.5" fill="#98a2b3">Kimi-K3 单卡 64GB</text>
+          <text x="900" y="236" font-size="11.5" fill="#98a2b3">仍 OOM，需 EP</text>
         </svg>
         <div class="legend">
           <span><i style="background:#9fb6c9"></i>参考分数（DeepSeek 为公开基线）</span>
@@ -205,7 +205,7 @@
             <text x="10" y="96" font-size="11.5" fill="#344054">量化后</text>
             <rect x="60" y="82" width="250" height="22" rx="4" fill="#0e7c86"/>
             <text x="320" y="98" font-size="11" fill="#0e7c86" font-weight="600">30+ GB（−40%）</text>
-            <text x="10" y="134" font-size="10.5" fill="#98a2b3">分片数由 part_file_size（示例 4GB）决定，示例产出 8 个分片</text>
+            <text x="10" y="134" font-size="11.5" fill="#98a2b3">分片数由 part_file_size（示例 4GB）决定，示例产出 8 个分片</text>
           </svg>
           </div>
         </figure>
@@ -238,7 +238,7 @@
             <line x1="1010" y1="34" x2="1010" y2="166"/>
           </g>
           <line x1="270" y1="34" x2="270" y2="166" stroke="#d0d5dd"/>
-          <g font-size="10.5" fill="#98a2b3" text-anchor="middle">
+          <g font-size="11.5" fill="#98a2b3" text-anchor="middle">
             <text x="270" y="182">40</text><text x="455" y="182">45</text>
             <text x="640" y="182">50</text><text x="825" y="182">55</text>
             <text x="1010" y="182">60</text>
@@ -257,7 +257,7 @@
             <rect x="270" y="134" width="351.1" height="16" rx="3" fill="#1d7a4c"/>
             <text x="629" y="147" font-size="11" fill="#1d7a4c">49.49（+0.51）</text>
           </g>
-          <text x="270" y="206" font-size="10.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例 · GPQA（aime/gpqa 0-shot cot 配置）。</text>
+          <text x="270" y="206" font-size="11.5" fill="#98a2b3">数据来源：Qwen3-32B W8A8 精度调优案例 · GPQA（aime/gpqa 0-shot cot 配置）。</text>
         </svg>
         </div>
       </figure>
@@ -276,7 +276,7 @@
     </section>
 
 <section class="block" id="b-kv">
-      <h2>KV Cache：Phi-3-mini 的一组研究记录</h2>
+      <h2><span class="num">05</span>KV Cache：Phi-3-mini 的一组研究记录</h2>
       <p>模型为 <code>microsoft/Phi-3-mini-4k-instruct</code>（<code>f39ac1d28e</code>）。权重保持 BF16，只把 KV 改为静态、对称、per-tensor FP8 E4M3。记录来自社区研究笔记，不能外推至其他模型或后端。</p>
       <div class="table-wrap"><table><thead><tr><th>缓存</th><th>WikiText-2 PPL ↓</th><th>GSM8K strict match ↑</th></tr></thead><tbody>
         <tr><td>BF16 基线</td><td>5.571</td><td>0.8082 ± 0.0108</td></tr>
@@ -292,7 +292,7 @@
       <p class="small muted">来源：<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/docs/research/fp8-kv-cache-phi3-fused-qkv-waynehacking8.md" target="_blank" rel="noopener">研究笔记与原始日志入口</a>；数据处理的一般原则见 <a href="practices.html#p1">校准实践</a>。</p>
     </section>
     <section class="block" id="b-cost">
-      <h2>资源：llm-compressor 的多卡量化记录</h2>
+      <h2><span class="num">06</span>llm-compressor 的多卡量化记录</h2>
       <p>原文标注 LLM Compressor v0.10.0。下表保留原始字段与秒数；max_time 和 save_time 分列，不能把两者混成其他案例的端到端耗时。更换硬件、版本、算法或校准集后需重新测量。</p>
       <div class="table-wrap"><table><thead><tr><th>模型</th><th>world_size</th><th>max_time（s）</th><th>save_time（s）</th><th>max_time 相对加速</th></tr></thead><tbody>
         <tr><td>Meta-Llama-3-8B-Instruct</td><td>1</td><td>745.03</td><td>19.57</td><td>1.00×</td></tr>
@@ -305,7 +305,7 @@
       <p class="small muted">来源：<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/docs/guides/big_models_and_distributed/distributed_oneshot.md" target="_blank" rel="noopener">分布式量化指南 Benchmark results</a>。加速比由同模型的单卡 max_time 除以相应多卡值计算；不是质量相同的证明。资源优化见 <a href="practices.html#p3">工程实践</a>。</p>
     </section>
     <section class="block" id="b-eval">
-      <h2><span class="num">05</span>评测口径与复现要求</h2>
+      <h2><span class="num">07</span>评测口径与复现要求</h2>
       <p>
         实测数字只有在对齐口径后才可比较。<strong>跨案例直接比耗时、或用困惑度代替准确率，都会得到相反结论</strong>。
       </p>
@@ -345,13 +345,13 @@
         <span class="ci" data-icon="alert"></span>
         <div class="cb">
           <b>不存在固定的精度下降幅度</b>
-          <p>同一模式下，校准集、粒度与离群值抑制都会改变结果，因此不能以固定下降幅度描述量化影响。下表用「—」标出尚未收录的样本量或方差，负例与边界说明见第 06 节。</p>
+          <p>同一模式下，校准集、粒度与离群值抑制都会改变结果，因此不能以固定下降幅度描述量化影响。下表用「—」标出尚未收录的样本量或方差，负例与边界说明见第 08 节。</p>
         </div>
       </div>
     </section>
 
     <section class="block" id="b-gap">
-      <h2><span class="num">06</span>负例、方差与复现缺口</h2>
+      <h2><span class="num">08</span>负例、方差与复现缺口</h2>
       <p>
         ModelSlim 调优案例中明确记录的负向起点为 <a href="#algo-b-qwen3-32b">Qwen3-32B</a> 阶梯的前两档：输出乱码，AIME25 为 0。
         这不是独立的失败模型。下方 ModelSlim 案例缺少多 seed、方差与完整样本量；Phi-3 的样本量与单次标准误在 KV 实测节单独列出，仍没有配对显著性检验。条目见 <a href="algorithms.html#algo-v-spread">评测方差、显著性与负例边界</a>。
@@ -393,6 +393,6 @@
 </footer>
 
 <script src="assets/data.js?v=9"></script>
-<script src="assets/site.js?v=20"></script>
+<script src="assets/site.js?v=21"></script>
 </body>
 </html>
