@@ -141,8 +141,10 @@
       if (current === steps.length - 1) stop();
     }
     function go(delta) {
+      var target = current + delta;
+      if (target < 0 || target >= steps.length) return;
       stop();
-      setStep(current + delta);
+      setStep(target);
     }
 
     prev.addEventListener('click', function () { go(-1); });
