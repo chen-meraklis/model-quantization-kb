@@ -1015,6 +1015,18 @@
     return out;
   }
 
+  function includeIsEmpty(owner) {
+    return !!(owner && Array.isArray(owner.include) && owner.include.length === 0);
+  }
+
+  function hasFullCoverage(owner) {
+    var includes = owner && Array.isArray(owner.include) ? owner.include : null;
+    var excludes = owner && Array.isArray(owner.exclude) ? owner.exclude : [];
+    if (includes && includes.length === 0) return false;
+    var universal = !includes || includes.indexOf('*') >= 0;
+    return universal && excludes.length === 0;
+  }
+
   function summarizeBitItems(items) {
     var quantized = items.filter(function (x) { return x.bits < 16; });
     if (!quantized.length) return null;
@@ -1039,18 +1051,22 @@
       exact: minBits === maxBits,
       saveLo: Math.round((1 - maxRatio) * 100),
       saveHi: Math.round((1 - minRatio) * 100),
+      fullCoverage: quantized.every(function (x) { return x.fullCoverage !== false; }),
       examples: examples
     };
   }
 
-  function pushQConfigBits(p, qc, suffix, acc) {
-    if (!qc) return;
+  function pushQConfigBits(p, qc, suffix, acc, coverageOwner) {
+    var owner = coverageOwner || p;
+    if (!qc || includeIsEmpty(owner)) return;
+    var fullCoverage = hasFullCoverage(owner);
     if (qc.weight && qc.weight.dtype) {
       acc.weights.push({
         bits: dtypeBits(qc.weight.dtype),
         label: qc.weight.dtype,
         scope: qc.weight.scope,
-        source: p.type + '.' + suffix + '.weight'
+        source: p.type + '.' + suffix + '.weight',
+        fullCoverage: fullCoverage
       });
     }
     if (qc.act && qc.act.dtype && qc.act.dtype !== 'float') {
@@ -1058,7 +1074,8 @@
         bits: dtypeBits(qc.act.dtype),
         label: qc.act.dtype,
         scope: qc.act.scope,
-        source: p.type + '.' + suffix + '.act'
+        source: p.type + '.' + suffix + '.act',
+        fullCoverage: fullCoverage
       });
     }
   }
@@ -1067,30 +1084,32 @@
     var acc = { weights: [], acts: [], cache: [], fa: [], sparse: [] };
     var quantTypes = ['linear_quant', 'autoround_quant', 'trainable_linear_quant', 'flatquant'];
     collectRecipeProcessors(recipe).forEach(function (p) {
+      if (includeIsEmpty(p)) return;
+      var pCoverage = hasFullCoverage(p);
       if (quantTypes.indexOf(p.type) >= 0) {
         pushQConfigBits(p, p.qconfig, 'qconfig', acc);
         if (p.weight_qconfig) pushQConfigBits(p, { weight: p.weight_qconfig }, 'weight_qconfig', acc);
         if (Array.isArray(p.strategies)) {
           p.strategies.forEach(function (st, si) {
-            pushQConfigBits(p, st && st.qconfig, 'strategies.' + si + '.qconfig', acc);
+            pushQConfigBits(p, st && st.qconfig, 'strategies.' + si + '.qconfig', acc, st || p);
           });
         }
         if (p.type === 'flatquant') {
-          if (p.w_bits) acc.weights.push({ bits: Number(p.w_bits), label: 'int' + p.w_bits, scope: '', source: 'flatquant.w_bits' });
-          if (p.a_bits) acc.acts.push({ bits: Number(p.a_bits), label: 'int' + p.a_bits, scope: '', source: 'flatquant.a_bits' });
+          if (p.w_bits) acc.weights.push({ bits: Number(p.w_bits), label: 'int' + p.w_bits, scope: '', source: 'flatquant.w_bits', fullCoverage: pCoverage });
+          if (p.a_bits) acc.acts.push({ bits: Number(p.a_bits), label: 'int' + p.a_bits, scope: '', source: 'flatquant.a_bits', fullCoverage: pCoverage });
         }
       }
       if (p.type === 'dynamic_cache' && p.qconfig && p.qconfig.dtype) {
-        acc.cache.push({ bits: dtypeBits(p.qconfig.dtype), label: p.qconfig.dtype, scope: p.qconfig.scope, source: 'dynamic_cache.qconfig' });
+        acc.cache.push({ bits: dtypeBits(p.qconfig.dtype), label: p.qconfig.dtype, scope: p.qconfig.scope, source: 'dynamic_cache.qconfig', fullCoverage: pCoverage });
       }
       if (p.type === 'fa3_quant') {
         if (p.qconfig && p.qconfig.dtype) {
-          acc.fa.push({ bits: dtypeBits(p.qconfig.dtype), label: p.qconfig.dtype, scope: p.qconfig.scope, source: 'fa3_quant.qconfig' });
+          acc.fa.push({ bits: dtypeBits(p.qconfig.dtype), label: p.qconfig.dtype, scope: p.qconfig.scope, source: 'fa3_quant.qconfig', fullCoverage: pCoverage });
         }
         if (p.details && typeof p.details === 'object') {
           ['fa_q', 'fa_k', 'fa_v'].forEach(function (k) {
             var q = p.details[k];
-            if (q && q.dtype) acc.fa.push({ bits: dtypeBits(q.dtype), label: q.dtype, scope: q.scope, source: 'fa3_quant.details.' + k });
+            if (q && q.dtype) acc.fa.push({ bits: dtypeBits(q.dtype), label: q.dtype, scope: q.scope, source: 'fa3_quant.details.' + k, fullCoverage: pCoverage });
           });
         }
       }
@@ -1181,11 +1200,12 @@
 
   function memoryMetricHtml(title, sum, emptyText, absText) {
     var ratioPct = sum ? Math.round(sum.maxRatio * 100) : 100;
-    var sub = sum ? (absText || ('量化后约为 FP16 的 ' + ratioText(sum))) : emptyText;
+    var scoped = !!(sum && sum.fullCoverage === false);
+    var sub = sum ? (absText || ((scoped ? '覆盖层量化后约为 FP16 的 ' : '量化后约为 FP16 的 ') + ratioText(sum))) : emptyText;
     return '<div class="rcp-benefit-metric' + (sum ? '' : ' empty') + '">' +
       '<div class="rcp-benefit-metric-head"><span>' + esc(title) + '</span><b>' + esc(savingText(sum)) + '</b></div>' +
       '<div class="rcp-memory-bar"><i style="width:' + ratioPct + '%"></i></div>' +
-      '<div class="rcp-memory-scale"><span>量化后 ' + esc(ratioText(sum)) + '</span><span>FP16 100%</span></div>' +
+      '<div class="rcp-memory-scale"><span>' + (scoped ? '覆盖层量化后 ' : '量化后 ') + esc(ratioText(sum)) + '</span><span>FP16 100%</span></div>' +
       '<small>' + esc(sub) + '</small></div>';
   }
 
@@ -1202,9 +1222,13 @@
     var fp16Gb = params * 2;
     var weightAbs = '';
     if (est.weight) {
-      var lowGb = fp16Gb * est.weight.minRatio;
-      var highGb = fp16Gb * est.weight.maxRatio;
-      weightAbs = gbValue(fp16Gb) + ' GB → ' + (est.weight.exact ? gbValue(lowGb) : gbValue(lowGb) + '–' + gbValue(highGb)) + ' GB（仅权重）';
+      if (!est.weight.fullCoverage) {
+        weightAbs = '仅统计 include/exclude 覆盖的量化层；整模型权重节省低于该比例';
+      } else {
+        var lowGb = fp16Gb * est.weight.minRatio;
+        var highGb = fp16Gb * est.weight.maxRatio;
+        weightAbs = gbValue(fp16Gb) + ' GB → ' + (est.weight.exact ? gbValue(lowGb) : gbValue(lowGb) + '–' + gbValue(highGb)) + ' GB（仅权重）';
+      }
     }
 
     var perfRows = buildPerfRows(est);
@@ -1227,7 +1251,7 @@
 
     host.innerHTML =
       '<div class="rcp-benefit-grid">' +
-        memoryMetricHtml('权重显存', est.weight, '未配置线性权重量化', weightAbs) +
+        memoryMetricHtml(est.weight && est.weight.fullCoverage === false ? '量化层权重显存' : '权重显存', est.weight, '未配置线性权重量化', weightAbs) +
         memoryMetricHtml('KV Cache 显存', est.cache, '未启用 dynamic_cache；长上下文无缓存压缩收益') +
       '</div>' +
       '<div class="rcp-perf-title"><span>性能收益画像</span><em>结构潜力 · 非实测加速比</em></div>' +
@@ -1240,8 +1264,8 @@
     var est = estimateBenefits(recipe);
     var rows = buildPerfRows(est);
     var parts = [];
-    if (est.weight) parts.push('权重' + savingText(est.weight));
-    if (est.cache) parts.push('KV' + savingText(est.cache));
+    if (est.weight) parts.push((est.weight.fullCoverage === false ? '局部权重' : '权重') + savingText(est.weight));
+    if (est.cache) parts.push((est.cache.fullCoverage === false ? '局部KV' : 'KV') + savingText(est.cache));
     if (est.sparseRatio) parts.push('稀疏' + Math.round(est.sparseRatio * 100) + '%');
     parts.push('Decode ' + rows[0].score + '/5');
     return parts.join(' · ');
