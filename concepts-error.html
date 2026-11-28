@@ -18,9 +18,9 @@
     <div class="page-head">
       <div class="eyebrow">Concepts · 第 4 / 5 站</div>
       <h1>误差与控制</h1>
-      <p class="lead">两课：误差怎样传播到输出，以及按代价选择控制手段。</p>
+      <p class="lead">本节包含两项内容：局部量化误差如何传播至模型输出，以及如何权衡代价选择控制手段。</p>
       <div class="meta"><span class="badge lv-start">入门</span><a class="badge ghost" href="concepts.html">← 学习路径</a></div>
-<div class="learning-route"><a href="concepts-objects.html">找对象</a><i>→</i><a href="concepts-number.html">理解数值</a><i>→</i><a href="concepts-granularity.html">配置参数</a><i>→</i><a class="on" href="concepts-error.html">控制误差</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
+<div class="learning-route"><a href="concepts-objects.html">量化对象</a><i>→</i><a href="concepts-number.html">数值与映射</a><i>→</i><a href="concepts-granularity.html">粒度与参数</a><i>→</i><a class="on" href="concepts-error.html">误差与控制</a><i>→</i><a href="concepts-scheme.html">组成方案</a></div></div>
 
     <div class="split">
       <aside class="toc" id="toc"><div class="t">本站课节</div><a href="#c9">06 误差与传播</a>
@@ -91,7 +91,7 @@
             </div>
             <figcaption>图 7 · <b><span class="qt" data-term="sensitivity">敏感度分数</span>只用于同一次分析内排序</b>，不同配置之间不可直接比较</figcaption>
           </figure><p>排序不是任务精度损失的绝对值。回退后应重新评测完整模型。</p></details>
-<div class="lesson-takeaway"><b>控制误差是一组取舍，没有只看位数的统一最优解。</b>先建立浮点基线，一次改变一个因素，用留出数据验证，避免把校准集上的改善当成最终收益。</div>
+<div class="lesson-takeaway"><b>误差控制需要在精度与开销之间权衡，不存在仅凭位宽即可确定的统一最优解。</b>先建立浮点基线，一次改变一个因素，用留出数据验证，避免把校准集上的改善当成最终收益。</div>
 <p class="small muted">算法细节：<a href="methods.html">方法与机制</a> · <a href="algorithms.html#algo-o-smoothquant">SmoothQuant</a> · <a href="algorithms.html#algo-o-quarot">QuaRot</a> · <a href="algorithms.html#algo-s-layer-mse">层级 MSE</a></p>
 </section>
       </div>
@@ -116,11 +116,11 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=9"></script>
+<script src="assets/data.js?v=10"></script>
 <script src="assets/quant-math.js?v=1"></script>
 <script src="assets/vendor/d3.v7.min.js"></script>
 <script src="assets/quantviz.js?v=4"></script>
-<script src="assets/concepts-viz.js?v=11"></script>
+<script src="assets/concepts-viz.js?v=12"></script>
 <script src="assets/site.js?v=21"></script>
 </body>
 </html>

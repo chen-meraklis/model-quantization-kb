@@ -94,14 +94,14 @@ function quantTour(a,b){
   return compile([
     {id:'quant-map',name:'落点',title:'量化落点',duration:8,cues:[
       {at:0,overview:true,targets:[null,null],caption:'同一套 block 里，只有矩阵乘值得量化：橙色线性层、紫色专家、青色注意力、蓝色 KV Cache，其余留在 BF16。'},
-      {at:4,targets:orders,title:'投影层',caption:'QKV/O 投影是 W8A8 的主要对象；对标准 softmax 注意力，QKᵀ 与 PV 还能再降到 FP8；线性注意力则只压投影层。'},
+      {at:4,targets:orders,title:'投影层',caption:'QKV/O 投影是 W8A8 的主要对象；对标准 softmax 注意力，QKᵀ 与 PV 还能再降到 FP8；线性注意力则仅量化投影层。'},
     ]},
     {id:'quant-attention',name:'注意力',title:'注意力与缓存',duration:9,cues:[
       {at:0,targets:quantTargets(a,b,'attn'),caption:'FP8 让标准注意力的矩阵乘算力减半，误差靠动态缩放吸收；它不取代 KV Cache 的位宽选择。'},
       {at:4,targets:quantTargets(a,b,'memory','attn'),title:'KV Cache',caption:'KV Cache 随上下文线性增长，是长文本显存的主要来源；先压缩再降位宽，两层收益可以叠加。'},
     ]},
     {id:'quant-experts',name:'专家',title:'专家层',duration:8,cues:[
-      {at:0,targets:quantTargets(a,b,'moe'),caption:'MoE 专家权重占参数总量的九成以上，W4A8 把权重压到 1/4，显存收益最大。'},
+      {at:0,targets:quantTargets(a,b,'moe'),caption:'MoE 专家权重占参数总量的九成以上，W4A8 将权重压缩至 1/4，显存收益最为显著。'},
       {at:4,targets:quantTargets(a,b,'moe'),closer:true,title:'校准重点',caption:'误差集中在本步被激活的少数专家上；group 缩放与逐通道校准比全局一个 scale 更稳。'},
     ]},
     {id:'quant-output',name:'数值',title:'输出与浮点保留',duration:8,cues:[

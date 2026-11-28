@@ -162,7 +162,7 @@
               </svg>
               <p class="stat">把搜索上界放宽到观测范围之外。</p>
               <div class="meta"><span class="badge cat">NVFP4 等极低比特</span></div>
-              <p class="cost"><b>代价</b> 可能把区间放得过宽，需与评测一起验证。</p>
+              <p class="cost"><b>代价</b> 可能使量化区间过宽，需结合评测结果验证。</p>
             </div>
           </div>
 
@@ -265,7 +265,7 @@
           <div class="callout note">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
-              <b>缓存怎么算</b>
+              <b>缓存写入与读取流程</b>
               <p>写入设备缓存时压缩 K/V，读取时按注意力内核要求还原或直接参与低精度计算。体积随序列变长。</p>
             </div>
           </div>
@@ -347,7 +347,7 @@
 }</code></pre>
               <div class="md-field-chips" data-md="chips"></div>
             </div>
-            <div class="md-anatomy-insp" data-md="md6insp" aria-live="polite"><p class="md-anatomy-hint">点选字段查看约束。</p></div>
+            <div class="md-anatomy-insp" data-md="md6insp" aria-live="polite"><p class="md-anatomy-hint">点击字段可查看对应约束。</p></div>
           </div>
           <details class="fold" style="margin-top:16px">
             <summary>展开全部字段约束表</summary>
@@ -420,7 +420,7 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=9"></script>
+<script src="assets/data.js?v=10"></script>
 <script src="assets/site.js?v=21"></script>
 <script src="assets/methods.js?v=1"></script>
 </body>

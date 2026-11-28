@@ -168,7 +168,7 @@
     return lo + (hi - lo) * (t / n);
   }
 
-  /* 对称 minmax 用的格点。INT8 只用 −127…127，−128 留给手动翻位。q 是 ŵ = q × scale 里的 q。 */
+  /* 对称 minmax 用的格点。INT8 只用 −127…127，−128 留给手动翻转比特位。q 是 ŵ = q × scale 里的 q。 */
   function quantGrid(fmt, opt, amin, amax) {
     var src = codebook(fmt, opt);
     var levels = [];

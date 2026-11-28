@@ -51,7 +51,7 @@ export const QUANT_LEGEND = [
 const DETAIL = {
   w4a8: {
     tensor: '路由专家权重 · group 128 · 激活 INT8',
-    effect: '专家参数通常占参数总量的九成以上，权重压到 1/4 的显存收益最大；group 缩放配合 GPTQ / AWQ 补偿误差。',
+    effect: '专家参数通常占参数总量的九成以上，权重压缩至 1/4 的显存收益最为显著；group 缩放配合 GPTQ / AWQ 补偿误差。',
   },
   w8a8: {
     tensor: '线性层权重 · per-channel · 激活 per-token',

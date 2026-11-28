@@ -25,7 +25,7 @@
       diagTitle: '图解 · 准入判断与路径分流',
       diagSub: '确认支持矩阵 → 选择执行路径',
       diagFoot: '未建立同集同参的浮点基线前，不要开始对比量化收益。',
-      actions: ['查支持矩阵锁定 model_type × quant_type × 引擎', '同测评集跑通浮点基线与验收阈值', '已验证走一键量化；未验证进调优流程'],
+      actions: ['查支持矩阵锁定 model_type × quant_type × 引擎', '在相同评测集上完成浮点基线验证并确定验收阈值', '已验证走一键量化；未验证进调优流程'],
       outputs: ['MODEL_TYPE / QUANT_TYPE / --tags', '浮点基线报告与阈值', '目标导出格式选型'],
       warn: '未传 --config 与 --quant_type 时默认按 w8a8 匹配；未验证组合不保证精度。',
       cta: { label: '查看量化模式矩阵', href: 'modes.html' }
@@ -91,11 +91,11 @@
       cta: { label: '查看 Qwen3-32B 调优阶梯', href: 'benchmarks.html#b-tune' }
     },
     s8: {
-      headline: '压低量化耗时与显存，规划推理并行策略',
+      headline: '降低量化耗时与显存占用，规划推理并行策略',
       diagTitle: '图解 · 量化期与推理期双侧性能调优',
       diagSub: '算力/显存受限时调整调度与并行',
       diagFoot: '多卡加速与显存收益依赖具体算法是否支持并行，不可套用固定倍数。',
-      actions: ['多卡使用 DP 或专家并行（EP 按本地专家数降显存）', '耗时/显存吃紧时慎用带迭代训练的算法（AutoRound/TLQ）', '推理侧配合图模式、张量并行与 CPU-NPU 亲和绑核'],
+      actions: ['多卡使用 DP 或专家并行（EP 按本地专家数降显存）', '耗时或显存受限时，慎用带迭代训练的算法（AutoRound / TLQ）', '推理侧配合图模式、张量并行与 CPU-NPU 亲和绑核'],
       outputs: ['耗时与峰值显存记录', '并行设备分配方案', '推理侧图模式与绑核参数'],
       warn: '模型级 MSE 分析与 model_wise 整模型模式极易 OOM，注意缩减校准批大小。',
       cta: { label: '查看资源与并发数据', href: 'benchmarks.html#b-cost' }
@@ -145,8 +145,8 @@
       brief: '一次性叠加旋转 + 多种抑制 + 混合位宽 + 自动回退，出问题后无法定位是哪一环失效。',
       diagTitle: '图解 · 最小闭环 vs 过度叠加',
       diagSub: '推荐的渐进调优节奏',
-      diagFoot: '先用已验证的标准配方跑通端到端，再一次只改一个变量做消融。',
-      actions: ['首轮使用一键最佳实践或标准 W8A8 模板跑通全链路', '精度不达标再按「抑制 → 粒度 → 校准 → 回退」逐项叠加'],
+      diagFoot: '先使用已验证的标准配方完成端到端流程，再每次仅调整单一变量进行消融验证。',
+      actions: ['首轮使用一键最佳实践或标准 W8A8 模板走通全链路', '精度不达标再按「抑制 → 粒度 → 校准 → 回退」逐项叠加'],
       outputs: ['干净的对照组记录', '可定位的单变量增益'],
       warn: '两种激活补偿串联可能互相破坏等价变换假设，造成精度不升反降。',
       cta: { label: '查看算法组合原则', href: 'practices.html#p2' }
@@ -314,7 +314,7 @@
 
       case 'g1':
         return '<svg viewBox="0 0 560 146" role="img" aria-label="缺少浮点基线对比图">' + defs +
-          box(14, 16, 240, 52, '#fef3f2', '#f3c6c2', '× 跳过基线直接量化', '仅有量化分，无法判断是否掉点', '#b42318') +
+          box(14, 16, 240, 52, '#fef3f2', '#f3c6c2', '× 跳过基线直接量化', '仅有量化分数，无法判断精度是否下降', '#b42318') +
           box(14, 82, 240, 52, '#edf7f1', '#bfe2ce', '√ 先测同集同参基线', '确立精度/延迟基准与验收底线', '#1d7a4c') +
           ar('M258,42 L308,42') + ar('M258,108 L308,108') +
           box(312, 16, 234, 52, '#fff', '#e4e7ec', '结果不可比 → 只能重跑', '浪费整轮量化与部署时间', '#b42318') +
@@ -324,7 +324,7 @@
       case 'g2':
         return '<svg viewBox="0 0 560 146" role="img" aria-label="配置复杂度对比图">' + defs +
           box(14, 16, 240, 52, '#fef3f2', '#f3c6c2', '× 起步全量叠加多策略', '旋转+平滑+混精+回退同时上', '#b42318') +
-          box(14, 82, 240, 52, '#edf7f1', '#bfe2ce', '√ 最小可用配方先行', '先跑通标准基线，再单变量迭代', '#1d7a4c') +
+          box(14, 82, 240, 52, '#edf7f1', '#bfe2ce', '√ 最小可用配方先行', '先完成标准基线验证，再单变量迭代', '#1d7a4c') +
           ar('M258,42 L308,42') + ar('M258,108 L308,108') +
           box(312, 16, 234, 52, '#fff', '#e4e7ec', '故障域无限扩大', '出乱码时无法定位失效环节', '#b42318') +
           box(312, 82, 234, 52, '#fff', '#bfe2ce', '问题边界清晰可控', '逐项验证增益，不引入负优化', '#1d7a4c') +
@@ -468,7 +468,7 @@
       '<ul class="pl-bullets">' + info.actions.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>' +
       '<div class="pl-fact-box"><div class="pl-fact-k"><i style="background:#1d7a4c"></i>交付产物</div>' +
       '<div class="pl-tags">' + info.outputs.map(function (o) { return '<span class="pl-tag">' + esc(o) + '</span>'; }).join('') + '</div></div>' +
-      '<div class="pl-fact-box ' + (isGate ? 'is-danger' : 'is-warn') + '"><div class="pl-fact-k"><i style="background:' + (isGate ? '#b42318' : '#b26a00') + '"></i>避坑边界</div>' +
+      '<div class="pl-fact-box ' + (isGate ? 'is-danger' : 'is-warn') + '"><div class="pl-fact-k"><i style="background:' + (isGate ? '#b42318' : '#b26a00') + '"></i>注意事项与边界</div>' +
       '<div style="font-size:13px;line-height:1.55">' + esc(info.warn) + '</div></div>' +
       cmdHtml + relHtml +
       '</div></div>';
