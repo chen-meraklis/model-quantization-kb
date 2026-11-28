@@ -238,6 +238,10 @@
   .md-obs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md-anatomy { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 700px) {
+  .md-gptq { overflow-x: auto; overflow-y: hidden; }
+  .md-gptq-head, .md-gptq-panel, .md-gptq-step { min-width: 720px; }
+}
 @media (max-width: 620px) {
   .md-obs-grid { grid-template-columns: minmax(0, 1fr); }
   .md-matrix-legend .tip { margin-left: 0; width: 100%; }
