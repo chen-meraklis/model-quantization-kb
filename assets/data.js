@@ -436,7 +436,7 @@ const RAW = [
  lim:'static_scale∈{8,15,32768}，缺省/非法回退 8；尚无 lab_practice 最佳实践；DSpark MTP 以 exclude 排除。',
  cfg:'Q/K/V: hif8 / per_tensor 或 per_head / symmetric；method: minmax 或 static（ext.static_scale）',
  src:'api_reference/config/processor/fa3_quant.md'},
-{id:'a-minmax',name:'MinMax 最小最大值量化',en:'MinMax',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,
+{id:'a-minmax',name:'MinMax 最小最大值量化',en:'MinMax',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,viz:'gridmap',
  p:'以张量观测到的最小/最大值确定量化区间，直接由边界计算 scale 与可选 zero-point；不主动裁剪尾部，粒度可为 per-tensor / per-channel / per-group。',
  pros:'实现简单确定；统计开销极低；易硬件实现；支持对称与非对称。',
  cons:'对离群值与极值敏感；单个异常批次可永久抬大步长；低比特主体分辨率下降。',
@@ -448,7 +448,7 @@ const RAW = [
  cfg:'act: per_token / int8 / symmetric / minmax；weight: per_channel / int8 / symmetric / minmax',
  src:'knowledge_base/quantization_algorithms/minmax/term_minmax.md'},
 
-{id:'a-linear',name:'Linear Quant 线性量化',en:'Linear Quant',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,
+{id:'a-linear',name:'Linear Quant 线性量化',en:'Linear Quant',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,viz:'gridmap',
  p:'用 scale 与零点把连续浮点值映射到有限离散格点：q = clip(round(x/S)+Z, Qmin, Qmax)，反量化 x ≈ S(q-Z)；覆盖线性层权重与激活。',
  pros:'通用基础载体；粒度可调；支持静态/动态；可承载 MinMax、Histogram、SSZ、GPTQ 等方法。',
  cons:'细粒度增加尺度元数据与算子约束；范围过大或过小分别带来舍入与裁剪误差。',
@@ -460,7 +460,7 @@ const RAW = [
  cfg:'act: per_token/int8/symmetric/minmax；weight: per_channel/int8/symmetric/minmax；include: ["*"]',
  src:'knowledge_base/quantization_algorithms/linear_quant/term_linear_quant.md'},
 
-{id:'a-hist',name:'Histogram 直方图激活量化',en:'Histogram',axis:'对象',cat:'算法',steps:['s5','s6','s7'],risk:2,cost:2,
+{id:'a-hist',name:'Histogram 直方图激活量化',en:'Histogram',axis:'对象',cat:'算法',steps:['s5','s6','s7'],risk:2,cost:2,viz:'gridmap',
  p:'先统计激活直方图，再比较不同截断边界下的量化误差，以少量 clipping 换取主体分辨率；实现使用 2048-bin，支持 L2 与 KL 度量。',
  pros:'过滤离群值；分布感知强于 MinMax；支持 L2 与 KL；自适应搜索截断。',
  cons:'仅支持激活值；仅静态需校准；bin 近似与跨批重映射有误差；阈值不可跨配置复用。',
@@ -484,7 +484,7 @@ const RAW = [
  cfg:'method: gptq；ext.block_size: 128；ext.group_size: 128；symmetric: true',
  src:'knowledge_base/quantization_algorithms/gptq/term_gptq.md'},
 
-{id:'a-ssz',name:'SSZ 平滑尺度零点量化',en:'SSZ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:3,cost:2,
+{id:'a-ssz',name:'SSZ 平滑尺度零点量化',en:'SSZ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:3,cost:2,viz:'iterative',
  p:'在固定整数码与重估量化参数之间交替迭代：对称时 s = Σw·q / Σq²，非对称解正规方程得 (s,b)，用最小二乘求更优 scale / zero-point。',
  pros:'迭代优化；最小二乘闭式；逐通道贪心只接受改善；INT4 友好。',
  cons:'非凸、无全局最优保证；权重接近均匀时收益有限；迭代增加耗时。',
@@ -496,7 +496,7 @@ const RAW = [
  cfg:'dtype: int4（W4A8）；scope: per_channel；symmetric: true；ext.step: 10',
  src:'knowledge_base/quantization_algorithms/ssz/term_ssz.md'},
 
-{id:'a-autoround',name:'AutoRound 可训练舍入',en:'AutoRound',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:3,cost:4,
+{id:'a-autoround',name:'AutoRound 可训练舍入',en:'AutoRound',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:3,cost:4,viz:'iterative',
  p:'以 SignSGD 在块级对权重舍入偏移做连续松弛训练，目标是降低层输出重构误差；训练收敛后把偏移固化为确定性的整数舍入决策。',
  pros:'4bit 等超低比特下重构误差显著低于纯舍入；块级并行；可与平滑、范围优化串联。',
  cons:'需反向传播，显存与耗时显著高于 GPTQ/SSZ；学习率与迭代步数需调；不收敛时需回退。',
@@ -520,7 +520,7 @@ const RAW = [
  cfg:'method: tlq；ext 中的 OP 管线与训练超参见 usage 文档',
  src:'knowledge_base/quantization_algorithms/trainable_linear_quant/term_trainable_linear_quant.md'},
 
-{id:'a-hqq',name:'HQQ 半二次分裂量化',en:'HQQ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,
+{id:'a-hqq',name:'HQQ 半二次分裂量化',en:'HQQ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,viz:'iterative',
  p:'把量化误差最小化拆成半二次分裂的近端迭代：交替更新量化参数（scale / offset）与辅助变量，迭代求解，无需校准数据。',
  pros:'免校准，无校准数据时也可完成权重量化；迭代采用闭式更新，开销较低，适用于 W8A16 场景。',
  cons:'只利用权重自身分布，缺少激活侧信息；极低比特收益有限。',
@@ -532,7 +532,7 @@ const RAW = [
  cfg:'weight: int8 / per_channel；method: hqq',
  src:'knowledge_base/quantization_algorithms/hqq/term_hqq.md'},
 
-{id:'a-mseround',name:'MSE_Round 指数择优舍入',en:'MSE_Round',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,
+{id:'a-mseround',name:'MSE_Round 指数择优舍入',en:'MSE_Round',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:2,cost:1,viz:'iterative',
  p:'按 block 分别以 ceil 与 floor 计算 shared exponent，各自量化后比较 MSE，择优保留误差更小的一组。',
  pros:'仅多一次比较，额外开销低；缓解 floor 缩放带来的精度损失。',
  cons:'只优化 E8M0 块指数取整环节，不改变块尺寸与位宽。',
@@ -700,7 +700,7 @@ const RAW = [
  cfg:'知识库尚未给出统一数值。',
  src:'本知识库方法页对专家剪枝边界的说明；无实测案例'},
 
-{id:'o-quarot',name:'QuaRot 正交旋转平滑',en:'QuaRot',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,
+{id:'o-quarot',name:'QuaRot 正交旋转平滑',en:'QuaRot',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,viz:'rotation',
  p:'对权重与激活施加正交旋转矩阵（如 Hadamard 变换），把集中于少数通道的离群能量摊薄到全维度，使后续线性量化更易表示。',
  pros:'离群抑制收益明显；可独立使用或与 Flex Smooth Quant 串联；不依赖训练。',
  cons:'对模型结构适配要求高（残差、Norm、Attention 均需插入旋转）；旋转增加推理算力。',
@@ -712,7 +712,7 @@ const RAW = [
  cfg:'process: quarot；ext.rotation 见 usage 文档',
  src:'knowledge_base/quantization_algorithms/quarot/term_quarot.md'},
 
-{id:'o-adapt-rotation',name:'Adapt Rotation 自适应旋转',en:'Adapt Rotation',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:3,
+{id:'o-adapt-rotation',name:'Adapt Rotation 自适应旋转',en:'Adapt Rotation',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:3,viz:'rotation',
  p:'在 QuaRot 基础上，用校准数据迭代优化 Hadamard 旋转矩阵参数，使旋转后的激活分布更贴合量化网格，进一步提升低比特精度。',
  pros:'比固定旋转更贴合实际分布；低比特收益更高；可作为 LAOS 前置步骤。',
  cons:'需迭代优化，耗时高于 QuaRot；对校准数据质量敏感。',
@@ -724,7 +724,7 @@ const RAW = [
  cfg:'process: adapt_rotation；ext.iters 见 usage 文档',
  src:'knowledge_base/quantization_algorithms/adapt_rotation/term_adapt_rotation.md'},
 
-{id:'o-smoothquant',name:'SmoothQuant 协同缩放',en:'SmoothQuant',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:2,cost:1,
+{id:'o-smoothquant',name:'SmoothQuant 协同缩放',en:'SmoothQuant',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:2,cost:1,viz:'outlier',
  p:'按通道把激活的离群幅度按比例迁移到权重上：激活除以缩放因子 s、权重乘以 s，数学等价但显著压平激活尾部，使激活更易量化。',
  pros:'实现简单、开销极低；通用性强；可与其他算法叠加。',
  cons:'缩放因子依赖激活统计；迁移过度会增加权重离群；对极端尾部抑制有限。',
@@ -736,7 +736,7 @@ const RAW = [
  cfg:'process: smooth_quant；ext.alpha 见 usage 文档',
  src:'knowledge_base/quantization_algorithms/smooth_quant/term_smooth_quant.md'},
 
-{id:'o-iterative-smooth',name:'Iterative Smooth 迭代平滑',en:'Iterative Smooth',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,
+{id:'o-iterative-smooth',name:'Iterative Smooth 迭代平滑',en:'Iterative Smooth',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,viz:'outlier',
  p:'在 SmoothQuant 式通道缩放的基础上迭代多轮：每轮根据当前量化误差重新估计缩放因子，逐步细化对分布尾部与主体区的调整。',
  pros:'复杂分布下比单次平滑更精细；可逐层自适应。',
  cons:'迭代增加量化耗时；存在过拟合校准集的风险；参数需调。',
@@ -784,7 +784,7 @@ const RAW = [
  cfg:'process: kv_smooth；ext 参数见 usage 文档',
  src:'knowledge_base/quantization_algorithms/kv_smooth/term_kv_smooth.md'},
 
-{id:'o-awq',name:'AWQ 激活感知权重量化',en:'AWQ',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,
+{id:'o-awq',name:'AWQ 激活感知权重量化',en:'AWQ',axis:'目的',cat:'抑制',steps:['s4','s5','s7'],risk:3,cost:2,viz:'outlier',
  p:'基于激活值统计特征识别重要权重通道，通过逐通道缩放保护显著通道，并在缩放系数上做网格搜索以最小化量化误差。',
  pros:'仅保护关键通道，开销与精度收益比更优；无需反向传播；可与 SSZ 组合为 Flex AWQ SSZ。',
  cons:'缩放粒度受限；搜索步长影响效果；对极端离群仍需其他抑制。',
