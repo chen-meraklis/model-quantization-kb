@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大模型量化知识库 · 首页</title>
 <meta name="description" content="用三个问题理解模型量化：什么是量化、有什么作用、怎样完成量化。用一个数值和一张存储图建立直觉，再按需深入学习。">
-<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/site.css?v=26">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<link rel="stylesheet" href="assets/wf/quant-hero.css?v=10">
+<link rel="stylesheet" href="assets/wf/quant-hero.css?v=11">
 </head>
 <body data-page="home">
 
@@ -24,7 +24,7 @@
 
         <p class="home-question"><span>01</span> 什么是量化？先看一个数。</p>
 <div class="cta">
-          <a class="btn primary" href="concepts.html">深入学习八个核心概念 →</a>
+          <a class="btn primary" href="concepts.html">系统学习核心概念 →</a>
           <a class="btn line" href="runtime.html">探索二维架构与运行流程</a>
         </div>
         <div class="hero-quick" aria-label="常用功能直达">
@@ -106,8 +106,8 @@
             <input id="memB" type="range" min="1" max="8" step="1" value="1" data-mem-batch>
           </div>
         </div>
-      </details><figcaption>仅合计权重载荷、一份 [batch, sequence, hidden] 中间激活和全层 KV；不代表运行峰值，未计 scale、其他激活、工作区与内存管理开销。位宽选项用于说明存储关系，不保证每种组合都可部署。GB 使用十进制。</figcaption></figure>
-<div class="home-benefits"><div><b>W · 参数更轻</b><p>减少权重存储与读取；带宽受限且内核适配时，生成可能更快。</p></div><div><b>A · 中间数据更轻</b><p>减少部分激活的存储和搬运；与权重及内核配合，才可能加速矩阵计算。</p></div><div><b>KV · 历史更省空间</b><p>缓存占用降低，可支持更长上下文或更多并发；速度收益依赖读写与转换成本。</p></div></div>
+      </details><details class="home-settings"><summary>估算口径与限制</summary><p class="home-caveat">仅合计权重载荷、一份 [batch, sequence, hidden] 中间激活和全层 KV；不代表运行峰值，未计 scale、其他激活、工作区与内存管理开销。位宽选项用于说明存储关系，不保证每种组合都可部署。GB 使用十进制。</p></details><figcaption>简化估算：只合计权重、一份中间激活与全层 KV，不代表运行峰值。</figcaption></figure>
+<ul class="home-benefits"><li><b>W · 参数更轻</b>减少权重存储与读取；带宽受限且内核适配时，生成可能更快。</li><li><b>A · 中间数据更轻</b>减少部分激活的存储和搬运；与权重及内核配合，才可能加速矩阵计算。</li><li><b>KV · 历史更省空间</b>缓存占用降低，可支持更长上下文或更多并发；速度收益依赖读写与转换成本。</li></ul>
 <p class="home-note">位宽缩小几倍，不等于模型就快几倍。比较相同硬件与负载下的延迟、吞吐和峰值显存。<a href="hardware.html#h-performance">查看性能收益的条件 →</a></p>
 </section>
 <section class="block" id="how"><h2><span class="num">03</span>怎么量化？完成这三步</h2>
@@ -115,6 +115,13 @@
 </section>
 <section class="block" id="catalog">
       <h2>接下来，按需要深入</h2>
+      <div class="goal-grid" aria-label="带着问题直达">
+        <a class="goal" href="modes.html#m-bottleneck"><b>显存不够</b><span>量化模式 · 按瓶颈选择</span></a>
+        <a class="goal" href="hardware.html#h-performance"><b>速度上不去</b><span>硬件与部署 · 性能收益条件</span></a>
+        <a class="goal" href="practices.html#p4"><b>精度掉了</b><span>工程实践 · 失败模式对照</span></a>
+        <a class="goal" href="methods.html#md5"><b>长上下文 / 大并发</b><span>方法与机制 · KV Cache 量化</span></a>
+        <a class="goal" href="hardware.html#h-choose"><b>昇腾上落地</b><span>硬件与部署 · 从引擎倒推格式</span></a>
+      </div>
       <div class="catalog-group" id="category-basics">
       <h3>基础理解</h3>
       <p>看懂量化改变了什么，以及误差从模型的哪里进入。</p>
@@ -154,7 +161,7 @@
   <div class="wrap">
     <div class="fcol">
       <b>大模型量化知识库</b>
-      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+      内容整理自公开技术资料与开源实现；量化示例与部署约束以昇腾 / msmodelslim 为主要参考，其他生态以对应版本文档为准。
     </div>
     <div class="fcol">
       <b>站内导航</b>
@@ -175,6 +182,6 @@
 <script src="assets/quant-math.js?v=1"></script>
 <script src="assets/wf/quant-hero.js?v=13"></script>
 <script src="assets/memviz.js?v=4"></script>
-<script src="assets/site.js?v=20"></script>
+<script src="assets/site.js?v=21"></script>
 </body>
 </html>

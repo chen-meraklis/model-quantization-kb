@@ -427,6 +427,7 @@ pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
   background: linear-gradient(90deg, var(--brand-4), transparent);
 }
 .toc .sub-link { padding-left: 22px; font-size: 12.5px; }
+.toc .toc-note { margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--ink-4); }
 .toc-toggle { display: none; }
 
 /* ---------- 15. 流程 / 步骤 ---------- */
@@ -900,7 +901,7 @@ body.cmdk-open { overflow: hidden; }
     border: 1px solid var(--line); border-radius: var(--radius-md); background: #fff;
     overflow: hidden; font-size: 13px;
   }
-  .toc .t { display: none; }
+  .toc .t, .toc .toc-note { display: none; }
   .toc-toggle {
     display: flex; align-items: center; gap: 8px; width: 100%;
     padding: 12px 16px; border: 0; background: #fff; cursor: pointer;
@@ -1052,6 +1053,9 @@ section.block > p:first-of-type:not([class]) {
   margin: -4px 0 18px; line-height: 1.7;
 }
 .section-lead strong { color: var(--ink); font-weight: 650; }
+
+/* 正文行宽：中文一行约 40–44 字；表格与图表仍占满版心 */
+section.block > p { max-width: 44em; }
 
 /* 27.2 可视化卡片：所有示意图的统一容器 */
 .vz {
@@ -1269,6 +1273,8 @@ details.fold > summary::before {
 details.fold[open] > summary::before { content: "▾"; }
 details.fold[open] > summary { border-bottom: 1px solid var(--line-2); }
 details.fold .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+details.fold > .motion { margin: 0; padding: 14px 18px 12px; border: 0; border-radius: 0; box-shadow: none; }
+section.block > details.fold:last-child { margin-bottom: 0; }
 
 /* 27.13 窄屏：图区横滚 + 图头换行，避免正文被撑破 */
 .scroll-hint { display: none; }
@@ -1441,6 +1447,35 @@ details.fold .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: n
   transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast);
 }
 .hero-quick a:hover { border-color: #b9d3e8; color: var(--brand); background: var(--brand-4); }
+
+/* 长页无侧栏目录时，页头下方的一行章节入口 */
+.page-jumps {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: -8px 0 30px; font-size: 13px; color: var(--ink-3);
+}
+.page-jumps > span { color: var(--ink-4); font-size: 12px; font-weight: 600; }
+.page-jumps a {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: var(--pill);
+  border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  transition: border-color var(--t-fast), color var(--t-fast), background var(--t-fast);
+}
+.page-jumps a b { font: 600 12px var(--mono); color: var(--brand-2); }
+.page-jumps a:hover { border-color: #b9d3e8; color: var(--brand); background: var(--brand-4); }
+
+/* 首页目录：按问题直达的一行入口（问题 → 对应章节） */
+.goal-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 24px; }
+.goal {
+  display: block; min-width: 0; padding: 14px 14px 13px;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-xs);
+  transition: border-color var(--t-fast), background var(--t-fast), transform var(--t-fast);
+}
+.goal b { display: block; font-size: 15.5px; font-weight: 650; color: var(--ink); line-height: 1.35; }
+.goal span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
+.goal:hover { border-color: #c3d5e4; background: var(--brand-4); transform: translateY(-1px); color: inherit; }
+@media (max-width: 1100px) { .goal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .goal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .goal-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .cell-na {
   display: inline-block; color: var(--ink-4); font-family: var(--mono);

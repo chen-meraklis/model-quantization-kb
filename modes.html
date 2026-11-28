@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化模式 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化模式全量清单：线性层、KVCache 与注意力量化模式，以及组合约束与取舍决策。">
-<link rel="stylesheet" href="assets/site.css?v=25">
+<link rel="stylesheet" href="assets/site.css?v=26">
 </head>
-<body data-page="modes" data-crumb="量化模式">
+<body data-page="modes" data-crumb="量化模式" data-jumps>
 
 <header id="siteHeader"></header>
 <div id="crumbs"></div>
@@ -54,7 +54,7 @@
       <h3 class="sub">2.4 FA 量化（组合模式）</h3>
       <p class="small muted">FA 量化作用于注意力的 Q / K / V <strong>三个分支</strong>，各分支可独立选型，未量化的分支保持原精度。</p>
       <div class="table-wrap" data-modes="fa"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
-      <p class="t-cap">上表为本库所引 ModelSlim 文档列出的整体方案，点击模式名可查看完整实现与配置条目；「—」表示本库暂无公开统一值，不作推测。风险列与条目索引同源。</p>
+      <p class="t-cap">上表为本库所引 ModelSlim 文档列出的整体方案，点击模式名可查看完整实现与配置条目；「—」表示本库暂无公开统一值，不作推测。风险列与条目索引同源，只是特定实现的经验提示，没有故障频率统计，不能当作概率或跨模型的风险排序；能否上线以独立任务评测为准。</p>
     </section>
 
     <section class="block" id="m-stage">
@@ -85,9 +85,9 @@
           <text x="78" y="154" font-size="11" fill="#344054">per-channel 静态</text>
           <text x="36" y="178" font-size="11" fill="#98a2b3">取舍</text>
           <text x="78" y="178" font-size="11.5" fill="#5b7185">压激活位宽，算力收益最大</text>
-          <text x="36" y="204" font-size="10.5" fill="#98a2b3">每个 token 的 scale 成本被整批摊薄</text>
+          <text x="36" y="204" font-size="11.5" fill="#98a2b3">每个 token 的 scale 成本被整批摊薄</text>
 
-          <text x="369" y="100" font-size="10.5" fill="#98a2b3" text-anchor="middle">N 个 token</text>
+          <text x="369" y="100" font-size="11.5" fill="#98a2b3" text-anchor="middle">N 个 token</text>
           <g fill="#dbe9f4" stroke="#b9d2e6">
             <rect x="322" y="108" width="14" height="32" rx="2"/>
             <rect x="342" y="108" width="14" height="32" rx="2"/>
@@ -102,8 +102,8 @@
             <path d="M382,144 v5 h14 v-5"/>
             <path d="M402,144 v5 h14 v-5"/>
           </g>
-          <text x="369" y="168" font-size="10.5" fill="#0e7c86" text-anchor="middle">每格一个 scale</text>
-          <text x="369" y="186" font-size="10.5" fill="#98a2b3" text-anchor="middle">运行时逐 token 统计</text>
+          <text x="369" y="168" font-size="11.5" fill="#0e7c86" text-anchor="middle">每格一个 scale</text>
+          <text x="369" y="186" font-size="11.5" fill="#98a2b3" text-anchor="middle">运行时逐 token 统计</text>
 
           <rect x="614" y="40" width="426" height="184" rx="12" fill="#fff" stroke="#e4e7ec"/>
           <rect x="622" y="48" width="410" height="32" rx="7" fill="#eef7f8"/>
@@ -119,49 +119,31 @@
           <text x="672" y="154" font-size="11" fill="#344054">per-channel 静态（复用）</text>
           <text x="630" y="178" font-size="11" fill="#98a2b3">取舍</text>
           <text x="672" y="178" font-size="11.5" fill="#5b7185">省掉每步算 scale 的开销</text>
-          <text x="630" y="204" font-size="10.5" fill="#98a2b3">延迟敏感，静态参数才划算</text>
+          <text x="630" y="204" font-size="11.5" fill="#98a2b3">延迟敏感，静态参数才划算</text>
 
-          <text x="963" y="100" font-size="10.5" fill="#98a2b3" text-anchor="middle">1 个 token</text>
+          <text x="963" y="100" font-size="11.5" fill="#98a2b3" text-anchor="middle">1 个 token</text>
           <rect x="916" y="108" width="94" height="32" rx="3" fill="#e8f1f8" stroke="#cfe0ee"/>
           <path d="M916,144 v5 h94 v-5" fill="none" stroke="#0b4a7a" stroke-width="1.2"/>
-          <text x="963" y="168" font-size="10.5" fill="#0b4a7a" text-anchor="middle">整批共用一个 scale</text>
-          <text x="963" y="186" font-size="10.5" fill="#98a2b3" text-anchor="middle">上线前校准一次</text>
+          <text x="963" y="168" font-size="11.5" fill="#0b4a7a" text-anchor="middle">整批共用一个 scale</text>
+          <text x="963" y="186" font-size="11.5" fill="#98a2b3" text-anchor="middle">上线前校准一次</text>
 
           <path class="m-dash" d="M462,130 L598,130" fill="none" stroke="#0e7c86" stroke-width="1.6" marker-end="url(#mdArm)"/>
-          <text x="530" y="110" font-size="10.5" fill="#5b7185" text-anchor="middle">同一请求</text>
-          <text x="530" y="156" font-size="10.5" fill="#5b7185" text-anchor="middle">KV Cache 交接</text>
+          <text x="530" y="110" font-size="11.5" fill="#5b7185" text-anchor="middle">同一请求</text>
+          <text x="530" y="156" font-size="11.5" fill="#5b7185" text-anchor="middle">KV Cache 交接</text>
 
           <rect x="20" y="242" width="1020" height="44" rx="10" fill="#f4f8fb" stroke="#e4e7ec"/>
           <rect x="20" y="242" width="4" height="44" rx="2" fill="#0b4a7a"/>
           <text x="40" y="261" font-size="11" fill="#344054">同一份权重（per-channel 静态）在两个阶段共用，变的只有激活侧粒度</text>
-          <text x="40" y="277" font-size="10.5" fill="#98a2b3">本图为 PD-Mix 的一种实现；连续批处理的 decode 仍可使用动态量化，需测量质量与延迟</text>
+          <text x="40" y="277" font-size="11.5" fill="#98a2b3">本图为 PD-Mix 的一种实现；连续批处理的 decode 仍可使用动态量化，需测量质量与延迟</text>
         </svg>
       </figure>
     </section>
 
-    <section class="block" id="m-matrix">
-      <h2><span class="num">04</span>能力与风险矩阵</h2>
-      <p>
-        风险并非仅由位宽决定，而是<strong>位宽、粒度与离群值抑制</strong>共同作用的结果。
-        以下分级是特定实现的经验提示，没有故障频率统计，不能解释为概率或跨模型的风险排序。
-      </p>
-
-      <p class="small muted">各模式的量化风险已并入 <a href="#m-list">§02 清单</a> 的「风险」列（与条目索引同源）；最终风险以独立任务评测为准，不能用等级代替质量门槛。</p>
-
-      <div class="callout warn">
-        <span class="ci" data-icon="alert"></span>
-        <div class="cb">
-          <b>选型前需确认的硬约束</b>
-          <p>C8、稀疏、PD-Mix 与 W8A16 的引擎范围以 <a href="hardware.html#h-gate">硬件页约束表</a> 为准。选型时先确认引擎，再评估收益。</p>
-        </div>
-      </div>
-    </section>
-
     <section class="block" id="m-constraint">
-      <h2><span class="num">05</span>模式组合的前置约束</h2>
+      <h2><span class="num">04</span>模式组合的前置约束</h2>
       <p>
         部分模式可单独启用，部分模式依赖 W8A8 线性层量化，另有模式需满足硬件或引擎前提。
-        下图只描述所引 ModelSlim 最佳实践的前置条件，不能外推到所有框架。完整引擎范围见 <a href="hardware.html#h-gate">部署页</a>。
+        下表只描述所引 ModelSlim 最佳实践的前置条件，不能外推到所有框架。完整引擎范围见 <a href="hardware.html#h-gate">部署页</a>。
       </p>
       <div class="table-wrap">
         <table>
@@ -178,7 +160,7 @@
     </section>
 
     <section class="block" id="m-bottleneck">
-      <h2><span class="num">06</span>按瓶颈选择模式</h2>
+      <h2><span class="num">05</span>按瓶颈选择模式</h2>
       <p>
         模型瓶颈可能位于权重带宽、KV Cache 显存或注意力算力。
         <strong>瓶颈决定首选模式</strong>；模式确定后，再讨论算法与校准。
@@ -203,49 +185,49 @@
           <g>
             <rect x="20" y="40" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="36" y="62" font-size="11" fill="#344054">权重放不下 / 带宽受限</text>
-            <text x="36" y="78" font-size="10.5" fill="#98a2b3">decode 阶段尤为明显</text>
+            <text x="36" y="78" font-size="11.5" fill="#98a2b3">decode 阶段尤为明显</text>
             <rect x="330" y="40" width="250" height="50" rx="9" fill="#e8f1f8" stroke="#cfe0ee"/>
             <text x="346" y="62" font-size="11" fill="#0b4a7a">W8A8 → W4A8</text>
-            <text x="346" y="78" font-size="10.5" fill="#5b7185">先压权重，激活保持 8bit</text>
+            <text x="346" y="78" font-size="11.5" fill="#5b7185">先压权重，激活保持 8bit</text>
             <rect x="660" y="40" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="62" font-size="11" fill="#344054">加 Iterative Smooth，必要时按敏感层回退</text>
-            <text x="676" y="78" font-size="10.5" fill="#98a2b3">低比特对离群值更敏感</text>
+            <text x="676" y="78" font-size="11.5" fill="#98a2b3">低比特对离群值更敏感</text>
           </g>
 
           <g>
             <rect x="20" y="104" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="36" y="126" font-size="11" fill="#344054">长序列 KV Cache 爆显存</text>
-            <text x="36" y="142" font-size="10.5" fill="#98a2b3">缓存随序列线性增长</text>
+            <text x="36" y="142" font-size="11.5" fill="#98a2b3">缓存随序列线性增长</text>
             <rect x="330" y="104" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="346" y="126" font-size="11" fill="#0e7c86">KVCache Quant（C8）</text>
-            <text x="346" y="142" font-size="10.5" fill="#5b7185">随序列变长</text>
+            <text x="346" y="142" font-size="11.5" fill="#5b7185">随序列变长</text>
             <rect x="660" y="104" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="126" font-size="11" fill="#344054">所引配方分别选 KVCache 或 FA3</text>
-            <text x="676" y="142" font-size="10.5" fill="#98a2b3">能否组合须目标引擎验证</text>
+            <text x="676" y="142" font-size="11.5" fill="#98a2b3">能否组合须目标引擎验证</text>
           </g>
 
           <g>
             <rect x="20" y="168" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="36" y="190" font-size="11" fill="#344054">注意力算力受限</text>
-            <text x="36" y="206" font-size="10.5" fill="#98a2b3">prefill 计算密集场景</text>
+            <text x="36" y="206" font-size="11.5" fill="#98a2b3">prefill 计算密集场景</text>
             <rect x="330" y="168" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
             <text x="346" y="190" font-size="11" fill="#0e7c86">FA3 Quant</text>
-            <text x="346" y="206" font-size="10.5" fill="#5b7185">Q/K/V 三分支分别选模式</text>
+            <text x="346" y="206" font-size="11.5" fill="#5b7185">Q/K/V 三分支分别选模式</text>
             <rect x="660" y="168" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="190" font-size="11" fill="#344054">先做 attn 敏感度分析，再决定回退哪些模块</text>
-            <text x="676" y="206" font-size="10.5" fill="#98a2b3">MXFP4 分支需 head_dim 32 对齐</text>
+            <text x="676" y="206" font-size="11.5" fill="#98a2b3">MXFP4 分支需 head_dim 32 对齐</text>
           </g>
 
           <g>
             <rect x="20" y="232" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="36" y="254" font-size="11" fill="#344054">精度极其敏感 / 必须稳</text>
-            <text x="36" y="270" font-size="10.5" fill="#98a2b3">业务零容错</text>
+            <text x="36" y="270" font-size="11.5" fill="#98a2b3">业务零容错</text>
             <rect x="330" y="232" width="250" height="50" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
             <text x="346" y="254" font-size="11" fill="#1d7a4c">W8A16 或 W8A8 + 回退</text>
-            <text x="346" y="270" font-size="10.5" fill="#5b7185">只压权重，激活保持高精度</text>
+            <text x="346" y="270" font-size="11.5" fill="#5b7185">只压权重，激活保持高精度</text>
             <rect x="660" y="232" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
             <text x="676" y="254" font-size="11" fill="#344054">接受更低的压缩率，换取可预期的精度</text>
-            <text x="676" y="270" font-size="10.5" fill="#98a2b3">回退层会带来体积与性能开销</text>
+            <text x="676" y="270" font-size="11.5" fill="#98a2b3">回退层会带来体积与性能开销</text>
           </g>
 
           <g stroke="#c3d2df" fill="none">
@@ -264,7 +246,7 @@
     </section>
 
     <section class="block" id="m-enum">
-      <h2><span class="num">07</span>quant_type 枚举对照</h2>
+      <h2><span class="num">06</span>quant_type 枚举对照</h2>
       <p>
         一键量化通过 <code>--quant_type</code> 匹配 <code>lab_practice</code> 中的最佳实践 YAML。
         <strong>枚举串是「位宽位 + 能力位」的组合</strong>，但同一个位宽位不代表同一套算子。
@@ -281,29 +263,29 @@
             <rect x="20" y="24" width="200" height="100" rx="10" fill="#f4f8fb" stroke="#dbe9f4"/>
             <text x="120" y="66" font-size="24" font-weight="600" font-family="monospace" fill="#0b4a7a" text-anchor="middle">w4</text>
             <text x="120" y="90" font-size="11.5" font-weight="600" fill="#344054" text-anchor="middle">权重 4bit</text>
-            <text x="120" y="108" font-size="10.5" fill="#98a2b3" text-anchor="middle">per-channel / per-group</text>
+            <text x="120" y="108" font-size="11.5" fill="#98a2b3" text-anchor="middle">per-channel / per-group</text>
 
             <text x="232" y="72" font-size="16" fill="#98a2b3" text-anchor="middle">+</text>
 
             <rect x="244" y="24" width="200" height="100" rx="10" fill="#f4f8fb" stroke="#dbe9f4"/>
             <text x="344" y="66" font-size="24" font-weight="600" font-family="monospace" fill="#0b4a7a" text-anchor="middle">a4</text>
             <text x="344" y="90" font-size="11.5" font-weight="600" fill="#344054" text-anchor="middle">激活 4bit</text>
-            <text x="344" y="108" font-size="10.5" fill="#98a2b3" text-anchor="middle">per-token 动态</text>
+            <text x="344" y="108" font-size="11.5" fill="#98a2b3" text-anchor="middle">per-token 动态</text>
 
             <text x="456" y="72" font-size="16" fill="#98a2b3" text-anchor="middle">+</text>
 
             <rect x="468" y="24" width="272" height="100" rx="10" fill="#f3effa" stroke="#e2d8f3"/>
             <text x="604" y="66" font-size="24" font-weight="600" font-family="monospace" fill="#6b4c9a" text-anchor="middle">c8</text>
             <text x="604" y="90" font-size="11.5" font-weight="600" fill="#57407e" text-anchor="middle">注意力低精度能力位</text>
-            <text x="604" y="108" font-size="10.5" fill="#6b4c9a" text-anchor="middle">KV Cache 量化 + Attention 激活量化</text>
+            <text x="604" y="108" font-size="11.5" fill="#6b4c9a" text-anchor="middle">KV Cache 量化 + Attention 激活量化</text>
 
             <rect x="760" y="24" width="280" height="100" rx="10" fill="#fdf4e6" stroke="#f0dfc2"/>
             <text x="778" y="48" font-size="11" font-weight="600" fill="#b26a00">位宽位 ≠ 可用性</text>
-            <text x="778" y="70" font-size="10.5" fill="#7a4a00">还要确认 dtype + scope + symmetric</text>
-            <text x="778" y="88" font-size="10.5" fill="#7a4a00">是否已注册；具体行为由 YAML 决定。</text>
+            <text x="778" y="70" font-size="11.5" fill="#7a4a00">还要确认 dtype + scope + symmetric</text>
+            <text x="778" y="88" font-size="11.5" fill="#7a4a00">是否已注册；具体行为由 YAML 决定。</text>
 
-            <text x="20" y="152" font-size="10.5" fill="#98a2b3">注意：末尾 s 表示稀疏压缩族：W8A8S 为码本子集收窄，W16A16S 为浮点置零；不等同于结构化剪枝或 MoE 专家剪枝。</text>
-            <text x="20" y="172" font-size="10.5" fill="#98a2b3">其余枚举见下表。</text>
+            <text x="20" y="152" font-size="11.5" fill="#98a2b3">注意：末尾 s 表示稀疏压缩族：W8A8S 为码本子集收窄，W16A16S 为浮点置零；不等同于结构化剪枝或 MoE 专家剪枝。</text>
+            <text x="20" y="172" font-size="11.5" fill="#98a2b3">其余枚举见下表。</text>
           </svg>
         </div>
       </figure>
@@ -342,7 +324,7 @@
   <div class="wrap">
     <div class="fcol">
       <b>大模型量化知识库</b>
-      内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。
+      内容整理自公开技术资料与开源实现；量化示例与部署约束以昇腾 / msmodelslim 为主要参考，其他生态以对应版本文档为准。
     </div>
     <div class="fcol">
       <b>本页相关</b>
@@ -357,7 +339,7 @@
 </footer>
 
 <script src="assets/data.js?v=9"></script>
-<script src="assets/site.js?v=20"></script>
+<script src="assets/site.js?v=21"></script>
 <script src="assets/modes.js?v=1"></script>
 </body>
 </html>
