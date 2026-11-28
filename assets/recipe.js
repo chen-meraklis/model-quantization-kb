@@ -1151,7 +1151,7 @@
   function inferBenefitParamsB() {
     var text = state.targetModelType || '';
     var m = text.match(/(\d+(?:\.\d+)?)\s*B\b/i);
-    return m ? Number(m[1]) : 32;
+    return m ? Number(m[1]) : null;
   }
 
   function perfScore(bits) {
@@ -1214,20 +1214,22 @@
     if (!host || !state.recipe) return;
     var input = el('benefitParamsInput');
     var inferred = inferBenefitParamsB();
-    if (input && !state.benefitParamsTouched) input.value = inferred;
+    if (input && !state.benefitParamsTouched) input.value = inferred == null ? '' : inferred;
     var params = state.benefitParamsTouched && state.benefitParamsB ? state.benefitParamsB : inferred;
-    if (!params || params <= 0) params = 32;
+    if (!params || params <= 0) params = null;
 
     var est = estimateBenefits(state.recipe);
-    var fp16Gb = params * 2;
+    var fp16Gb = params ? params * 2 : null;
     var weightAbs = '';
     if (est.weight) {
       if (!est.weight.fullCoverage) {
         weightAbs = '仅统计 include/exclude 覆盖的量化层；整模型权重节省低于该比例';
-      } else {
+      } else if (fp16Gb) {
         var lowGb = fp16Gb * est.weight.minRatio;
         var highGb = fp16Gb * est.weight.maxRatio;
         weightAbs = gbValue(fp16Gb) + ' GB → ' + (est.weight.exact ? gbValue(lowGb) : gbValue(lowGb) + '–' + gbValue(highGb)) + ' GB（仅权重）';
+      } else {
+        weightAbs = '模型规模未知，填写参数量后可换算 GB；当前仅显示比例';
       }
     }
 
