@@ -1186,7 +1186,8 @@
   function bitSummaryText(est) {
     function fmt(label, sum) {
       if (!sum) return label + ' FP16';
-      return label + sum.minBits + (sum.exact ? '' : '–' + sum.maxBits);
+      var scoped = sum.fullCoverage === false ? '局部' : '';
+      return label + sum.minBits + (sum.exact ? '' : '–' + sum.maxBits) + scoped;
     }
     return fmt('W', est.weight) + ' · ' + fmt('A', est.act) + ' · ' + fmt('KV', est.cache);
   }
@@ -1234,8 +1235,12 @@
     }
 
     var warnings = [];
-    if (est.weight && est.weight.fullCoverage === false) {
-      warnings.push('权重只覆盖部分量化层，图中权重节省是覆盖层上限而非整模型承诺');
+    var partialLabels = [];
+    if (est.weight && est.weight.fullCoverage === false) partialLabels.push('权重');
+    if (est.act && est.act.fullCoverage === false) partialLabels.push('激活');
+    if (est.cache && est.cache.fullCoverage === false) partialLabels.push('KV');
+    if (partialLabels.length) {
+      warnings.push(partialLabels.join('、') + '只覆盖部分量化层，对应分段按覆盖层上限绘制，整模型节省低于图示');
     }
     if ((est.weight && !est.weight.exact) || (est.act && !est.act.exact) || (est.cache && !est.cache.exact)) {
       warnings.push('混合精度按较高位宽保守绘制横条，收益链路保留完整范围');
