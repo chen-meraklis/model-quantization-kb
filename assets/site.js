@@ -603,6 +603,7 @@
       rows += '<dt>暂无公开记录</dt><dd class="muted">' + esc(unrecorded.join('、')) + '（本库尚未收录统一数值，不作推测）</dd>';
     }
     return '<div class="algo-body">' +
+      (r.viz ? '<div class="entry-viz" data-entry-viz="' + esc(r.viz) + '"></div>' : '') +
       '<dl class="kv">' + rows + '</dl>' +
       '<div class="flexrow" style="margin-top:14px">' +
       (r.steps || []).map(function (s) { return stepChip(s); }).join('') +
