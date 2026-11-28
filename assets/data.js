@@ -1435,6 +1435,7 @@ const RAW = [
 const CONTENT_TOPICS = {
   modes: ['模式与配置组合', 'modes.html'],
   mechanisms: ['误差补偿机制', 'methods.html#md2'],
+  gptqViz: ['RTN / GPTQ 机制图解', 'methods.html#gptq-viz'],
   observers: ['观察器与粒度', 'methods.html#md3'],
   cache: ['KV 缓存读写机制', 'methods.html#md5'],
   attention: ['缓存与注意力的区别', 'concepts-objects.html#c8'],
@@ -1474,6 +1475,8 @@ const ENTRY_TOPICS = {
   'a-minmax': ['observers'],
   'a-linear': ['observers'],
   'a-hist': ['observers'],
+  'a-gptq': ['gptqViz'],
+  'a-rtn': ['gptqViz'],
   'm-c8': ['cache', 'engines'],
   'a-kvcache': ['cache', 'engines'],
   'a-fa3': ['attention', 'engines'],
