@@ -51,10 +51,10 @@
     targetModelType: 'Qwen3-32B',
     activeExpert: null,
     collapsed: {},
-    benefitParamsB: null,
-    benefitParamsTouched: false,
     recipe: null
   };
+
+  var recipeMemViz = null;
 
   function inferModelType(recipe) {
     var m = recipe && recipe.metadata;
@@ -78,8 +78,6 @@
     if (!Array.isArray(state.recipe.spec.process)) state.recipe.spec.process = [];
     if (!Array.isArray(state.recipe.spec.save)) state.recipe.spec.save = [{ type: 'ascendv1_saver', part_file_size: 4 }];
     state.collapsed = {};
-    state.benefitParamsB = null;
-    state.benefitParamsTouched = false;
     state.targetModelType = inferModelType(state.recipe);
     if (state.recipe.spec.per_expert && typeof state.recipe.spec.per_expert === 'object') {
       var eks = Object.keys(state.recipe.spec.per_expert);
@@ -114,8 +112,6 @@
     state.targetModelType = 'Qwen3-32B';
     state.activeExpert = null;
     state.collapsed = {};
-    state.benefitParamsB = null;
-    state.benefitParamsTouched = false;
     renderAll();
   }
 
@@ -1143,17 +1139,6 @@
     return sum.exact ? ('W' + sum.minBits) : ('W' + sum.minBits + '–W' + sum.maxBits);
   }
 
-  function gbValue(n) {
-    var v = n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
-    return String(v).replace(/\.0$/, '');
-  }
-
-  function inferBenefitParamsB() {
-    var text = state.targetModelType || '';
-    var m = text.match(/(\d+(?:\.\d+)?)\s*B\b/i);
-    return m ? Number(m[1]) : null;
-  }
-
   function perfScore(bits) {
     if (bits == null || bits >= 16) return 1;
     if (bits <= 4) return 5;
@@ -1198,40 +1183,38 @@
       '<small>' + esc(row.text) + '</small></div>';
   }
 
-  function memoryMetricHtml(title, sum, emptyText, absText) {
-    var ratioPct = sum ? Math.round(sum.maxRatio * 100) : 100;
-    var scoped = !!(sum && sum.fullCoverage === false);
-    var sub = sum ? (absText || ((scoped ? '覆盖层量化后约为 FP16 的 ' : '量化后约为 FP16 的 ') + ratioText(sum))) : emptyText;
-    return '<div class="rcp-benefit-metric' + (sum ? '' : ' empty') + '">' +
-      '<div class="rcp-benefit-metric-head"><span>' + esc(title) + '</span><b>' + esc(savingText(sum)) + '</b></div>' +
-      '<div class="rcp-memory-bar"><i style="width:' + ratioPct + '%"></i></div>' +
-      '<div class="rcp-memory-scale"><span>' + (scoped ? '覆盖层量化后 ' : '量化后 ') + esc(ratioText(sum)) + '</span><span>FP16 100%</span></div>' +
-      '<small>' + esc(sub) + '</small></div>';
+  function bitSummaryText(est) {
+    function fmt(label, sum) {
+      if (!sum) return label + ' FP16';
+      var scoped = sum.fullCoverage === false ? '局部' : '';
+      return label + sum.minBits + (sum.exact ? '' : '–' + sum.maxBits) + scoped;
+    }
+    return fmt('W', est.weight) + ' · ' + fmt('A', est.act) + ' · ' + fmt('KV', est.cache);
+  }
+
+  function memBytes(sum) {
+    return sum ? sum.maxBits / 8 : 2;
+  }
+
+  function syncRecipeMemViz(est) {
+    if (!recipeMemViz && window.MemViz) {
+      recipeMemViz = window.MemViz.create(document.querySelector('[data-recipe-mem]'));
+    }
+    if (!recipeMemViz) return;
+    recipeMemViz.setBits({
+      w: memBytes(est.weight),
+      a: memBytes(est.act),
+      kv: memBytes(est.cache)
+    });
+    var bitHost = document.querySelector('[data-recipe-bit-summary]');
+    if (bitHost) bitHost.textContent = bitSummaryText(est);
   }
 
   function renderBenefitPanel() {
     var host = el('benefitContent');
     if (!host || !state.recipe) return;
-    var input = el('benefitParamsInput');
-    var inferred = inferBenefitParamsB();
-    if (input && !state.benefitParamsTouched) input.value = inferred == null ? '' : inferred;
-    var params = state.benefitParamsTouched && state.benefitParamsB ? state.benefitParamsB : inferred;
-    if (!params || params <= 0) params = null;
-
     var est = estimateBenefits(state.recipe);
-    var fp16Gb = params ? params * 2 : null;
-    var weightAbs = '';
-    if (est.weight) {
-      if (!est.weight.fullCoverage) {
-        weightAbs = '仅统计 include/exclude 覆盖的量化层；整模型权重节省低于该比例';
-      } else if (fp16Gb) {
-        var lowGb = fp16Gb * est.weight.minRatio;
-        var highGb = fp16Gb * est.weight.maxRatio;
-        weightAbs = gbValue(fp16Gb) + ' GB → ' + (est.weight.exact ? gbValue(lowGb) : gbValue(lowGb) + '–' + gbValue(highGb)) + ' GB（仅权重）';
-      } else {
-        weightAbs = '模型规模未知，填写参数量后可换算 GB；当前仅显示比例';
-      }
-    }
+    syncRecipeMemViz(est);
 
     var perfRows = buildPerfRows(est);
     var links = [];
@@ -1251,15 +1234,24 @@
       links.push('<span class="rcp-benefit-link"><b>稀疏</b><code>float_sparse · ratio ' + esc(est.sparseRatio) + '</code><em>需内核支持</em></span>');
     }
 
+    var warnings = [];
+    var partialLabels = [];
+    if (est.weight && est.weight.fullCoverage === false) partialLabels.push('权重');
+    if (est.act && est.act.fullCoverage === false) partialLabels.push('激活');
+    if (est.cache && est.cache.fullCoverage === false) partialLabels.push('KV');
+    if (partialLabels.length) {
+      warnings.push(partialLabels.join('、') + '只覆盖部分量化层，对应分段按覆盖层上限绘制，整模型节省低于图示');
+    }
+    if ((est.weight && !est.weight.exact) || (est.act && !est.act.exact) || (est.cache && !est.cache.exact)) {
+      warnings.push('混合精度按较高位宽保守绘制横条，收益链路保留完整范围');
+    }
+
     host.innerHTML =
-      '<div class="rcp-benefit-grid">' +
-        memoryMetricHtml(est.weight && est.weight.fullCoverage === false ? '量化层权重显存' : '权重显存', est.weight, '未配置线性权重量化', weightAbs) +
-        memoryMetricHtml('KV Cache 显存', est.cache, '未启用 dynamic_cache；长上下文无缓存压缩收益') +
-      '</div>' +
       '<div class="rcp-perf-title"><span>性能收益画像</span><em>结构潜力 · 非实测加速比</em></div>' +
       '<div class="rcp-perf-grid">' + perfRows.map(renderPerfCell).join('') + '</div>' +
       (links.length ? '<div class="rcp-benefit-links">' + links.join('') + '</div>' : '') +
-      '<div class="rcp-benefit-note">位宽收益按 FP16 基线做理论换算；混合精度展示范围。实际吞吐/时延取决于硬件内核、batch、上下文长度与框架开销，需在目标环境 benchmark。<a href="benchmarks.html#b-eval">查看性能评测清单 →</a></div>';
+      '<div class="rcp-benefit-note">' + (warnings.length ? '<b>' + esc(warnings.join('；')) + '。</b>' : '') +
+      '位宽收益按 FP16 基线做理论换算。实际吞吐/时延取决于硬件内核、batch、上下文长度与框架开销，需在目标环境 benchmark。<a href="benchmarks.html#b-eval">查看性能评测清单 →</a></div>';
   }
 
   function benefitCardText(recipe) {
@@ -1559,16 +1551,6 @@
     });
     var resetBtn = el('resetBlankBtn');
     if (resetBtn) resetBtn.addEventListener('click', resetBlank);
-
-    var benefitPanel = el('benefitPanel');
-    if (benefitPanel) {
-      benefitPanel.addEventListener('input', function (e) {
-        if (e.target.id !== 'benefitParamsInput') return;
-        state.benefitParamsTouched = true;
-        state.benefitParamsB = Number(e.target.value || 0);
-        renderBenefitPanel();
-      });
-    }
 
     // 模块 A：协议 & 元数据
     var hdr = el('pzHeaderBody');

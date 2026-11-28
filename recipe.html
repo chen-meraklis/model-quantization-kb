@@ -6,7 +6,7 @@
 <title>量化配方拼图 · 大模型量化知识库</title>
 <meta name="description" content="参考 Ascend/msmodelslim 配置规范与存量 lab_practice 配方，交互式拼装并导出可执行 YAML 量化配方文档。">
 <link rel="stylesheet" href="assets/site.css?v=26">
-<link rel="stylesheet" href="assets/recipe.css?v=3">
+<link rel="stylesheet" href="assets/recipe.css?v=4">
 </head>
 <body data-page="recipe" data-crumb="配方拼图">
 
@@ -44,6 +44,52 @@
         </div>
         <div class="rcp-preset-grid" id="presetGrid"></div>
       </div>
+    </section>
+
+    <section class="rcp-benefit-stage" id="r-benefits" aria-label="配方显存与性能收益">
+      <figure class="vz wide mem-fig rcp-mem-fig" data-recipe-mem>
+        <div class="vz-head">
+          <b>当前配方的存储变化 · 简化估算 <span class="rcp-bit-summary" data-recipe-bit-summary>W8 · A8 · KV FP16</span></b>
+          <span class="vz-sub" data-mem-sub>32B 级 · 64 层 · 8 KV 头 · 32K · batch 1</span>
+        </div>
+        <div class="vz-body">
+          <div class="mem-chart" data-mem-chart></div>
+        </div>
+        <div class="mem-live" data-mem-live>
+          <div><span>权重</span><b data-l="w">32 GB</b></div>
+          <div><span>一份中间激活</span><b data-l="a">0.168 GB</b></div>
+          <div><span>KV</span><b data-l="kv">8.59 GB</b></div>
+          <div><span>三项估算合计</span><b data-l="total">40.8 GB</b></div>
+          <div><span>相对 FP16</span><b data-l="save" class="is-save">省 32.2 GB</b></div>
+        </div>
+        <details class="home-settings">
+          <summary>调整模型形状、上下文与并发</summary>
+          <div class="mem-controls">
+            <div class="mem-field">
+              <div class="row"><span class="lab">模型形状</span></div>
+              <div class="mem-models" role="group" aria-label="模型形状">
+                <button type="button" data-mem-model="qwen7b" aria-pressed="false">7B 级</button>
+                <button type="button" data-mem-model="qwen32b" class="on" aria-pressed="true">32B 级</button>
+                <button type="button" data-mem-model="llama70b" aria-pressed="false">70B 级</button>
+              </div>
+            </div>
+            <div class="mem-field">
+              <div class="row"><label for="memS">序列长度</label><output data-mem-s-out>32K</output></div>
+              <input id="memS" type="range" min="2048" max="262144" step="2048" value="32768" data-mem-s>
+            </div>
+            <div class="mem-field">
+              <div class="row"><label for="memB">batch</label><output data-mem-batch-out>1</output></div>
+              <input id="memB" type="range" min="1" max="8" step="1" value="1" data-mem-batch>
+            </div>
+          </div>
+        </details>
+        <details class="home-settings">
+          <summary>估算口径与限制</summary>
+          <p class="home-caveat">位宽由当前配方自动推导；局部覆盖配方按覆盖层能达到的目标位宽展示上限，未量化层仍占用 FP16，整模型实际节省低于图示。仅合计权重载荷、一份 [batch, sequence, hidden] 中间激活和全层 KV；不代表运行峰值，未计 scale、其他激活、工作区与内存管理开销。GB 使用十进制。</p>
+        </details>
+        <figcaption>W / A / KV 位宽随配方积木实时变化；模型形状、上下文和并发可在这里调整。</figcaption>
+      </figure>
+      <div class="rcp-benefit-analysis" id="benefitContent" aria-live="polite"></div>
     </section>
 
     <section class="rcp-builder-sec" id="r-builder" aria-label="配方拼图工作台">
@@ -86,20 +132,7 @@
           </article>
         </div>
 
-        <aside class="rcp-preview" aria-label="收益估算与 YAML 配方实时输出">
-          <div class="rcp-preview-card rcp-benefit-card" id="benefitPanel" aria-live="polite">
-            <div class="rcp-benefit-head">
-              <div>
-                <span>收益直视图</span>
-                <b>显存 / 性能联动</b>
-              </div>
-              <label for="benefitParamsInput">模型规模
-                <input id="benefitParamsInput" type="number" min="1" max="2000" step="1" placeholder="32">B
-              </label>
-            </div>
-            <div id="benefitContent"></div>
-          </div>
-
+        <aside class="rcp-preview" aria-label="YAML 配方实时输出">
           <div class="rcp-preview-card rcp-yaml-card">
             <div class="rcp-yaml-bar">
               <div class="rcp-yaml-title">
@@ -210,7 +243,8 @@
 
 <script src="assets/data.js?v=10"></script>
 <script src="assets/recipe-data.js?v=2"></script>
-<script src="assets/recipe.js?v=4"></script>
+<script src="assets/memviz.js?v=5"></script>
+<script src="assets/recipe.js?v=5"></script>
 <script src="assets/site.js?v=21"></script>
 </body>
 </html>
