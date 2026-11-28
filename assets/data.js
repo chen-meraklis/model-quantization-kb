@@ -472,7 +472,7 @@ const RAW = [
  cfg:'act: per_tensor / int8 / method histogram；weight: per_channel / int8 / minmax',
  src:'knowledge_base/quantization_algorithms/histogram_activation_quantization/term_histogram_activation_quantization.md'},
 
-{id:'a-gptq',name:'GPTQ 二阶权重量化',en:'GPTQ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:3,cost:3,
+{id:'a-gptq',name:'GPTQ 二阶权重量化',en:'GPTQ',axis:'对象',cat:'算法',steps:['s5','s6','s7','s8'],risk:3,cost:3,viz:'gptq',
  p:'用校准激活的 Hessian 近似逐步量化权重，把已产生的量化误差补偿到尚未量化的自由权重上；加对角阻尼稳定求逆。',
  pros:'逐层局部重构；二阶误差修正；分块执行；支持 per-group 尺度。',
  cons:'校准样本不足则二阶矩不可靠；病态 Hessian 需阻尼；贪心不保证全局最优。',
@@ -664,7 +664,7 @@ const RAW = [
  cfg:'process: oasq + tlq（可选 fa3_quant）',
  src:'knowledge_base/quantization_algorithms/daos/term_daos.md'},
 
-{id:'a-rtn',name:'RTN 最近格点舍入',en:'Round-to-Nearest',axis:'对象',cat:'算法',steps:['s5','s6'],risk:2,cost:1,
+{id:'a-rtn',name:'RTN 最近格点舍入',en:'Round-to-Nearest',axis:'对象',cat:'算法',steps:['s5','s6'],risk:2,cost:1,viz:'rtn',
  p:'逐值舍入到最近量化格点，不把误差补偿到其他权重，也不靠校准来求解补偿。定义见术语表。MinMax 决定区间，RTN 决定格点上的取整，两件事不要并成一条。',
  pros:'没有搜索和 Hessian；补偿算法求解失败时可以退回这一档。',
  cons:'不补偿。低比特权重上常常不够。',
@@ -1435,7 +1435,6 @@ const RAW = [
 const CONTENT_TOPICS = {
   modes: ['模式与配置组合', 'modes.html'],
   mechanisms: ['误差补偿机制', 'methods.html#md2'],
-  gptqViz: ['RTN / GPTQ 机制图解', 'methods.html#gptq-viz'],
   observers: ['观察器与粒度', 'methods.html#md3'],
   cache: ['KV 缓存读写机制', 'methods.html#md5'],
   attention: ['缓存与注意力的区别', 'concepts-objects.html#c8'],
@@ -1475,8 +1474,6 @@ const ENTRY_TOPICS = {
   'a-minmax': ['observers'],
   'a-linear': ['observers'],
   'a-hist': ['observers'],
-  'a-gptq': ['gptqViz'],
-  'a-rtn': ['gptqViz'],
   'm-c8': ['cache', 'engines'],
   'a-kvcache': ['cache', 'engines'],
   'a-fa3': ['attention', 'engines'],
