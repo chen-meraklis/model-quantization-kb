@@ -136,8 +136,8 @@
       title.textContent = steps[current].t;
       text.textContent = steps[current].x;
       count.textContent = (current + 1) + ' / ' + steps.length;
-      prev.disabled = current === 0;
-      next.disabled = current === steps.length - 1;
+      prev.setAttribute('aria-disabled', current === 0 ? 'true' : 'false');
+      next.setAttribute('aria-disabled', current === steps.length - 1 ? 'true' : 'false');
       if (current === steps.length - 1) stop();
     }
     function go(delta) {
