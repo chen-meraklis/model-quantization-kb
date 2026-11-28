@@ -157,6 +157,7 @@
       timer = window.setInterval(function () { setStep(current + 1); }, 2400);
     });
     root.addEventListener('keydown', function (e) {
+      if (!e.target.closest('.md-gptq-controls')) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
       if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
     });

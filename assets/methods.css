@@ -66,6 +66,7 @@
   box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
+.md-gptq:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .md-gptq-head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 14px 18px; border-bottom: 1px solid #ead9d9; background: rgba(255,255,255,.78);
