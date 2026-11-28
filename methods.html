@@ -6,7 +6,7 @@
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
 <link rel="stylesheet" href="assets/site.css?v=26">
-<link rel="stylesheet" href="assets/methods.css?v=1">
+<link rel="stylesheet" href="assets/methods.css?v=4">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -72,14 +72,112 @@
             <div data-md="md2fold"></div>
           </details>
 
+          <figure class="md-gptq" id="gptq-viz" data-gptq data-step="0" tabindex="0" aria-labelledby="gptqVizTitle">
+            <div class="md-gptq-head">
+              <div>
+                <span class="vz-tag">图解</span>
+                <b id="gptqVizTitle">RTN vs. GPTQ：误差有没有被补偿？</b>
+                <p>教学简化示例 · 机制参考 Frantar et al., GPTQ（ICLR 2023）</p>
+              </div>
+              <div class="md-gptq-controls" aria-label="图解步进控制">
+                <button type="button" data-gptq-prev>← 上一步</button>
+                <button type="button" data-gptq-play>播放</button>
+                <button type="button" data-gptq-next>下一步 →</button>
+                <span data-gptq-count>1 / 8</span>
+              </div>
+            </div>
+
+            <div class="md-gptq-panel is-rtn" data-part="0">
+              <div class="md-gptq-panel-head">
+                <div><b>RTN · 直接取整</b><span>无校准补偿</span></div>
+                <code>min ‖W − Ŵ‖² · q = round(w/s)</code>
+              </div>
+              <div class="md-gptq-rtn-flow">
+                <div class="mini-matrix" aria-label="FP16 权重矩阵示意">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  <em>W (FP16)</em>
+                </div>
+                <div class="flow-arrow"><b>直接取整</b><span>无补偿</span></div>
+                <div class="mini-matrix is-q" aria-label="INT4 量化矩阵示意">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  <em>Ŵ (INT4)</em>
+                </div>
+                <div class="toy-strip" aria-label="RTN 单行取整示例">
+                  <div class="toy-cell"><span>1.4</span><b>→ 1</b><em>+0.4</em></div>
+                  <div class="toy-cell"><span>1.4</span><b>→ 1</b><em>+0.4</em></div>
+                  <div class="toy-cell"><span>1.4</span><b>→ 1</b><em>+0.4</em></div>
+                  <div class="toy-cell"><span>1.4</span><b>→ 1</b><em>+0.4</em></div>
+                  <div class="toy-total"><span>[1,1,1,1] = 4.0</span><b>总误差 −1.6</b></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="md-gptq-panel is-gptq">
+              <div class="md-gptq-panel-head">
+                <div><b>GPTQ · 两阶段误差补偿</b><span>用校准激活近似二阶关系</span></div>
+                <code>min ‖WX − ŴX‖²</code>
+              </div>
+
+              <div class="phase-strip" aria-label="GPTQ 第一阶段：校准集前向传播与 Hessian 预计算">
+                <div class="phase-card" data-part="1">
+                  <span>PHASE 1 · 1</span>
+                  <b>前向传播</b>
+                  <div class="x-box">X</div>
+                  <p>校准集输入<br>收集线性层激活</p>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="phase-card" data-part="2">
+                  <span>PHASE 1 · 2</span>
+                  <b>统计 Hessian</b>
+                  <code>H = 2XXᵀ + λI</code>
+                  <p>通道敏感度<br>与相关性</p>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="phase-card" data-part="3">
+                  <span>PHASE 1 · 3</span>
+                  <b>预计算逆矩阵</b>
+                  <code>H⁻¹ = LLᵀ</code>
+                  <p>后续逐列补偿<br>复用同一份分解</p>
+                </div>
+              </div>
+
+              <div class="weight-map" data-part="4" aria-label="GPTQ 第二阶段逐列量化布局">
+                <div class="phase2-label">PHASE 2 · 逐列量化与误差补偿</div>
+                <div class="lane done"><span>已量化列</span><div><i>q₁</i><i>q₂</i><i>q₃</i><i>q₄</i></div></div>
+                <div class="lane current"><span>当前块 Block B</span><div><i>q</i><i></i><i></i><i></i></div><em>块内剩余列 · 即时局部补偿</em></div>
+                <div class="lane future"><span>后续未量化列 F</span><div><i></i><i></i><i></i><i></i><i></i></div><em>块末延迟批量更新</em></div>
+              </div>
+
+              <div class="compensation-row">
+                <div class="formula-card" data-part="5">
+                  <b>当前列 q 的误差写回后续列</b>
+                  <code>E = (w − q) / [H⁻¹]<sub>qq</sub></code>
+                  <code>W<sub>:,F</sub> ← W<sub>:,F</sub> − E(H⁻¹)<sub>q,F</sub></code>
+                  <p>列相关性越强，分到的补偿越多；实现按块延迟计算以降低成本。右侧数值是直觉示例，真实幅度由 H⁻¹ 决定。</p>
+                </div>
+                <div class="toy-compare" aria-label="GPTQ 单行逐列补偿示例">
+                  <div class="toy-cell" data-part="5"><span>第 1 列<br>1.4</span><b>→ 1</b><em>欠 −0.4 · 补 +0.4 →</em></div>
+                  <div class="toy-cell" data-part="6"><span>第 2 列<br>1.4 + 0.4 = 1.8</span><b>→ 2</b><em>多 +0.2 · 补 −0.2 →</em></div>
+                  <div class="toy-cell" data-part="6"><span>第 3 列<br>1.4 − 0.2 = 1.2</span><b>→ 1</b><em>欠 −0.2 · 补 +0.2 →</em></div>
+                  <div class="toy-cell" data-part="7"><span>第 4 列<br>1.4 + 0.2 = 1.6</span><b>→ 2</b><em>吸收完毕</em></div>
+                  <div class="toy-total" data-part="7"><span>[1,2,1,2] = 6.0</span><b>总误差 +0.4</b></div>
+                </div>
+              </div>
+            </div>
+
+            <figcaption class="md-gptq-step" aria-live="polite">
+              <b data-gptq-step-title>RTN 基线</b>
+              <p data-gptq-step-text>RTN 把每个权重独立舍入到最近格点；单行示例中四个 +0.4 误差没有人接手，输出总和偏离 −1.6。</p>
+            </figcaption>
+          </figure>
+
           <p class="small muted">组合依赖与执行顺序见 <a href="practices.html#p2">工程实践</a>；这里比较各算法的误差处理位置。</p>
 
           <div class="callout note" style="margin-top:14px">
             <span class="ci" data-icon="info"></span>
             <div class="cb">
               <b>GPTQ 的递推</b>
-              <p>量化第 i 列后，用 <code>H⁻¹</code> 把残差按列相关性强弱分摊到剩余列。
-              <code>block_size</code> 控制一次求解的列数，<code>dampening</code> 抑制 Hessian 病态，列重排让重要通道优先被量化。
+              <p><code>block_size</code> 控制一次求解与延迟写回的列数，<code>dampening</code> 抑制 Hessian 病态，列重排让重要通道优先被量化。
               不同实现的成本不能固定排序；搜索范围、校准规模、矩阵维度和迭代数共同决定开销。</p>
             </div>
           </div>
@@ -420,8 +518,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=10"></script>
+<script src="assets/data.js?v=11"></script>
 <script src="assets/site.js?v=21"></script>
-<script src="assets/methods.js?v=1"></script>
+<script src="assets/methods.js?v=5"></script>
 </body>
 </html>
