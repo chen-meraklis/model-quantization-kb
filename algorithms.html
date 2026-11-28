@@ -44,22 +44,22 @@
           <div class="term">
             <b>INT8</b><span class="en">8-bit Integer</span>
             <p>8 位整数，对称映射 ±127，反量化只乘 scale。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="modes.html#algo-m-w8a8s">W8A8 静态</a></div>
+            <div class="rel">→ <a href="concepts-number.html#c2">数值表示</a> · <a href="modes.html#algo-m-w8a8s">W8A8 静态</a></div>
           </div>
           <div class="term">
             <b>INT4</b><span class="en">4-bit Integer</span>
             <p>4 位仅 16 级，依赖细粒度与离群值抑制控制误差。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w4a4">W4A4 动态</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w4a4">W4A4 动态</a></div>
           </div>
           <div class="term">
             <b>FP8（E4M3）</b><span class="en">8-bit Floating Point, E4M3</span>
             <p>1-4-3 浮点（E=指数位、M=尾数位），最大 448；用尾数精度换范围。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="modes.html#algo-m-w8a8fp8">W8A8 FP8 动态</a></div>
+            <div class="rel">→ <a href="concepts-number.html#c2">数值表示</a> · <a href="modes.html#algo-m-w8a8fp8">W8A8 FP8 动态</a></div>
           </div>
           <div class="term">
             <b>MXFP8</b><span class="en">Microscaling FP8</span>
             <p>FP8 元素，每 32 元素共享一个 E8M0 指数。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8mx">W8A8 MX 动态</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8mx">W8A8 MX 动态</a></div>
           </div>
           <div class="term">
             <b>MXFP4</b><span class="en">Microscaling FP4</span>
@@ -69,27 +69,27 @@
           <div class="term">
             <b>NVFP4</b><span class="en">NVIDIA FP4</span>
             <p>E2M1 元素，每 16 个元素共享一个 FP8 块 scale；另设 FP32 全局 scale。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a> · <a href="modes.html#algo-m-nvfp4">NVFP4 模式</a></div>
+            <div class="rel">→ <a href="concepts-number.html#c2">数值表示</a> · <a href="modes.html#algo-m-nvfp4">NVFP4 模式</a></div>
           </div>
           <div class="term">
             <b>E8M0</b><span class="en">8-bit Exponent-only Scale</span>
             <p>8 位纯指数 scale，只表示 2 的幂。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a></div>
+            <div class="rel">→ <a href="concepts-number.html#c2">数值表示</a></div>
           </div>
           <div class="term">
             <b>scale（量化尺度）</b><span class="en">Quantization Scale</span>
             <p>浮点映射到整数的比例因子，粒度决定误差。</p>
-            <div class="rel">→ <a href="concepts.html#c4">静态与动态</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c4">静态与动态</a></div>
           </div>
           <div class="term">
             <b>zero-point（零点）</b><span class="en">Zero Point</span>
             <p>非对称量化的整数偏移，让浮点 0 可精确表示。</p>
-            <div class="rel">→ <a href="concepts.html#c5">对称与非对称</a></div>
+            <div class="rel">→ <a href="concepts-number.html#c5">对称与非对称</a></div>
           </div>
           <div class="term">
             <b>反量化</b><span class="en">Dequantization</span>
             <p>x ≈ (q − Z) × S，可融合进矩阵乘。</p>
-            <div class="rel">→ <a href="concepts.html#c2">数值表示</a></div>
+            <div class="rel">→ <a href="concepts-number.html#c2">数值表示</a></div>
           </div>
           <div class="term">
             <b>伪量化</b><span class="en">Fake Quantization</span>
@@ -125,27 +125,27 @@
           <div class="term">
             <b>per-tensor</b><span class="en">Per-Tensor Quantization</span>
             <p>全张量共享一组 scale，最省开销，怕离群值。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a></div>
           </div>
           <div class="term">
             <b>per-channel</b><span class="en">Per-Channel Quantization</span>
             <p>按输出通道各一组 scale，权重量化的默认。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a> · <a href="modes.html#algo-m-c8">KVCache per-channel</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a> · <a href="modes.html#algo-m-c8">KVCache per-channel</a></div>
           </div>
           <div class="term">
             <b>per-group</b><span class="en">Per-Group Quantization</span>
             <p>通道再切组（如 128）共享 scale，低位宽常用。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a></div>
           </div>
           <div class="term">
             <b>per-token</b><span class="en">Per-Token Quantization</span>
             <p>每个 token 共享一组 scale；统计时机需另行说明。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8d">W8A8 动态</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8d">W8A8 动态</a></div>
           </div>
           <div class="term">
             <b>per-block</b><span class="en">Per-Block Quantization</span>
             <p>按固定块（MX 为 32 元素）共享指数，块小更准。</p>
-            <div class="rel">→ <a href="concepts.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8mx">W8A8 MX 动态</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c3">量化粒度</a> · <a href="modes.html#algo-m-w8a8mx">W8A8 MX 动态</a></div>
           </div>
           <div class="term">
             <b>per-head</b><span class="en">Per-Head Quantization</span>
@@ -155,12 +155,12 @@
           <div class="term">
             <b>静态量化</b><span class="en">Static Quantization</span>
             <p>校准集离线定 scale，推理固定；分布漂移即误差。</p>
-            <div class="rel">→ <a href="concepts.html#c4">静态与动态</a> · <a href="algorithms.html#algo-c-calib-risk">校准风险</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c4">静态与动态</a> · <a href="algorithms.html#algo-c-calib-risk">校准风险</a></div>
           </div>
           <div class="term">
             <b>动态量化</b><span class="en">Dynamic Quantization</span>
             <p>运行时按输入计算量化参数；可按 tensor、token、group 等粒度统计。</p>
-            <div class="rel">→ <a href="concepts.html#c4">静态与动态</a></div>
+            <div class="rel">→ <a href="concepts-granularity.html#c4">静态与动态</a></div>
           </div>
         </div>
 
@@ -203,12 +203,12 @@
           <div class="term">
             <b>KVCache 量化</b><span class="en">KV Cache Quantization</span>
             <p>以低精度存储历史 K/V；注意力计算精度由内核与缓存读取路径决定。</p>
-            <div class="rel">→ <a href="concepts.html#c8">KV Cache 与注意力</a> · <a href="modes.html#algo-m-c8">C8 模式</a></div>
+            <div class="rel">→ <a href="concepts-objects.html#c8">KV Cache 与注意力</a> · <a href="modes.html#algo-m-c8">C8 模式</a></div>
           </div>
           <div class="term">
             <b>FA 量化</b><span class="en">Flash Attention Quantization</span>
             <p>对 Q/K/V 三分支的注意力激活做低精度量化，以启用低精度注意力计算；与 KVCache 量化的收益可能重叠，组合方案按分支配置。</p>
-            <div class="rel">→ <a href="concepts.html#c8">KV Cache 与注意力</a> · <a href="modes.html#algo-m-fa8h">FA INT8 PerHead</a></div>
+            <div class="rel">→ <a href="concepts-objects.html#c8">KV Cache 与注意力</a> · <a href="modes.html#algo-m-fa8h">FA INT8 PerHead</a></div>
           </div>
           <div class="term">
             <b>PD-Mix</b><span class="en">Prefill / Decode Mixed Quantization</span>
@@ -354,7 +354,7 @@
       <div class="compare three">
         <div class="cmp teal">
           <h4>静态 <span class="badge ghost">vs</span> 动态</h4>
-          <p>前者参数离线求得并冻结，后者推理时按输入求得；时机定义见 <a href="concepts.html#c4">核心概念</a>。</p>
+          <p>前者参数离线求得并冻结，后者推理时按输入求得；时机定义见 <a href="concepts-granularity.html#c4">核心概念</a>。</p>
           <div class="cmp-foot">判断依据：看推理图里是否还留着统计激活的规约算子。</div>
         </div>
         <div class="cmp amber">
@@ -364,7 +364,7 @@
         </div>
         <div class="cmp purple">
           <h4>KVCache 量化 <span class="badge ghost">vs</span> FA 量化</h4>
-          <p>前者压缩历史 K/V，后者改变注意力计算精度；能否组合见 <a href="concepts.html#c8">概念页</a> 与目标引擎支持。</p>
+          <p>前者压缩历史 K/V，后者改变注意力计算精度；能否组合见 <a href="concepts-objects.html#c8">概念页</a> 与目标引擎支持。</p>
           <div class="cmp-foot">判断依据：看是否量化了 Q、是否开启低精度注意力矩阵运算。</div>
         </div>
         <div class="cmp green">

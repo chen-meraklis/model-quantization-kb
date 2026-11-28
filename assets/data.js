@@ -1437,10 +1437,10 @@ const CONTENT_TOPICS = {
   mechanisms: ['误差补偿机制', 'methods.html#md2'],
   observers: ['观察器与粒度', 'methods.html#md3'],
   cache: ['KV 缓存读写机制', 'methods.html#md5'],
-  attention: ['缓存与注意力的区别', 'concepts.html#c8'],
+  attention: ['缓存与注意力的区别', 'concepts-objects.html#c8'],
   stages: ['Prefill / Decode 选择', 'modes.html#m-stage'],
-  outliers: ['离群值与处理机制', 'concepts.html#c6'],
-  sensitivity: ['敏感度与误差定位', 'concepts.html#c7'],
+  outliers: ['离群值与处理机制', 'concepts-error.html#c6'],
+  sensitivity: ['敏感度与误差定位', 'concepts-error.html#c7'],
   tuning: ['算法组合与回退', 'practices.html#p2'],
   resources: ['显存与量化耗时', 'practices.html#p3'],
   calibration: ['校准规模与数据隔离', 'practices.html#p1'],
@@ -1526,6 +1526,10 @@ window.TERMS = [
   { g: '数值表示', name: 'zero-point（零点）' },
   { g: '数值表示', name: '反量化' },
   { g: '数值表示', name: '伪量化' },
+  { g: '数值表示', name: '格点与码值' },
+  { g: '数值表示', name: '取整与裁剪' },
+  { g: '数值表示', name: '对称与非对称量化' },
+  { g: '数值表示', name: '离群值' },
   { g: '粒度与参数获取', name: 'per-tensor' },
   { g: '粒度与参数获取', name: 'per-channel' },
   { g: '粒度与参数获取', name: 'per-group' },
@@ -1547,6 +1551,7 @@ window.TERMS = [
   { g: '模式与结构', name: '稀疏量化（S）' },
   { g: '算法与机制', name: 'RTN' },
   { g: '算法与机制', name: 'QAT' },
+  { g: '算法与机制', name: 'PTQ（训练后量化）' },
   { g: '算法与机制', name: '2:4 结构化稀疏' },
   { g: '算法与机制', name: 'MinMax' },
   { g: '算法与机制', name: 'SmoothQuant' },
@@ -1564,12 +1569,7 @@ window.TERMS = [
   { g: '工程与评测', name: 'AscendV1' },
   { g: '工程与评测', name: 'compressed-tensors' },
   { g: '工程与评测', name: 'AISBench' },
-  { g: '工程与评测', name: 'badcase' },
-  { g: '数值表示', name: '离群值' },
-  { g: '数值表示', name: '对称与非对称量化' },
-  { g: '数值表示', name: '取整与裁剪' },
-  { g: '数值表示', name: '格点与码值' },
-  { g: '算法与机制', name: 'PTQ（训练后量化）' }
+  { g: '工程与评测', name: 'badcase' }
 ];
 
 /* 新手术语提示：键 → {n:显示名, d:白话一句话, q:术语页搜索名}。

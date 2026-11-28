@@ -58,7 +58,7 @@
       actions: ['按 linear(kurtosis) / layer(mse) / attn 定位高敏感层', '长序列 KV 压缩运行 RA Compress 输出 head.pt', '将 top N 敏感层转入后续 YAML 的 exclude 清单'],
       outputs: ['敏感层排序 YAML（disable_names）', 'head.pt（KV 头保留清单）'],
       warn: 'analyze 不执行量化；回退层会永久增加模型体积与推理计算代价。',
-      cta: { label: '理解敏感度原理', href: 'concepts.html#c7' }
+      cta: { label: '理解敏感度原理', href: 'concepts-error.html#c7' }
     },
     s5: {
       headline: '固化调度器、处理器链与保存器配置',
