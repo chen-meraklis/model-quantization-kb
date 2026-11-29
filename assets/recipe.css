@@ -533,3 +533,168 @@ body[data-page="recipe"] { --max: 1440px; }
   .rcp-module-head, .rcp-module-body { padding-left: 12px; padding-right: 12px; }
   .rcp-module-head .rcp-module-sub { margin-left: 0; }
 }
+
+/* ==========================================================================
+   P3 装配台化：存量配方是料仓，模块是工位，YAML 是输出仪表
+   ========================================================================== */
+body[data-page="recipe"] { background: var(--surface-muted); }
+.rcp-head {
+  padding-bottom: 22px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--surface-inverse);
+}
+.rcp-preset-shell,
+.rcp-module,
+.rcp-preview-card,
+.rcp-ref-details,
+.rcp-benefit-analysis {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+.rcp-preset-bar {
+  background: var(--surface-inverse);
+  color: #fff;
+}
+.rcp-preset-label { color: #aeb6bd; font-family: var(--mono); text-transform: uppercase; }
+.rcp-preset-badge {
+  border: 1px solid var(--action);
+  border-radius: 0;
+  background: transparent;
+  color: var(--action);
+}
+.rcp-preset-meta { color: #d8dde2; }
+.rcp-bar-btn {
+  border-color: var(--action);
+  border-radius: 0;
+  background: var(--action);
+  color: #111;
+}
+.rcp-bar-btn:hover { background: #e8e600; border-color: #e8e600; }
+.rcp-bar-btn.ghost {
+  border-color: #596069;
+  background: transparent;
+  color: #fff;
+}
+.rcp-bar-btn.ghost:hover { border-color: var(--action); background: #2c3035; color: var(--action); }
+.rcp-preset-drawer { background: var(--surface-sunken); border-top-color: var(--line-strong); }
+.rcp-pill, .rcp-preset-search input, .rcp-preset-card {
+  border-radius: 0;
+}
+.rcp-pill[aria-pressed="true"] {
+  border-color: var(--surface-inverse);
+  background: var(--surface-inverse);
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+.rcp-preset-search input:focus { border-color: var(--surface-inverse); box-shadow: inset 3px 0 0 var(--action); }
+.rcp-preset-grid { gap: 1px; padding: 1px; background: var(--line); border: 1px solid var(--line); }
+.rcp-preset-card {
+  border: 0;
+  background: var(--card);
+}
+.rcp-preset-card:hover { background: var(--surface-3); }
+.rcp-preset-card.on {
+  background: var(--surface-inverse);
+  color: #fff;
+  box-shadow: inset 4px 0 0 var(--action);
+}
+.rcp-preset-card.on b, .rcp-preset-card.on .rcp-preset-sub { color: #fff; }
+.rcp-preset-card.on .rcp-preset-bits, .rcp-preset-card.on .rcp-preset-benefit { color: var(--action); }
+.rcp-preset-card.on .api-tag { border-color: #596069; background: #2b2f34; color: #d7dbe0; }
+
+/* 收益区：估算器与性能分析并置为测量面板 */
+.rcp-mem-fig {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
+}
+.rcp-bit-summary {
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-inverse);
+  color: var(--action);
+}
+.rcp-benefit-analysis { background: var(--card); }
+.rcp-perf-cell {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  background: var(--surface-raised);
+}
+.rcp-perf-dots i { width: 7px; height: 10px; border-radius: 0; }
+.rcp-perf-dots i.on { background: var(--surface-inverse); box-shadow: inset 0 -3px 0 var(--action); }
+.rcp-benefit-link, .rcp-chip, .rcp-tag { border-radius: 0; }
+.rcp-benefit-link { border-color: var(--line-strong); background: var(--card); }
+
+/* 左侧工位 */
+.rcp-workbench { gap: 22px; }
+.rcp-module { background: var(--card); }
+.rcp-module-head {
+  padding: 0 14px 0 0;
+  border-bottom-color: var(--line-strong);
+  background: var(--surface-sunken);
+}
+.rcp-module-no {
+  width: 38px;
+  height: 38px;
+  border-radius: 0;
+  background: var(--surface-inverse);
+  box-shadow: inset 0 -4px 0 var(--action);
+  font-size: 13px;
+}
+.rcp-module-head h3 { font-size: 14px; letter-spacing: .02em; }
+.rcp-module-head .rcp-module-sub { color: var(--ink-4); font-size: 11px; text-transform: uppercase; }
+.rcp-field input[type="text"],
+.rcp-field input[type="number"],
+.rcp-field select,
+.rcp-field textarea {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  background: var(--card);
+}
+.rcp-field input:focus, .rcp-field select:focus, .rcp-field textarea:focus {
+  border-color: var(--surface-inverse);
+  box-shadow: inset 3px 0 0 var(--action);
+}
+.rcp-seg-card, .rcp-details, .rcp-subbox, .rcp-chain-node, .rcp-addbar,
+.rcp-palette, .rcp-add-block, .rcp-block, .rcp-qconfig-box, .rcp-qside,
+.rcp-group-child, .rcp-mini-btn, .rcp-add-chip, .rcp-add-more, .rcp-ptab,
+.rcp-chip-add input, .rcp-chip-add select, .rcp-chip-add button {
+  border-radius: 0;
+}
+.rcp-seg-card, .rcp-chain-node, .rcp-add-block, .rcp-qside, .rcp-group-child { border-color: var(--line-strong); }
+.rcp-seg-card[aria-pressed="true"] {
+  border-color: var(--surface-inverse);
+  background: var(--surface-inverse);
+  box-shadow: inset 4px 0 0 var(--action);
+}
+.rcp-seg-card[aria-pressed="true"] b, .rcp-seg-card[aria-pressed="true"] span { color: #fff; }
+.rcp-ptab[aria-pressed="true"] {
+  background: var(--surface-inverse);
+  border-color: var(--surface-inverse);
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+.rcp-block { border-color: var(--line-strong); background: var(--card); }
+.rcp-block-head { background: var(--surface-sunken); border-bottom-color: var(--line); }
+.rcp-block-idx { border-radius: 0; background: var(--surface-inverse); border-color: var(--surface-inverse); color: var(--action); }
+.rcp-chain { gap: 4px; }
+.rcp-chain-node { background: var(--card); }
+.rcp-chain-node:hover { border-color: var(--surface-inverse); box-shadow: inset 3px 0 0 var(--action); }
+
+/* 右侧输出仪 */
+.rcp-preview-card { overflow: hidden; }
+.rcp-yaml-card { background: #111417; border-color: var(--surface-inverse); }
+.rcp-yaml-bar { background: #191919; border-bottom-color: #34383d; }
+#yamlFilename { color: #fff; }
+.rcp-status-pill { border-radius: 0; font-family: var(--mono); }
+.rcp-yaml-btn { border-radius: 0; }
+.rcp-yaml-btn.primary {
+  border-color: var(--action);
+  background: var(--action);
+  color: #111;
+}
+.rcp-yaml-btn.primary:hover { background: #e8e600; border-color: #e8e600; }
+.rcp-yaml-code { background: #111417; }
+.rcp-cli-card { background: var(--card); }
+.rcp-cli-head { background: var(--surface-sunken); border-bottom-color: var(--line-strong); }
+.rcp-ref-details { background: var(--card); }

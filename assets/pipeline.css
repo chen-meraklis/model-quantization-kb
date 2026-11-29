@@ -267,3 +267,110 @@ body[data-page="pipeline"] { --max: 1320px; }
   .pl-head { padding: 20px 0 14px; }
   .pl-head-actions .btn { width: auto; flex: 1 1 auto; justify-content: center; }
 }
+
+/* ==========================================================================
+   P3 流程主导：把交付链路改成工程测绘板与块状步骤索引
+   ========================================================================== */
+body[data-page="pipeline"] { background: var(--surface-muted); }
+.pl-head {
+  padding: 30px 0 20px;
+  border-bottom: 2px solid var(--surface-inverse);
+}
+.pl-legend {
+  margin-bottom: 0;
+  padding: 10px 14px;
+  background: var(--surface-inverse);
+  color: #d7dbe0;
+  border: 1px solid var(--surface-inverse);
+  font-family: var(--mono);
+}
+.pl-legend .lg-sep { background: #596069; }
+.pl-board {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
+}
+.pl-canvas {
+  border-bottom-color: var(--line-strong);
+  background-color: #f8f8f5;
+  background-image:
+    linear-gradient(rgba(25,25,25,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(25,25,25,.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.pl-svg rect { rx: 0; }
+.pl-svg > rect[width="1088"], .pl-svg > rect[width="466"], .pl-svg > rect[width="606"] {
+  fill: #f4f4f1;
+  stroke: #d4d4d4;
+}
+.pl-svg > rect[width="84"], .pl-svg > rect[width="212"] { rx: 0; }
+.pl-node .pl-card {
+  fill: #ffffff;
+  stroke: #8b929a;
+  stroke-width: 1.1;
+}
+.pl-node:hover .pl-card {
+  fill: #fbfbf7;
+  stroke: var(--surface-inverse);
+  stroke-width: 1.8;
+}
+.pl-node.is-active .pl-card {
+  fill: #fffde8;
+  stroke: var(--surface-inverse);
+  stroke-width: 2.2;
+}
+.pl-node.is-active .pl-ring { stroke: var(--action); stroke-opacity: 1; }
+.pl-gate circle { transform-box: fill-box; }
+.pl-gate.is-active circle { fill: var(--surface-inverse); stroke: var(--action); }
+
+/* 十步导航改为连接式索引条 */
+.pl-rail {
+  gap: 1px;
+  padding: 1px;
+  background: var(--line-strong);
+  border-top: 0;
+  border-bottom-color: var(--line-strong);
+}
+.pl-rail-btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+}
+.pl-rail-btn:hover { background: var(--surface-3); color: var(--ink); }
+.pl-rail-btn .n {
+  border-radius: 0;
+  background: var(--surface-inverse);
+  box-shadow: inset 0 -3px 0 rgba(255,250,0,.45);
+}
+.pl-rail-btn.is-active {
+  background: var(--surface-inverse);
+  color: #fff;
+  box-shadow: inset 0 -4px 0 var(--action);
+}
+.pl-rail-btn.is-active .n { background: #34383d; color: var(--action); }
+
+/* 检视器：图解与事实都退为测量面板 */
+.pl-inspector { background: var(--card); }
+.pl-insp-head { border-bottom-color: var(--surface-inverse); }
+.pl-insp-no {
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  background: var(--surface-inverse) !important;
+  box-shadow: inset 0 -5px 0 var(--action);
+}
+.pl-diagram-card, .pl-fact-box, .pl-cmd-fold {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+.pl-diagram-card { background: var(--surface-sunken); }
+.pl-diagram-head, .pl-diagram-foot { background: var(--card); }
+.pl-fact-box { background: var(--card); border-left-width: 4px; border-left-color: var(--surface-inverse); }
+.pl-fact-box.is-warn { background: #fffaf0; border-left-color: var(--amber); }
+.pl-fact-box.is-danger { background: #fff6f5; border-left-color: var(--red); }
+.pl-fact-k i { border-radius: 0; }
+.pl-tag { border-radius: 0; }
+.pl-summary-fold { border-radius: 0; }
