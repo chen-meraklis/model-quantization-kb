@@ -67,3 +67,16 @@ body[data-page="home"] .hero .cta .btn { font-size: 13px; padding: 10px 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .qh-value { transition: none; } }
 @media (max-width: 360px) { .qh-numberline svg { font-size: 30px; } }
+
+/* P2：首页中段改为手册条目，而不是白色卡片 */
+.home-benefits li {
+  padding: 4px 0 0 12px;
+  border-top: 0;
+  border-left: 3px solid var(--brand-2);
+}
+.home-workflow li {
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 2px solid var(--surface-inverse);
+  background: transparent;
+}

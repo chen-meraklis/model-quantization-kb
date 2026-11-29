@@ -376,3 +376,119 @@
 .path-next p { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-3); }
 .path-next .links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 760px) { .path-next { align-items: flex-start; flex-direction: column; } .path-next .links { justify-content: flex-start; } }
+
+/* ==========================================================================
+   P2 核心概念阅读模板：手册步进、直角实验台、结论条
+   ========================================================================== */
+.learning-route {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px;
+  overflow-x: auto;
+  background: var(--line-strong);
+  border: 1px solid var(--line-strong);
+}
+.learning-route span, .learning-route a {
+  flex: none;
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink-3);
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.learning-route a:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.learning-route span.on, .learning-route a.on {
+  background: var(--surface-inverse);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+.learning-route i { display: none; }
+
+.lesson-question {
+  margin: -2px 0 18px;
+  padding-left: 12px;
+  border-left: 4px solid var(--action);
+  color: var(--ink);
+  font-size: 16.5px;
+  line-height: 1.65;
+}
+.lesson-takeaway {
+  border-radius: 0;
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--action);
+  background: var(--card);
+  font-size: 15px;
+}
+.mapping-formula, .timing-input, .timing-card, .lesson-lab,
+.propagation-flow > div, .sc-node, .sc-axis, .sc-module-now,
+.sc-out, .sc-warn, .bit-cell, .bit-aux, .bit-read, .bit-cmp,
+.path-next {
+  border-radius: 0;
+  box-shadow: none;
+}
+.mapping-formula, .lesson-lab, .timing-card, .propagation-flow > div,
+.sc-node, .sc-axis, .sc-module-now, .sc-out, .bit-read, .bit-cmp, .path-next {
+  border-color: var(--line-strong);
+}
+.sc-node:hover, .sc-opts button:hover, .qv-btn:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.sc-node.on {
+  border-color: var(--surface-inverse);
+  background: var(--surface-muted);
+  box-shadow: inset 4px 0 0 var(--action);
+}
+.sc-node.on b { color: var(--ink); }
+.sc-opts button {
+  border-radius: 2px;
+  border-color: var(--line-strong);
+}
+.sc-opts button.on {
+  background: var(--surface-inverse);
+  border-color: var(--surface-inverse);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+.sc-out {
+  background: var(--surface-3);
+}
+.sc-check span {
+  border-radius: 2px;
+}
+.bit-cell {
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.bit-cell:hover { transform: none; }
+.bit-read {
+  background: var(--card);
+  padding: 9px 10px;
+}
+.bit-read span {
+  font-size: 10px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.bit-read b { font-size: 15px; }
+.bit-cmp.is-current {
+  border-color: var(--surface-inverse);
+  background: var(--surface-muted);
+  box-shadow: inset 3px 0 0 var(--action);
+}
+.bit-probe .qv-btn, .qv-btn {
+  border-radius: 2px;
+}
+.object-diagram, .bit-axis, .qv-canvas {
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@media (max-width: 600px) {
+  .learning-route { width: 100%; }
+  .learning-route span, .learning-route a { padding: 7px 9px; font-size: 11px; }
+}
