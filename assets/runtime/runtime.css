@@ -309,7 +309,8 @@ body[data-page="runtime"] { background: var(--surface-muted); }
 }
 .rt-node[data-precision="low"] .rt-node-box { fill: #fff8df; stroke: #a87300; }
 .rt-node[data-precision="fp8"] .rt-node-box { fill: #eff8f3; stroke: #4b826e; }
-.rt-node[data-precision="excluded"] .rt-node-box { fill: #f1f1f1; stroke: #858585; }
+.rt-node[data-precision="excluded"] .rt-node-box { fill: #f4effa; stroke: #8060a8; }
+.rt-node[data-precision="excluded"] .rt-node-badge { fill: #6b4c9a; }
 .rt-node-title { fill: var(--ink); font-weight: 700; }
 .rt-node-subtitle, .rt-node-badge { fill: var(--ink-3); }
 .rt-node-icon, .rt-node-open { fill: var(--info); }
