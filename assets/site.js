@@ -149,7 +149,7 @@
         '<nav class="nav" id="siteNav" aria-label="主导航">' +
         '<a href="index.html"' + (page === 'home' ? ' class="on" aria-current="page"' : '') + '>首页</a>' + GROUPS.map(function (group) {
           var active = curGroup && curGroup.id === group.id;
-          return '<details class="nav-group' + (active ? ' active' : '') + '"><summary>' + group.label +
+          return '<details class="nav-group' + (active ? ' active' : '') + '"' + (active ? ' open' : '') + '><summary>' + group.label +
             '<svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary>' +
             '<div class="nav-group-links">' + PAGES.filter(function (p) { return p.group === group.id; }).map(function (p) {
               return '<a href="' + p.href + '"' + (p.k === page ? ' class="on" aria-current="page"' : '') + '><b>' + p.label + '</b><span>' + p.d + '</span></a>';
@@ -198,23 +198,8 @@
       groups.forEach(function (group) { if (group !== except) group.open = false; });
     }
 
-    var hoverTimer = null;
-    var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     groups.forEach(function (group) {
       group.addEventListener('toggle', function () { if (group.open) closeGroups(group); });
-      if (canHover) {
-        group.addEventListener('mouseenter', function () {
-          if (window.innerWidth <= 1260) return;
-          clearTimeout(hoverTimer);
-          closeGroups(group);
-          group.open = true;
-        });
-        group.addEventListener('mouseleave', function () {
-          if (window.innerWidth <= 1260) return;
-          clearTimeout(hoverTimer);
-          hoverTimer = setTimeout(function () { group.open = false; }, 150);
-        });
-      }
     });
     document.addEventListener('click', function (event) { if (!hdr.contains(event.target)) closeGroups(); });
     hdr.addEventListener('keydown', function (event) {
@@ -227,10 +212,12 @@
     function close() {
       if (!hdr.classList.contains('nav-open')) return;
       hdr.classList.remove('nav-open');
+      document.body.classList.remove('nav-open');
       if (menu) { menu.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-label', '展开导航菜单'); }
     }
     function toggle() {
       var open = hdr.classList.toggle('nav-open');
+      document.body.classList.toggle('nav-open', open);
       if (menu) {
         menu.setAttribute('aria-expanded', open ? 'true' : 'false');
         menu.setAttribute('aria-label', open ? '收起导航菜单' : '展开导航菜单');

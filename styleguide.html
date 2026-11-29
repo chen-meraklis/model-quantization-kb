@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>设计规范与前端口径 · 大模型量化知识库</title>
 <meta name="description" content="站点的字号阶梯、间距、色板与图表引擎：新增页面照此写法，就不必再手写 canvas 和临时像素值。">
-<link rel="stylesheet" href="assets/site.css?v=27">
+<link rel="stylesheet" href="assets/site.css?v=28">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
 <script src="assets/wf/engine.js?v=1" defer></script>
 </head>
@@ -18,9 +18,10 @@
   <div class="wrap wf-hero-pad">
 
     <section class="block" id="why">
-      <div class="eyebrow">Webfront · 站点引擎</div>
-      <h1 class="wf-t-2xl">让新页面长得像同一个站</h1>
-      <p class="section-lead">这一页是字号、间距、色板和图表引擎的用法。新页面按这里的写法来。</p>
+      <div class="eyebrow">Design System · v3</div>
+      <h1 class="wf-t-2xl">量化工程手册风</h1>
+      <p class="section-lead">纸墨为底、黄色只作信号、直角承载结构、数字使用等宽字体。新增页面先遵守这套视觉原则，再复用下方的字号、间距和图表引擎。</p>
+      <div class="wf-note wf-mt-sm"><span>禁用：16px 以上的大圆角卡片、无意义的上浮悬停、蓝绿渐变品牌块、把黄色当普通文字色、给每个小节都套一张带阴影的卡片。</span></div>
     </section>
 
     <section class="block" id="type">
@@ -58,16 +59,16 @@
 
     <section class="block" id="color">
       <h2><span class="num">02</span>色板</h2>
-      <p class="section-lead">颜色只在 <span class="wf-mono">site.css</span> 的变量里定义一次。页面里写 <span class="wf-mono">var(--brand-2)</span>，不写 <span class="wf-mono">#0e7c86</span>——这样换主题、调对比度只改一处。</p>
+      <p class="section-lead">颜色只在 <span class="wf-mono">site.css</span> 的变量里定义一次。蓝/青表示数据、链接与次级数据系列，<span class="wf-mono">--action</span> 黄只表示行动、选中、当前项和进度；语义色只表达状态，不做装饰。</p>
 
       <div class="wf-grid-4 wf-mt-sm">
         <div class="wf-figure">
           <div class="wf-swatch wf-swatch-brand"></div>
-          <div class="wf-pad-tight"><b class="wf-t-sm">--brand</b><div class="wf-t-2xs wf-muted wf-mono">#0b4a7a 主色</div></div>
+          <div class="wf-pad-tight"><b class="wf-t-sm">--brand</b><div class="wf-t-2xs wf-muted wf-mono">#25759f 数据/链接</div></div>
         </div>
         <div class="wf-figure">
           <div class="wf-swatch wf-swatch-brand2"></div>
-          <div class="wf-pad-tight"><b class="wf-t-sm">--brand-2</b><div class="wf-t-2xs wf-muted wf-mono">#0e7c86 强调</div></div>
+          <div class="wf-pad-tight"><b class="wf-t-sm">--brand-2</b><div class="wf-t-2xs wf-muted wf-mono">#0e7c86 次级数据系列</div></div>
         </div>
         <div class="wf-figure">
           <div class="wf-swatch wf-swatch-amber"></div>
@@ -260,6 +261,6 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=23"></script>
+<script src="assets/site.js?v=24"></script>
 </body>
 </html>
