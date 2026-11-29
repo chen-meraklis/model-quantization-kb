@@ -1989,3 +1989,275 @@ body[data-page="home"] .hero .inner { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   .qh-value, .btn, .card, .algo, .step-card, .path-card { transition: none; }
 }
+
+/* ==========================================================================
+   31. P2 首页形象页：手册目录、测量面板与主角演示
+   ========================================================================== */
+body[data-page="home"] .hero {
+  padding: 34px 0 44px;
+  border-bottom: 1px solid var(--line-strong);
+}
+@media (min-width: 1024px) {
+  body[data-page="home"] .hero .inner {
+    grid-template-columns: minmax(250px, .72fr) minmax(0, 1.28fr);
+    gap: 34px;
+    align-items: center;
+  }
+  body[data-page="home"] .hero-copy {
+    padding-right: 30px;
+    border-right: 1px solid var(--line-strong);
+  }
+}
+body[data-page="home"] .hero h1 {
+  font-size: clamp(36px, 4.7vw, 56px);
+  line-height: 1.08;
+}
+body[data-page="home"] .hero .lead {
+  max-width: 31em;
+  font-size: 16.5px;
+  color: var(--ink-3);
+}
+body[data-page="home"] .home-question {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 24px 0 18px;
+  padding: 8px 0 8px 11px;
+  border-left: 4px solid var(--action);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+body[data-page="home"] .home-question span {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  margin: 0;
+  background: var(--surface-inverse);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--action);
+  font-size: 11px;
+}
+body[data-page="home"] .hero-quick {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+body[data-page="home"] .hero-quick a {
+  border-radius: 2px;
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink-3);
+}
+body[data-page="home"] .hero-quick a:hover {
+  background: var(--surface-muted);
+  border-color: var(--ink-4);
+  color: var(--ink);
+}
+body[data-page="home"] .qh {
+  border-color: var(--surface-inverse);
+}
+body[data-page="home"] .qh-range {
+  margin: -26px -26px 22px;
+  padding: 12px 16px;
+  background: var(--surface-inverse);
+  color: #fff;
+}
+body[data-page="home"] .qh-range b { color: #fff; }
+body[data-page="home"] .qh-range i { color: var(--action); }
+body[data-page="home"] .qh-range em { color: rgba(255,255,255,.72); }
+body[data-page="home"] .qh-bottom {
+  gap: 28px;
+  border-top-color: var(--line-strong);
+}
+body[data-page="home"] .qh-scale strong,
+body[data-page="home"] .qh-error strong {
+  font-size: clamp(30px, 3vw, 40px);
+  letter-spacing: -.04em;
+}
+
+/* 存储估算器：容器退后，数字向前 */
+.mem-fig { border-color: var(--line-strong); }
+.mem-live {
+  gap: 18px;
+  padding-top: 14px;
+  border-top: 2px solid var(--surface-inverse);
+}
+.mem-live div { padding-left: 10px; border-left: 3px solid var(--line-strong); }
+.mem-live b { font-size: 23px; letter-spacing: -.03em; }
+.mem-controls input[type="range"] { accent-color: var(--action); }
+.mem-models button { border-radius: 2px; border-color: var(--line-strong); }
+.mem-models button.on {
+  background: var(--surface-inverse);
+  border-color: var(--surface-inverse);
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+.home-benefits { gap: 18px; }
+.home-benefits li {
+  padding: 4px 0 0 12px;
+  border-top: 0;
+  border-left: 3px solid var(--brand-2);
+}
+.home-workflow { gap: 24px; }
+.home-workflow li {
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 2px solid var(--surface-inverse);
+  background: transparent;
+}
+.home-workflow li > span {
+  width: 32px;
+  height: 28px;
+  font-family: var(--mono);
+}
+
+/* 目录：索引表而不是营销卡片墙 */
+.goal-grid {
+  gap: 1px;
+  padding: 1px;
+  background: var(--line-strong);
+  border: 1px solid var(--line-strong);
+}
+.goal {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
+}
+.goal:hover {
+  background: var(--surface-3);
+  color: inherit;
+  box-shadow: inset 4px 0 0 var(--action);
+}
+.catalog-group {
+  margin-top: 34px;
+  padding-top: 14px;
+  border-top: 2px solid var(--surface-inverse);
+}
+.catalog-group h3 {
+  font-size: 18px;
+  letter-spacing: -.01em;
+}
+.jump-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.jump {
+  align-items: flex-start;
+  min-height: 104px;
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
+}
+.jump:hover {
+  background: var(--surface-3);
+  color: inherit;
+  box-shadow: inset 4px 0 0 var(--action);
+}
+.jump .ic {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface-3);
+  color: var(--ink-2);
+}
+.jump .jt b { font-size: 15px; }
+.jump .jt span:not(.badge) { font-size: 13px; }
+
+@media (max-width: 1023px) {
+  body[data-page="home"] .hero-copy { border-right: 0; padding-right: 0; }
+}
+@media (max-width: 760px) {
+  body[data-page="home"] .hero { padding-top: 26px; }
+  body[data-page="home"] .hero h1 { font-size: 34px; }
+  body[data-page="home"] .qh-range { margin: -18px -14px 18px; }
+  .mem-live { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mem-live b { font-size: 20px; }
+}
+@media (max-width: 940px) {
+  .jump-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .jump-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ==========================================================================
+   32. P2 阅读与实验面板：直角测量容器、块状分段控件
+   ========================================================================== */
+.qv, .qv-hero {
+  border-radius: 0;
+  box-shadow: none;
+  border-color: var(--line-strong);
+}
+.qv-head {
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.qv-head b {
+  font-size: 16px;
+  letter-spacing: -.01em;
+}
+.qseg {
+  padding: 0;
+  border-radius: 0;
+  border-color: var(--line-strong);
+  background: var(--surface-muted);
+}
+.qseg button {
+  border-radius: 0;
+  padding: 5px 10px;
+  color: var(--ink-3);
+}
+.qseg button.on {
+  background: var(--surface-inverse);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+.qv-btn {
+  border-radius: 2px;
+  border-color: var(--line-strong);
+}
+.qv-live, .stat-row {
+  border-radius: 0;
+  box-shadow: none;
+}
+.qv-live b, .mem-live b, .stat b {
+  font-variant-numeric: tabular-nums;
+}
+.callout {
+  border-radius: 0;
+  background: var(--card);
+  border-color: var(--line-strong);
+  border-left-width: 4px;
+}
+.callout .ci {
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+}
+.callout.key { background: var(--card); border-left-color: var(--brand); }
+.callout.risk { background: var(--card); border-left-color: var(--red); }
+.callout.tip { background: var(--card); border-left-color: var(--green); }
+.callout.note { background: var(--surface-3); border-left-color: var(--ink-4); }
+.callout.warn { background: var(--card); border-left-color: var(--amber); }
+.jump-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 520px) { .jump-grid.two { grid-template-columns: minmax(0, 1fr); } }
+
+/* 桌面阅读页：正文主栏居左，页内目录退到右侧辅助轨 */
+@media (min-width: 1101px) {
+  .split { grid-template-columns: minmax(0, 1fr) 220px; gap: 48px; }
+  .split > .toc { order: 2; }
+  .split > div { order: 1; }
+  .split > .toc {
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+  }
+}
