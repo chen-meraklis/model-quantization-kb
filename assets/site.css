@@ -1955,6 +1955,9 @@ body[data-page="home"] .hero .inner { position: relative; z-index: 1; }
   }
   .site-header.nav-open .nav { display: flex; }
   .nav a, .nav-group summary {
+    display: flex;
+    align-items: center;
+    width: 100%;
     min-height: 50px;
     padding: 12px 14px;
     border-left: 4px solid transparent;
