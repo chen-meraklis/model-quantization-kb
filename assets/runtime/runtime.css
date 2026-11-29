@@ -314,7 +314,7 @@ body[data-page="runtime"] { background: var(--surface-muted); }
 .rt-node-subtitle, .rt-node-badge { fill: var(--ink-3); }
 .rt-node-icon, .rt-node-open { fill: var(--info); }
 .rt-edge { stroke: #69727c; }
-.rt-edge.is-adjacent { stroke: var(--info); }
+.rt-edge.is-adjacent { stroke: var(--brand-2); }
 .rt-canvas-tools {
   border-color: var(--surface-inverse);
   border-radius: 0;
