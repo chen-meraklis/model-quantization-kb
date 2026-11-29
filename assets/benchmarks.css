@@ -71,3 +71,4 @@ body[data-page="benchmarks"] .page-head {
 .bm-ev-head > span { border-left-color: #3c4045; }
 .bm-ev-row .yes, .bm-ev-row .part { font-family: var(--mono); }
 .bm-source-table summary { font-family: var(--mono); }
+.bm-ev-head > span:first-child { color: #fff; }
