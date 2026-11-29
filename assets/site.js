@@ -198,23 +198,8 @@
       groups.forEach(function (group) { if (group !== except) group.open = false; });
     }
 
-    var hoverTimer = null;
-    var canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     groups.forEach(function (group) {
       group.addEventListener('toggle', function () { if (group.open) closeGroups(group); });
-      if (canHover) {
-        group.addEventListener('mouseenter', function () {
-          if (window.innerWidth <= 1260) return;
-          clearTimeout(hoverTimer);
-          closeGroups(group);
-          group.open = true;
-        });
-        group.addEventListener('mouseleave', function () {
-          if (window.innerWidth <= 1260) return;
-          clearTimeout(hoverTimer);
-          hoverTimer = setTimeout(function () { group.open = false; }, 150);
-        });
-      }
     });
     document.addEventListener('click', function (event) { if (!hdr.contains(event.target)) closeGroups(); });
     hdr.addEventListener('keydown', function (event) {
