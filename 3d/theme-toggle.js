@@ -21,9 +21,8 @@ function applyTheme(id, persist = true) {
   } catch { /* ignore */ }
 }
 
-// 嵌入知识库时沿用同一套本地主题，保持主站与三维工具一致。
-const embedded = document.documentElement.dataset.embed === '1';
-applyTheme(readTheme(), !embedded);
+// 首次进入只应用当前偏好，不写入存储；只有用户主动点击才固化为本地选择。
+applyTheme(readTheme(), false);
 document.querySelectorAll('.theme-switch [data-theme]').forEach((btn) => {
   btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
 });
