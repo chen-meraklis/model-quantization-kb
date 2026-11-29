@@ -556,6 +556,7 @@ body[data-page="recipe"] { background: var(--surface-muted); }
   background: var(--surface-inverse);
   color: #fff;
 }
+.rcp-preset-bar :where(a, button, input, select):focus-visible { outline-color: var(--action); }
 .rcp-preset-label { color: #aeb6bd; font-family: var(--mono); text-transform: uppercase; }
 .rcp-preset-badge {
   border: 1px solid var(--action);

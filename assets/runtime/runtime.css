@@ -203,6 +203,7 @@ body[data-page="runtime"] { background: var(--surface-muted); }
 .rt-architecture-link { color: #fff; font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
 .rt-architecture-link:hover { color: var(--action); text-decoration: none; }
 .rt-model-label { color: #aeb6bd; font-family: var(--mono); font-size: 11px; }
+.rt-toolbar :where(a, button, select, input):focus-visible { outline-color: var(--action); }
 .rt-toolbar select {
   border-color: #4a5157;
   border-radius: 0;
