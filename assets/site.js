@@ -156,6 +156,8 @@
             }).join('') + (group.id === 'basics' ? '<a href="3d/"><b>三维架构</b><span>模型结构对照工具</span></a>' : '') + '</div></details>';
         }).join('') + '</nav>' +
         '<div class="ext">' +
+        '<button class="icon-btn theme-btn" id="themeToggle" type="button" aria-label="切换深色主题" aria-pressed="false">' +
+        '<span class="theme-icon" aria-hidden="true"></span><span class="btn-label">主题</span></button>' +
         '<button class="icon-btn search-trigger" id="searchTrigger" type="button" aria-label="搜索全站内容">' +
         ICON_SEARCH + '<span class="btn-label">搜索</span><kbd>Ctrl K</kbd></button>' +
         '<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="展开导航菜单" ' +
@@ -185,6 +187,21 @@
       }
       cb.innerHTML = '<div class="wrap">' + parts.join('<span class="sep">/</span>') + '</div>';
     }
+  }
+
+  /* 主题切换：主题本身在 head 中先行应用，这里只同步控件状态。 */
+  function bindTheme() {
+    var btn = el('themeToggle');
+    if (!btn || !window.MQKBTheme) return;
+    function sync() {
+      var dark = window.MQKBTheme.current() === 'dark';
+      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      btn.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+      btn.title = dark ? '浅色主题' : '深色主题';
+    }
+    btn.addEventListener('click', function () { window.MQKBTheme.toggle(); });
+    document.addEventListener('mqkb-themechange', sync);
+    sync();
   }
 
   /* 顶栏交互：抽屉菜单、滚动阴影 */
@@ -1369,6 +1386,7 @@
 
   function boot() {
     renderChrome();
+    bindTheme();
     bindHeader();
     mountSkipLink();
     mountSearch();
