@@ -122,17 +122,96 @@
         ['调整候选', [24,34,58,36,24], '更新 scale / 取整'],
         ['接受改善', [28,38,42,40,28], '保留误差更低解']
       ]
+    },
+    kvpath: {
+      title: 'KV Cache 写入 / 读取路径', sub: 'Prefill 写入 → 低比特缓存 → Decode 读取 → 注意力输出',
+      steps: [
+        ['Prefill 写入缓存', '处理 prompt 时，每层会计算 Key / Value 并写入 KV Cache；这是后续 Decode 不再重复计算整段历史的前提。'],
+        ['量化的是缓存内容', 'KV Cache 量化压缩的是写入缓存的 K / V 表示。它直接降低缓存体积，但量化误差会随读取进入后续注意力。'],
+        ['Decode 持续读写', 'Decode 每生成一个 token，都要读取历史 K/V，并追加当前 token 的 K/V；上下文越长，缓存容量与读取路径越关键。'],
+        ['收益必须按长度验证', '显存收益随序列长度放大，精度风险也随缓存误差传播；要按目标序列长度、后端缓存格式和引擎能力分别实测。']
+      ],
+      cards: [
+        ['Prefill 写入', null, '一次性写入 prompt K/V', ['prompt', 'K / V', 'cache write']],
+        ['量化存储', null, '压缩缓存，不压缩计算本身', ['FP K/V', 'scale', 'low-bit KV']],
+        ['Decode 读取', null, '读取历史并追加当前', ['history cache', 'new K/V', 'attention']],
+        ['输出与校验', null, '容量下降，误差需实测', ['memory ↓', 'error ?', 'output']]
+      ]
+    },
+    fapath: {
+      title: 'FA 注意力量化计算路径', sub: 'Q/K/V 激活 → 粒度参数 → 低精度注意力算子 → 输出',
+      steps: [
+        ['先看三条分支', 'FA 量化作用于 Attention 路径中的 Q / K / V 激活。不同模式可对三条分支使用不同位宽、粒度与统计时机。'],
+        ['按头或 token 取参数', 'per-head 贴合头间差异，per-token 贴合动态输入；粒度和静态/动态选择会改变误差与运行时开销。'],
+        ['低精度算子执行', 'FA 量化压缩的是注意力计算路径，不只是缓存存储。是否生效依赖目标 FA 算子、数据布局和引擎支持。'],
+        ['敏感头需要回退判断', '头内离群值和敏感头仍可能放大误差。应配合 Attention 敏感度分析决定回退或提高位宽，不能只看模式名。']
+      ],
+      cards: [
+        ['Q / K / V', null, '三条分支可分别配置', ['Q', 'K', 'V']],
+        ['粒度参数', null, 'per-head / per-token / per-block', ['scale', 'zero / dtype', 'scope']],
+        ['FA kernel', null, '计算路径低精度', ['QK^T', 'PV', 'attention out']],
+        ['支持与回退', null, '算子兼容后再看误差', ['engine ?', 'sensitive head ?', 'fallback']]
+      ]
+    },
+    pdmix: {
+      title: 'Prefill / Decode 分阶段参数', sub: '同一份权重参数 + 分阶段激活参数 → 引擎按阶段选择',
+      steps: [
+        ['先分清两个阶段', 'Prefill 一次处理整段 prompt，偏计算密集；Decode 逐 token 生成，更受访存与调度影响。单一激活策略很难同时最优。'],
+        ['分别生成参数', 'PD-Mix 为 Prefill 与 Decode 准备不同激活量化参数：常见分工是 Prefill 动态、Decode 静态；权重参数仍是同一份。'],
+        ['导出时写清两套配置', '导出产物必须让部署侧知道阶段边界、参数来源和切换方式；元数据缺失会让后端无法正确选择。'],
+        ['运行时按阶段切换', '只有引擎支持分阶段调度，收益才会发生。验收要分别看首 token 时延、Decode 吞吐和端到端精度。']
+      ],
+      cards: [
+        ['Prefill', null, '整段 prompt · 计算密集', ['prompt batch', 'dynamic act', 'first token']],
+        ['Decode', null, '逐 token · 访存敏感', ['one token', 'static act', 'throughput']],
+        ['导出元数据', null, '一份权重 + 两套激活参数', ['weight once', 'act prefill', 'act decode']],
+        ['运行时选择', null, '后端支持才有收益', ['engine switch', 'TTFT', 'decode speed']]
+      ]
+    },
+    sparsestruct: {
+      title: '稀疏 / 低秩结构压缩路径', sub: '稠密权重 → 结构约束 → 稀疏内核或残差支路 → 验证收益',
+      steps: [
+        ['先看是否改变结构', '稀疏与低秩方法不只是换一个整数位宽。它们会改变权重中非零值的位置，或增加一条低秩残差计算支路。'],
+        ['结构约束决定路径', '2:4 是固定图案，Float Sparse 通过优化把部分权重置零，SVDQuant 则用低秩支路吸收主支路量化残差。'],
+        ['压缩不等于自动加速', '把稠密权重置零不会自动缩小文件或跳过计算；压缩存储格式、稀疏内核或低秩算子决定真实收益。'],
+        ['必须三层验收', '分别验证体积/显存、内核吞吐和任务精度。若后端不支持对应结构，稀疏或低秩可能只是额外开销。']
+      ],
+      cards: [
+        ['稠密 W', null, '先看结构而不是只看位宽', ['dense weight', 'distribution']],
+        ['结构约束', null, 'mask / zero / residual', ['2:4 mask', 'ADMM zeros', 'SVD residual']],
+        ['执行路径', null, '依赖专用内核或支路', ['sparse kernel', 'low-bit main', 'low-rank branch']],
+        ['验收收益', null, '体积、速度、精度分开看', ['size ?', 'speed ?', 'quality ?']]
+      ]
+    },
+    sensitivity: {
+      title: '敏感度分析到回退决策', sub: '选定范围 → 固定样本统计 → 排序候选 → 回退并复测',
+      steps: [
+        ['先选定分析范围', 'linear、layer、attn 回答的是不同问题：线性层粗筛、整块回退、注意力结构评估。范围混用会让排序失去意义。'],
+        ['固定样本与口径', 'Std / Quantile / Kurtosis 用分布统计粗筛，MSE 需要浮点与量化两次前向。样本、目标张量、规约方式必须固定。'],
+        ['排序只是候选清单', '敏感度分数用于决定先检查哪些层，不是最终精度结论；局部指标和全局指标也不能随意互相替代。'],
+        ['回退后重新评测', '对敏感层提高位宽或排除后，必须重新跑独立任务评测。否则只是把局部误差挪到别处，无法确认端到端收益。']
+      ],
+      cards: [
+        ['选择范围', null, 'linear / layer / attn', ['scope', 'target tensor']],
+        ['固定统计口径', null, '同数据、同规约、同尺度', ['calibration', 'float vs quant', 'metric']],
+        ['生成排序', null, '排序指导排查，不是结论', ['score list', 'top candidates']],
+        ['回退并复测', null, '排除/升位宽后独立验收', ['fallback', 'eval', 'accept ?']]
+      ]
     }
   };
 
   function bars(values) {
     return '<div class="av-bars">' + values.map(function (v) { return '<i style="height:' + v + '%"></i>'; }).join('') + '</div>';
   }
+  function chips(items) {
+    return '<div class="av-chips">' + items.map(function (v) { return '<i>' + v + '</i>'; }).join('<b>↓</b>') + '</div>';
+  }
   function simpleHtml(type) {
     var cfg = SIMPLE[type];
     if (!cfg) return '';
     var cards = cfg.cards.map(function (card, i) {
-      return '<div class="av-mini" data-part="' + i + '"><span>' + card[0] + '</span>' + bars(card[1]) + '<em>' + card[2] + '</em></div>';
+      var visual = card[3] ? chips(card[3]) : bars(card[1]);
+      return '<div class="av-mini" data-part="' + i + '"><span>' + card[0] + '</span>' + visual + '<em>' + card[2] + '</em></div>';
     }).join('<div class="av-arrow">→</div>');
     return '<figure class="av av-simple" data-av data-step="0" tabindex="0" aria-label="' + cfg.title + '图解">' +
       '<div class="av-head"><div><span class="vz-tag">图解</span><b>' + cfg.title + '</b><p>教学简化示例 · ' + cfg.sub + '</p></div>' +

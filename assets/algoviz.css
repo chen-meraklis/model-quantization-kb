@@ -157,6 +157,16 @@
   background: linear-gradient(180deg, #b42318 0%, #e4a49d 100%);
 }
 .av-mini > em { font-style: normal; font-size: 11px; line-height: 1.35; color: var(--ink-3); }
+.av-chips {
+  min-height: 96px; padding: 8px 7px; border: 1px solid #ead9d9; border-radius: 6px; background: #fff;
+  display: grid; gap: 3px; align-content: center; justify-items: center;
+}
+.av-chips i {
+  font-style: normal; font-size: 11px; line-height: 1.2; font-weight: 700; color: #8a261f;
+  max-width: 100%; padding: 4px 8px; border-radius: 999px; background: #fdeeee; white-space: nowrap;
+}
+.av-chips b { font-size: 11px; line-height: 1; color: #b42318; }
+
 .av-simple.is-enhanced [data-part] {
   opacity: .24; filter: saturate(.45); transform: translateY(2px);
   transition: opacity 260ms ease, filter 260ms ease, transform 260ms ease, box-shadow 260ms ease;
