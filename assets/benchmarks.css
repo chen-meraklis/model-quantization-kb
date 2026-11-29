@@ -1,7 +1,7 @@
 /* 实测数据页：证据图与覆盖矩阵 */
 .bm-figure {
   margin: 18px 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card);
-  box-shadow: var(--shadow-xs); overflow: hidden;
+  box-shadow: var(--shadow-xs); overflow-x: auto; overflow-y: hidden;
 }
 .bm-figure-head {
   display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; padding: 13px 16px;
@@ -9,7 +9,7 @@
 }
 .bm-figure-head b { font-size: 15px; }
 .bm-figure-head span { font-size: 12px; color: var(--ink-4); }
-.bm-figure svg { display: block; width: 100%; height: auto; }
+.bm-figure svg { display: block; width: 100%; min-width: 900px; height: auto; }
 .bm-figure figcaption { padding: 10px 16px 14px; font-size: 12px; line-height: 1.55; color: var(--ink-3); }
 .bm-scaling { margin: 18px 0; }
 .bm-source-table { margin: 12px 0 16px; }

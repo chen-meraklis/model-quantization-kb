@@ -57,8 +57,8 @@
 }
 
 /* 性能瓶颈决策树 */
-.hw-decision { margin: 18px 0 14px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: var(--card); box-shadow: var(--shadow-xs); }
+.hw-decision { margin: 18px 0 14px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow-x: auto; overflow-y: hidden; background: var(--card); box-shadow: var(--shadow-xs); }
 .hw-decision-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; padding: 13px 16px; border-bottom: 1px solid var(--line-2); background: var(--surface-2); }
 .hw-decision-head b { font-size: 15px; }
 .hw-decision-head span { font-size: 12px; color: var(--ink-4); }
-.hw-decision svg { display: block; width: 100%; height: auto; }
+.hw-decision svg { display: block; width: 100%; min-width: 900px; height: auto; }
