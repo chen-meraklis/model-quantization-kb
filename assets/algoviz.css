@@ -184,3 +184,84 @@
 @media (prefers-reduced-motion: reduce) {
   .av-gptq.is-enhanced [data-part], .av-simple.is-enhanced [data-part] { transition: none; }
 }
+
+/* ==========================================================================
+   P4 收尾：算法机制图改为中性测量面板，红色只保留误差语义
+   ========================================================================== */
+.av {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  background: var(--card);
+  box-shadow: none;
+}
+.av-head {
+  border-bottom-color: var(--line-strong);
+  background: var(--surface-sunken);
+}
+.av-controls button {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink-2);
+}
+.av-controls button:hover:not([aria-disabled="true"]) {
+  border-color: var(--surface-inverse);
+  background: var(--surface-inverse);
+  color: var(--action);
+}
+.av-panel, .av-note, .av-step, .av-formula, .av-card, .av-mini,
+.av-toy-cell, .av-toy-total, .av-matrix, .av-bars, .av-chips,
+.av-weight-map, .av-lane {
+  border-radius: 0;
+}
+.av-panel { border-color: var(--line-strong); background: var(--card); }
+.av-panel-head > code, .av-formula code, .av-lane em { color: var(--brand-ink); }
+.av-note, .av-step {
+  border-color: var(--line-strong);
+  border-left: 4px solid var(--action);
+  background: var(--surface-3);
+}
+.av-note b, .av-step b { color: var(--ink); }
+.av-matrix { border-color: var(--line-strong); background: var(--surface-2); }
+.av-arrow { color: var(--surface-inverse); }
+.av-toy-cell, .av-card, .av-mini {
+  border-color: var(--line);
+  background: var(--card);
+}
+.av-toy-cell b, .av-toy-total b { color: var(--brand); }
+.av-toy-cell em { color: var(--red); }
+.av-toy-total { border-color: var(--line-strong); background: var(--surface-3); }
+.av-card > span {
+  border-radius: 0;
+  background: var(--surface-inverse);
+  color: var(--action);
+}
+.av-card code { border-radius: 0; background: var(--surface-muted); color: var(--ink); }
+.av-x { color: var(--red); }
+.av-weight-map { border-color: var(--line-strong); background: var(--surface-2); }
+.av-lane { border-color: var(--line); background: var(--card); }
+.av-lane.current {
+  border-color: var(--surface-inverse);
+  background: #fffde8;
+}
+.av-lane.current i:first-child {
+  background: var(--surface-inverse);
+  color: var(--action);
+}
+.av-lane.current i:not(:first-child) { background: #fff3a6; }
+.av-lane.future { border-color: var(--line); }
+.av-lane.future i { background: var(--surface-3); border-color: var(--line); }
+.av-gptq.is-enhanced [data-part].is-active,
+.av-simple.is-enhanced [data-part].is-active {
+  box-shadow: inset 0 0 0 2px var(--surface-inverse), inset 0 -4px 0 var(--action);
+}
+.av-bars i {
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--brand) 0%, #9cc0dc 100%);
+}
+.av-chips i {
+  border-radius: 0;
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+.av-chips b { color: var(--brand); }

@@ -58,3 +58,60 @@ tr.pr-hit td:first-child { box-shadow: inset 3px 0 0 var(--brand-2); }
 @media (prefers-reduced-motion: reduce) {
   .pr-triage-group .pr-box, .pr-reset { transition: none; }
 }
+
+/* ==========================================================================
+   P4 收尾：实践页统一为校准手册的步骤、分诊和表格工具条
+   ========================================================================== */
+body[data-page="practices"] .page-head {
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--surface-inverse);
+}
+.pr-ladder {
+  gap: 1px;
+  padding: 1px;
+  border: 1px solid var(--line-strong);
+  background: var(--line-strong);
+}
+.pr-step {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 16px;
+}
+.pr-step::before { display: none; }
+.pr-step .n {
+  width: 28px;
+  height: 28px;
+  border-radius: 0;
+  background: var(--surface-inverse);
+  color: var(--action);
+}
+.pr-step:nth-child(2) .n, .pr-step:nth-child(3) .n {
+  background: var(--surface-inverse);
+  color: var(--action);
+}
+.pr-step h4 { font-family: var(--mono); letter-spacing: .01em; }
+.pr-triage-group:hover .pr-box, .pr-triage-group.is-active .pr-box {
+  filter: none;
+}
+.pr-triage-group.is-active .pr-box {
+  stroke: var(--surface-inverse);
+  stroke-width: 2.6;
+}
+.pr-filter-bar {
+  background: var(--surface-inverse);
+  color: #d7dbe0;
+  border-bottom-color: var(--surface-inverse);
+  font-family: var(--mono);
+}
+.pr-filter-bar .lab { color: #fff; }
+.pr-reset {
+  border-radius: 0;
+  border-color: var(--action);
+  background: var(--action);
+  color: #111;
+  font-weight: 700;
+}
+tr.pr-hit { background: #fffde8; }
+tr.pr-hit td:first-child { box-shadow: inset 4px 0 0 var(--action); }
