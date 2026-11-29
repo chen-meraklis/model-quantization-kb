@@ -685,7 +685,7 @@
         '<summary>' +
         '<span class="title"><b>' + esc(r.name) + '</b><span>' + esc(r.en || '') + '</span>' +
         '<em>' + esc(truncate(r.p, 74)) + '</em></span>' +
-        '<span>' + catBadge(r) + '</span>' +
+        '<span>' + catBadge(r) + (r.viz ? ' <span class="badge viz">图解</span>' : '') + '</span>' +
         '<span class="riskcell">风险' + riskBadge(r.risk) + '</span>' +
         '<span class="arrow">▶</span>' +
         '</summary>' + algoDetail(r) + '</details>';
@@ -828,7 +828,7 @@
           var entries = matchingEntries(card);
           return '<article class="reference-item" id="' + card.id + '"><div class="term reference-definition">' + card.definition + '</div>' +
             (entries.length ? '<div class="reference-implementations"><span class="reference-caption">实现与约束 · ' + entries.length + '</span>' + entries.map(function (record) {
-              return '<details class="algo" id="algo-' + esc(record.id) + '"><summary><span class="title"><b>' + esc(record.name) + '</b></span><span class="riskcell">风险' + riskBadge(record.risk) + '</span><span class="arrow">▶</span></summary>' + algoDetail(record) + '</details>';
+              return '<details class="algo" id="algo-' + esc(record.id) + '"><summary><span class="title"><b>' + esc(record.name) + '</b>' + (record.viz ? ' <span class="badge viz">图解</span>' : '') + '</span><span class="riskcell">风险' + riskBadge(record.risk) + '</span><span class="arrow">▶</span></summary>' + algoDetail(record) + '</details>';
             }).join('') + '</div>' : '') + '</article>';
         }).join('') + '</div></section>';
       }).join('') || '<div class="card empty"><b>没有匹配的术语或实现</b><p>试试更短的关键词，或使用“重置筛选”查看全部主题。</p></div>';

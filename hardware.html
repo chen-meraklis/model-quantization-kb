@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>硬件与部署 · 大模型量化知识库</title>
 <meta name="description" content="昇腾硬件平台与推理引擎对量化模式的支持差异、导出格式与引擎的匹配关系、部署前检查清单。">
-<link rel="stylesheet" href="assets/site.css?v=26">
+<link rel="stylesheet" href="assets/site.css?v=27">
 <link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<link rel="stylesheet" href="assets/hardware.css?v=1">
+<link rel="stylesheet" href="assets/hardware.css?v=2">
 <script src="assets/wf/engine.js?v=1" defer></script>
 </head>
 <body data-page="hardware" data-crumb="硬件与部署" data-jumps>
@@ -473,6 +473,70 @@
 <section class="block" id="h-performance">
       <h2><span class="num">05</span>性能收益：先确认瓶颈与内核</h2>
       <p>低位宽能减少张量存储，但服务吞吐还取决于访存、计算、反量化与调度的总成本。位宽比不能直接换算为加速倍数。</p>
+      <figure class="hw-decision">
+        <div class="hw-decision-head"><b>瓶颈决策树</b><span>先测量瓶颈，再决定压缩权重、计算路径还是 KV Cache</span></div>
+        <svg viewBox="0 0 1060 318" role="img" aria-label="按服务瓶颈选择量化路径的决策树">
+          <defs><marker id="hwArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#98a2b3"/></marker></defs>
+          <rect x="22" y="112" width="176" height="88" rx="11" fill="#e8f1f8" stroke="#cfe0ee"/>
+          <text x="110" y="145" font-size="13" font-weight="650" text-anchor="middle" fill="#0b4a7a">先测量瓶颈</text>
+          <text x="110" y="166" font-size="11.5" text-anchor="middle" fill="#5b7185">TTFT / TPOT</text>
+          <text x="110" y="184" font-size="11.5" text-anchor="middle" fill="#5b7185">显存 / 带宽 / 算力</text>
+
+          <g stroke="#98a2b3" fill="none" stroke-width="1.6">
+            <path d="M198,156 C230,156 226,58 260,58" marker-end="url(#hwArrow)"/>
+            <path d="M198,156 C230,156 226,128 260,128" marker-end="url(#hwArrow)"/>
+            <path d="M198,156 C230,156 226,198 260,198" marker-end="url(#hwArrow)"/>
+            <path d="M198,156 C230,156 226,268 260,268" marker-end="url(#hwArrow)"/>
+          </g>
+
+          <g>
+            <rect x="264" y="28" width="210" height="60" rx="9" fill="#fff" stroke="#e4e7ec"/>
+            <text x="280" y="52" font-size="12" fill="#344054" font-weight="650">Decode：权重读取 / 带宽受限</text>
+            <text x="280" y="70" font-size="11.5" fill="#667085">batch 小、权重复用低</text>
+            <rect x="520" y="28" width="214" height="60" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
+            <text x="536" y="52" font-size="12" fill="#0e7c86" font-weight="650">优先 weight-only / 低比特权重</text>
+            <text x="536" y="70" font-size="11.5" fill="#5b7185">W4A16、W8A16 等</text>
+            <rect x="780" y="28" width="258" height="60" rx="9" fill="#fff" stroke="#e4e7ec"/>
+            <text x="796" y="52" font-size="12" fill="#344054" font-weight="650">验证打包、反量化与批大小</text>
+            <text x="796" y="70" font-size="11.5" fill="#667085">额外转换可能抵消收益</text>
+            <path d="M474,58 L516,58" stroke="#98a2b3" marker-end="url(#hwArrow)"/><path d="M734,58 L776,58" stroke="#98a2b3" marker-end="url(#hwArrow)"/>
+          </g>
+          <g>
+            <rect x="264" y="98" width="210" height="60" rx="9" fill="#fff" stroke="#e4e7ec"/>
+            <text x="280" y="122" font-size="12" fill="#344054" font-weight="650">Prefill / 大批量：计算受限</text>
+            <text x="280" y="140" font-size="11.5" fill="#667085">矩阵乘占主导</text>
+            <rect x="520" y="98" width="214" height="60" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
+            <text x="536" y="122" font-size="12" fill="#0e7c86" font-weight="650">优先低精度计算路径</text>
+            <text x="536" y="140" font-size="11.5" fill="#5b7185">W8A8、FP8、FP4 等</text>
+            <rect x="780" y="98" width="258" height="60" rx="9" fill="#fff" stroke="#e4e7ec"/>
+            <text x="796" y="122" font-size="12" fill="#344054" font-weight="650">验证内核、对齐与统计开销</text>
+            <text x="796" y="140" font-size="11.5" fill="#667085">格式可用 ≠ 一定加速</text>
+            <path d="M474,128 L516,128" stroke="#98a2b3" marker-end="url(#hwArrow)"/><path d="M734,128 L776,128" stroke="#98a2b3" marker-end="url(#hwArrow)"/>
+          </g>
+          <g>
+            <rect x="264" y="168" width="210" height="60" rx="9" fill="#fff" stroke="#e4e7ec"/>
+            <text x="280" y="192" font-size="12" fill="#344054" font-weight="650">长上下文 / 大并发：KV 受限</text>
+            <text x="280" y="210" font-size="11.5" fill="#667085">缓存容量与读写增长</text>
+            <rect x="520" y="168" width="214" height="60" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
+            <text x="536" y="192" font-size="12" fill="#0e7c86" font-weight="650">优先压缩 KV Cache</text>
+            <text x="536" y="210" font-size="11.5" fill="#5b7185">KVCache Quant（C8）</text>
+            <rect x="780" y="168" width="258" height="60" rx="9" fill="#fff" stroke="#e4e7ec"/>
+            <text x="796" y="192" font-size="12" fill="#344054" font-weight="650">验证 dtype、scale、后端与质量</text>
+            <text x="796" y="210" font-size="11.5" fill="#667085">节省容量 ≠ 固定吞吐增益</text>
+            <path d="M474,198 L516,198" stroke="#98a2b3" marker-end="url(#hwArrow)"/><path d="M734,198 L776,198" stroke="#98a2b3" marker-end="url(#hwArrow)"/>
+          </g>
+          <g>
+            <rect x="264" y="238" width="210" height="60" rx="9" fill="#fff7ed" stroke="#f0dfc2"/>
+            <text x="280" y="262" font-size="12" fill="#7a4a00" font-weight="650">瓶颈不清楚 / 没有测量</text>
+            <text x="280" y="280" font-size="11.5" fill="#7a4a00">不要先选模式</text>
+            <rect x="520" y="238" width="518" height="60" rx="9" fill="#fffaf2" stroke="#f0dfc2"/>
+            <text x="536" y="262" font-size="12" fill="#7a4a00" font-weight="650">先补齐 TTFT、TPOT、tokens/s、峰值显存</text>
+            <text x="536" y="280" font-size="11.5" fill="#7a4a00">并记录并发与输入输出长度，再选模式</text>
+            <path d="M474,268 L516,268" stroke="#98a2b3" marker-end="url(#hwArrow)"/>
+          </g>
+        </svg>
+      </figure>
+      <p class="small muted">下面四张卡片是每条路径的验证重点；位宽比不能直接换算成加速倍数。</p>
       <div class="hw-perf-grid">
         <div class="hw-perf-card">
           <div class="card-ico-row"><span class="ic sm teal" data-icon="memory"></span><span class="kicker">带宽受限</span></div>
@@ -557,7 +621,7 @@
 </footer>
 
 <script src="assets/data.js?v=13"></script>
-<script src="assets/site.js?v=22"></script>
+<script src="assets/site.js?v=23"></script>
 <script src="assets/hardware.js?v=1"></script>
 </body>
 </html>
