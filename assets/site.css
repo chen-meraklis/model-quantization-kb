@@ -1940,6 +1940,10 @@ body[data-page="home"] .hero .inner { position: relative; z-index: 1; }
 /* ---------- v3 窄屏：顶栏 + 全屏菜单；只做低成本可用性保障 ---------- */
 @media (max-width: 1023px) {
   .crumb, main, .site-foot, .site-footer { margin-left: 0; }
+  .site-header {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .nav {
     position: fixed;
     inset: var(--header-h) 0 0 0;
