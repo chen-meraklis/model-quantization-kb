@@ -13,7 +13,7 @@ body[data-page="recipe"] { --max: 1440px; }
   margin-bottom: 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--card);
   box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
@@ -47,7 +47,7 @@ body[data-page="recipe"] { --max: 1440px; }
 }
 .rcp-bar-btn:hover { background: #093b63; border-color: #093b63; }
 .rcp-bar-btn.ghost {
-  background: #fff; color: var(--ink-2); border-color: var(--line); font-weight: 500;
+  background: var(--card); color: var(--ink-2); border-color: var(--line); font-weight: 500;
 }
 .rcp-bar-btn.ghost:hover { background: var(--surface-2); color: var(--brand); border-color: #c3d5e4; }
 
@@ -62,7 +62,7 @@ body[data-page="recipe"] { --max: 1440px; }
 }
 .rcp-cat-pills { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
 .rcp-pill {
-  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-3);
+  appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink-3);
   font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: var(--pill);
   cursor: pointer; white-space: nowrap;
   transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
@@ -74,7 +74,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-preset-search input {
   width: 100%; min-height: 34px; padding: 5px 11px;
   border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: #fff; color: var(--ink); font: inherit; font-size: 13px;
+  background: var(--card); color: var(--ink); font: inherit; font-size: 13px;
 }
 .rcp-preset-search input:focus { border-color: var(--brand-2); box-shadow: 0 0 0 3px rgba(14, 124, 134, .13); outline: none; }
 
@@ -85,13 +85,13 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-preset-card {
   display: flex; flex-direction: column; gap: 4px; text-align: left;
   padding: 10px 12px; border-radius: var(--radius-sm);
-  border: 1px solid var(--line); background: #fff; color: inherit; font: inherit;
+  border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit;
   cursor: pointer; min-width: 0;
   transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
 }
 .rcp-preset-card:hover { border-color: #b9d3e8; background: var(--brand-4); }
 .rcp-preset-card.on {
-  border-color: var(--brand); background: #f3f9fd;
+  border-color: var(--brand); background: var(--brand-4);
   box-shadow: 0 0 0 2px rgba(11, 74, 122, .12);
 }
 .rcp-preset-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -118,7 +118,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
 .rcp-module {
-  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow-xs); overflow: hidden;
 }
 .rcp-module-head {
@@ -147,7 +147,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-field input[type="number"],
 .rcp-field select,
 .rcp-field textarea {
-  font: inherit; font-size: 13px; color: var(--ink); background: #fff;
+  font: inherit; font-size: 13px; color: var(--ink); background: var(--card);
   border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; min-height: 34px;
   width: 100%; min-width: 0;
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
@@ -193,7 +193,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-details > summary:hover { background: var(--surface-3); }
 .rcp-details-body {
   padding: 10px 12px 12px; border-top: 1px solid var(--line-2);
-  display: grid; gap: 10px; background: #fff;
+  display: grid; gap: 10px; background: var(--card);
 }
 
 .rcp-subbox {
@@ -225,7 +225,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-chip-add select { width: auto; max-width: 110px; min-height: 30px; padding: 3px 6px; font-size: 11.5px; color: var(--ink-3); }
 .rcp-chip-add button {
   padding: 0 10px; min-height: 30px; border-radius: 7px; border: 1px solid var(--line);
-  background: #fff; color: var(--brand); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  background: var(--card); color: var(--brand); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
   white-space: nowrap;
 }
 .rcp-chip-add button:hover { background: var(--brand-4); border-color: #b9d3e8; }
@@ -239,7 +239,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-chain-empty { font-size: 12px; color: var(--ink-4); }
 .rcp-chain-node {
   display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
-  border-radius: var(--pill); border: 1px solid var(--line); background: #fff;
+  border-radius: var(--pill); border: 1px solid var(--line); background: var(--card);
   font-family: var(--mono); font-size: 11.5px; color: var(--ink); cursor: pointer;
   transition: border-color var(--t-fast);
 }
@@ -253,7 +253,7 @@ body[data-page="recipe"] { --max: 1440px; }
 }
 .rcp-addbar-label { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-right: 2px; }
 .rcp-add-chip {
-  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
   font-family: var(--mono); font-size: 11.5px; padding: 4px 9px; border-radius: 7px; cursor: pointer;
   transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
 }
@@ -271,14 +271,14 @@ body[data-page="recipe"] { --max: 1440px; }
 }
 .rcp-palette-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .rcp-ptab {
-  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-3);
+  appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink-3);
   font: inherit; font-size: 11.5px; padding: 3px 9px; border-radius: var(--pill); cursor: pointer;
 }
 .rcp-ptab[aria-pressed="true"] { background: var(--brand-2); border-color: var(--brand-2); color: #fff; font-weight: 600; }
 .rcp-palette-grid { display: flex; flex-wrap: wrap; gap: 5px; }
 .rcp-add-block {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
-  border-radius: 7px; border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+  border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
   font: inherit; font-size: 11.5px; cursor: pointer;
 }
 .rcp-add-block:hover { border-color: var(--brand); background: var(--brand-4); color: var(--brand); }
@@ -288,7 +288,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-proc-list { display: flex; flex-direction: column; gap: 10px; }
 .rcp-block {
   border: 1px solid var(--line); border-radius: var(--radius-md);
-  background: #fff; overflow: hidden; border-left-width: 4px;
+  background: var(--card); overflow: hidden; border-left-width: 4px;
 }
 .rcp-block[data-phase="transform"] { border-left-color: var(--purple); }
 .rcp-block[data-phase="suppress"] { border-left-color: var(--brand-2); }
@@ -302,14 +302,14 @@ body[data-page="recipe"] { --max: 1440px; }
 }
 .rcp-block-idx {
   font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--ink-3);
-  background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px;
 }
 .rcp-block-title { display: flex; align-items: baseline; gap: 7px; flex: 1 1 180px; min-width: 0; flex-wrap: wrap; }
 .rcp-block-title b { font-family: var(--mono); font-size: 13px; color: var(--ink); }
 .rcp-block-title span { font-size: 11.5px; color: var(--ink-3); }
 .rcp-block-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .rcp-mini-btn {
-  appearance: none; border: 1px solid var(--line); background: #fff; color: var(--ink-3);
+  appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--ink-3);
   border-radius: 6px; font: inherit; font-size: 11.5px; padding: 2px 7px; cursor: pointer; line-height: 1.5;
 }
 .rcp-mini-btn:hover:not(:disabled) { border-color: #b9d3e8; color: var(--brand); background: var(--brand-4); }
@@ -322,18 +322,18 @@ body[data-page="recipe"] { --max: 1440px; }
 /* QConfig 编辑器 */
 .rcp-qconfig-box {
   border: 1px solid var(--line-2); border-radius: var(--radius-sm);
-  padding: 10px; background: #fbfcfe; display: grid; gap: 8px;
+  padding: 10px; background: var(--surface-sunken); display: grid; gap: 8px;
 }
 .rcp-qpreset-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .rcp-qpreset {
   font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: var(--pill);
-  border: 1px solid var(--line); background: #fff; color: var(--ink-2); cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer;
 }
 .rcp-qpreset:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-4); }
 
 .rcp-qpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .rcp-qside {
-  border: 1px solid var(--line-2); border-radius: 8px; padding: 9px; background: #fff;
+  border: 1px solid var(--line-2); border-radius: 8px; padding: 9px; background: var(--card);
   display: grid; gap: 7px; align-content: start;
 }
 .rcp-qside-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -347,7 +347,7 @@ body[data-page="recipe"] { --max: 1440px; }
   background: var(--surface-3); border: 1px dashed #d3dce6;
 }
 .rcp-group-child {
-  border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 10px;
   display: grid; gap: 8px;
 }
 .rcp-expert-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -385,7 +385,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .rcp-perf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .rcp-perf-cell {
   min-width: 0; padding: 10px 11px; border: 1px solid var(--line-2); border-radius: 10px;
-  background: #fff; display: grid; gap: 6px; align-content: start;
+  background: var(--card); display: grid; gap: 6px; align-content: start;
 }
 .rcp-perf-cell > span {
   font-size: 12.5px; font-weight: 700; color: var(--ink-2);
@@ -430,7 +430,7 @@ body[data-page="recipe"] { --max: 1440px; }
   display: flex; flex-direction: column; gap: 10px; min-width: 0;
 }
 .rcp-preview-card {
-  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
   box-shadow: var(--shadow); overflow: hidden;
 }
 .rcp-yaml-card { background: #0e1a2b; border-color: #1c2e47; }
@@ -487,7 +487,7 @@ body[data-page="recipe"] { --max: 1440px; }
 .tok-anchor { color: #ff9e64; font-weight: 600; }
 
 /* 紧凑 CLI 命令条 */
-.rcp-cli-card { background: #fff; }
+.rcp-cli-card { background: var(--card); }
 .rcp-cli-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 7px 12px; border-bottom: 1px solid var(--line-2); background: var(--surface-2);
@@ -500,7 +500,7 @@ body[data-page="recipe"] { --max: 1440px; }
 
 /* ---------- 5. 底部折叠速查表 ---------- */
 .rcp-ref-details {
-  border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
   margin-bottom: 16px; overflow: hidden;
 }
 .rcp-ref-details > summary {
@@ -620,7 +620,7 @@ body[data-page="recipe"] { background: var(--surface-muted); }
 .rcp-perf-cell {
   border-color: var(--line-strong);
   border-radius: 0;
-  background: var(--surface-raised);
+  background: var(--surface-2);
 }
 .rcp-perf-dots i { width: 7px; height: 10px; border-radius: 0; }
 .rcp-perf-dots i.on { background: var(--surface-inverse); box-shadow: inset 0 -3px 0 var(--action); }
