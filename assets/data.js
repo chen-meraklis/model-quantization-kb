@@ -207,7 +207,7 @@ const RAW = [
  cfg:'块尺度见术语表；全局 scale 需校准',
  src:'本知识库术语表与概念页；无单独实测案例'},
 
-{id:'m-w8a8mix',name:'W8A8 PD-Mix 量化',en:'W8A8 PD-Mix',axis:'对象',cat:'模式',pair:'pdmix',steps:['s1','s9','s10'],risk:2,cost:2,
+{id:'m-w8a8mix',name:'W8A8 PD-Mix 量化',en:'W8A8 PD-Mix',axis:'对象',cat:'模式',pair:'pdmix',steps:['s1','s9','s10'],risk:2,cost:2,viz:'pdmix',
  grp:'linear', w:'INT8', a:'prefill per-token / decode per-tensor', acq:'分阶段混合', note:'<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
  p:'ModelSlim 的 W8A8 分阶段配置：权重 per-channel INT8，激活使用专用 pd_mix scope；两阶段的尺度选择见主题正文。',
  pros:'阶段自适应；单份量化权重；Decode 减少量化参数计算，回退代价低。',
@@ -297,7 +297,7 @@ const RAW = [
  cfg:'--quant_type w8a8s；权重 per_channel / 激活 per_tensor / INT8',
  src:'knowledge_base/quantization_schema/linear_layer_quantization/term_w8a8_sparse.md'},
 
-{id:'m-floatsparse',name:'浮点稀疏量化',en:'W16A16S / W16A16SC',axis:'对象',cat:'模式',pair:'floatsparse',steps:['s1','s9','s10'],risk:3,cost:3,
+{id:'m-floatsparse',name:'浮点稀疏量化',en:'W16A16S / W16A16SC',axis:'对象',cat:'模式',pair:'floatsparse',steps:['s1','s9','s10'],risk:3,cost:3,viz:'sparsestruct',
  grp:'sparse', w:'16bit，权重置零稀疏', a:'16bit', acq:'静态', note:'W16A16S；<a href="hardware.html#h-gate">引擎范围见硬件页</a>',
  p:'ModelSlim 的 16bit 浮点稀疏配置，不降低 W/A 位宽；导出 W16A16S，采用对应压缩编码时为 W16A16SC。ADMM 方法见关联算法。',
  pros:'保护数值小但重要的方向；稀疏率可控；可作为稀疏量化精度基线。',
@@ -310,7 +310,7 @@ const RAW = [
  cfg:'sparse_ratio: 0.3；include: ["*"]；exclude: ["*self_attn*"]',
  src:'knowledge_base/quantization_schema/linear_layer_quantization/term_float_sparse.md'},
 
-{id:'m-svdquant',name:'SVDQuant 量化',en:'W4A4 MXFP4 SVD',axis:'对象',cat:'模式',pair:'svdquant',steps:['s1','s9','s10'],risk:3,cost:4,
+{id:'m-svdquant',name:'SVDQuant 量化',en:'W4A4 MXFP4 SVD',axis:'对象',cat:'模式',pair:'svdquant',steps:['s1','s9','s10'],risk:3,cost:4,viz:'sparsestruct',
  grp:'sparse', w:'低秩分解 + 残差低比特', a:'低比特', acq:'依赖配置', note:'配合 linear_quant 使用',
  p:'SVDQuant 的模式登记：主通路采用 W4A4 MXFP4，另保留高精度低秩支路；rank 和目标层需与关联算法配置一致。',
  pros:'低秩旁路保护难量化方向；显著降低 4bit 精度风险；双通路近似等价。',
@@ -323,7 +323,7 @@ const RAW = [
  cfg:'alpha: 0.25；rank: 32；exclude: ["*blocks.0.*"]',
  src:'knowledge_base/quantization_schema/linear_layer_quantization/term_svdquant.md'},
 
-{id:'m-c8',name:'KVCache per-channel 量化',en:'C8 / KV Cache INT8',axis:'对象',cat:'模式',pair:'kvcache',steps:['s1','s9','s10'],risk:3,cost:2,
+{id:'m-c8',name:'KVCache per-channel 量化',en:'C8 / KV Cache INT8',axis:'对象',cat:'模式',pair:'kvcache',steps:['s1','s9','s10'],risk:3,cost:2,viz:'kvpath',
  grp:'kv', tensor:'缓存的 K / V', param:'INT8 per-channel（对称 / 非对称）', goal:'缓解长序列压力',
  p:'对跨解码步长期保存的 Key/Value 缓存做 INT8 per-channel 量化，按 head_dim 共享 scale/offset；IR 名中的 Dynamic 指对动态增长缓存实时量化。产品枚举里的 C8 还打包 Attention 激活量化，Q/K/V 的划分见各 FA 条目，此处不展开。',
  pros:'缩小长期保存的 K/V，用来缓解长上下文显存。减半口径见核心概念。',
@@ -335,7 +335,7 @@ const RAW = [
  lim:'注意力 forward 须接受 DynamicCache 并调用 cache.update()；仅注册 INT8 per-channel。',
  cfg:'type: dynamic_cache；scope: per_channel / int8 / symmetric / minmax',
  src:'knowledge_base/quantization_schema/kv_cache_quantization/term_kv_cache_perchannel.md'},
-{id:'m-fa8h',name:'FA INT8 PerHead 量化',en:'FA INT8 PerHead',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,
+{id:'m-fa8h',name:'FA INT8 PerHead 量化',en:'FA INT8 PerHead',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,viz:'fapath',
  grp:'fa', q:'INT8 per-head', k:'INT8 per-head', v:'INT8 per-head', acq:'静态',
  p:'Q/K/V 三分支均 INT8，按注意力头 per-head 静态量化，scale = max|x| / 2^(b-1)，离线校准后固化。',
  pros:'按 head 阻断误差耦合；使能低精度注意力矩阵运算；静态零在线统计。',
@@ -348,7 +348,7 @@ const RAW = [
  cfg:'Q/K/V: int8 / per_head / symmetric / minmax；导出 FAQuant',
  src:'knowledge_base/quantization_schema/fa_quantization/term_fa_int8_perhead.md'},
 
-{id:'m-fa8d',name:'FA INT8 动态量化',en:'FA INT8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,
+{id:'m-fa8d',name:'FA INT8 动态量化',en:'FA INT8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,viz:'fapath',
  grp:'fa', q:'INT8 per-token', k:'INT8 per-token', v:'INT8 per-token', acq:'动态',
  p:'Q/K/V 均 INT8，reshape 为 (B*H*S, D) 后按 token 行做 per-token 动态对称量化，免校准。',
  pros:'免校准；适配分布漂移；长序列注意力加速。',
@@ -361,7 +361,7 @@ const RAW = [
  cfg:'Q/K/V: int8 / per_token / symmetric / minmax',
  src:'knowledge_base/quantization_schema/fa_quantization/term_fa_int8_dynamic.md'},
 
-{id:'m-fafp8',name:'FA FP8 动态量化',en:'FA FP8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,
+{id:'m-fafp8',name:'FA FP8 动态量化',en:'FA FP8 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:2,viz:'fapath',
  grp:'fa', q:'FP8 per-token', k:'FP8 per-token', v:'FP8 per-token', acq:'动态',
  p:'Q/K/V 均 FP8 E4M3（max 448），per-token 动态、对称，scale = max|x| / 448。',
  pros:'浮点指数保留动态范围，对离群值更稳；常被点名 Wan2.2、Flux1、HunYuanVideo、QwenImageEdit 等推荐默认。',
@@ -374,7 +374,7 @@ const RAW = [
  cfg:'Q/K/V: fp8_e4m3 / per_token / symmetric / minmax',
  src:'knowledge_base/quantization_schema/fa_quantization/term_fa_fp8_dynamic.md'},
 
-{id:'m-famx4',name:'FA MXFP4 动态量化',en:'FA MXFP4 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:4,cost:3,
+{id:'m-famx4',name:'FA MXFP4 动态量化',en:'FA MXFP4 Dynamic',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:4,cost:3,viz:'fapath',
  grp:'fa', q:'MXFP4 per-block', k:'MXFP4 per-block', v:'MXFP4 per-block', acq:'动态',
  p:'Q/K/V 均 MXFP4（emax=2、max 6、尾数 1bit），沿 head_dim 每 32 元素共享 E8M0 块指数，动态量化。',
  pros:'4bit 可缩小注意力输入主体；块级尺度提供局部动态范围，实际收益需匹配内核和序列长度。',
@@ -387,7 +387,7 @@ const RAW = [
  cfg:'Q/K/V: mxfp4 / per_block / 32 / symmetric',
  src:'knowledge_base/quantization_schema/fa_quantization/term_fa_mxfp4_dynamic.md'},
 
-{id:'m-faq8kv8',name:'FA Q-INT8 动态 / K/V-INT8 静态',en:'FA Q INT8 Dyn K/V INT8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,
+{id:'m-faq8kv8',name:'FA Q-INT8 动态 / K/V-INT8 静态',en:'FA Q INT8 Dyn K/V INT8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:2,viz:'fapath',
  grp:'fa', q:'INT8 per-token', k:'INT8 per-head', v:'INT8 per-head', acq:'Q 动态 · K/V 静态',
  p:'Q 走 INT8 per-token 动态、免校准；K/V 走 INT8 per-head 静态、离线固化，三分支均对称。',
  pros:'按精度敏感性差异化：Q 随输入动态、K/V 承接缓存静态；兼顾在线与离线开销。',
@@ -400,7 +400,7 @@ const RAW = [
  cfg:'Q: int8 / per_token / 动态；K/V: int8 / per_head / 静态',
  src:'knowledge_base/quantization_schema/fa_quantization/term_fa_q_int8_dynamic_kv_int8.md'},
 
-{id:'m-faqkmx8',name:'FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态',en:'FA QK MXFP8 V MXFP8 PerChannel',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:3,
+{id:'m-faqkmx8',name:'FA QK-MXFP8 动态 / V-MXFP8 PerChannel 静态',en:'FA QK MXFP8 V MXFP8 PerChannel',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:3,cost:3,viz:'fapath',
  grp:'fa', q:'MXFP8 per-block', k:'MXFP8 per-block', v:'MXFP8 per-channel', acq:'Q/K 动态 · V 静态',
  p:'Q/K 沿 head_dim 每 32 元素 MXFP8 per-block 动态；V 改为 MXFP8 per-channel（沿 head 与 dim）静态，规避尾块问题。',
  pros:'Q/K 免校准、V 缓存参数静态化；适合 MoE 大模型全量化；V 无 32 对齐限制。',
@@ -412,7 +412,7 @@ const RAW = [
  lim:'导出约定 QK_MXFP8_DYNAMIC_V_MXFP8_PER_CHANNEL；Q/K 末维 32 对齐。',
  cfg:'Q/K: mxfp8 / per_block / 32；V: mxfp8 / per_channel',
  src:'knowledge_base/quantization_schema/fa_quantization/term_fa_qk_mxfp8_dynamic_v_mxfp8_perchannel.md'},
-{id:'m-fafp8kv8',name:'FA Q-FP8 动态 / K/V-FP8 静态量化',en:'FA Q FP8 Dynamic · K/V FP8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:3,
+{id:'m-fafp8kv8',name:'FA Q-FP8 动态 / K/V-FP8 静态量化',en:'FA Q FP8 Dynamic · K/V FP8 Static',axis:'对象',cat:'模式',pair:'fa',steps:['s1','s9','s10'],risk:2,cost:3,viz:'fapath',
  grp:'fa', q:'FP8 per-token', k:'FP8 per-head', v:'FP8 per-head', acq:'Q 动态 · K/V 静态',
  p:'Q 分支采用 FP8 per-token 动态量化，K/V 分支采用 FP8 per-head 静态量化；三个分支可分别选择量化方式，未量化分支保持原精度。',
  pros:'Q 侧动态适应输入分布，K/V 侧静态省去在线归约；FP8 指数位提供更宽的动态范围，对离群值的稳定性优于 INT8。',
@@ -580,7 +580,7 @@ const RAW = [
  cfg:'weight: int4 / per_channel + per_group；method: dual_scale',
  src:'knowledge_base/quantization_algorithms/dual_scale/term_dual_scale.md'},
 
-{id:'a-svdquant',name:'SVDQuant 低秩残差量化',en:'SVDQuant',axis:'对象',cat:'算法',pair:'svdquant',steps:['s5','s6','s7','s8'],risk:3,cost:3,
+{id:'a-svdquant',name:'SVDQuant 低秩残差量化',en:'SVDQuant',axis:'对象',cat:'算法',pair:'svdquant',steps:['s5','s6','s7','s8'],risk:3,cost:3,viz:'sparsestruct',
  p:'先做离群值迁移，再对权重做 SVD 分解得到低秩支路，主支路做低比特量化，量化残差由低秩支路吸收，推理时两路相加。',
  pros:'低比特下保住主要能量；对扩散模型等生成任务收益明显；可与离群抑制串联。',
  cons:'推理需额外低秩分支，算子与显存开销增加；需框架支持两路融合。',
@@ -592,7 +592,7 @@ const RAW = [
  cfg:'method: svdquant；ext.rank 见 usage 文档',
  src:'knowledge_base/quantization_algorithms/svdquant/term_svdquant.md'},
 
-{id:'a-floatsparse',name:'Float Sparse 浮点稀疏化',en:'Float Sparse',axis:'对象',cat:'算法',pair:'floatsparse',steps:['s5','s6','s7','s8'],risk:4,cost:3,
+{id:'a-floatsparse',name:'Float Sparse 浮点稀疏化',en:'Float Sparse',axis:'对象',cat:'算法',pair:'floatsparse',steps:['s5','s6','s7','s8'],risk:4,cost:3,viz:'sparsestruct',
  p:'基于 ADMM 算法在浮点精度上实现模型稀疏化，通过交替优化稀疏约束与重构误差，把部分权重置零以获得压缩收益。',
  pros:'高压缩率需求下可与量化叠加；保留浮点表示的动态范围。',
  cons:'稀疏收益依赖硬件稀疏算子；稀疏率过高精度下降明显；ADMM 需调参。',
@@ -604,7 +604,7 @@ const RAW = [
  cfg:'method: float_sparse；ext.sparsity 等见 usage 文档',
  src:'knowledge_base/quantization_algorithms/float_sparse/term_float_sparse.md'},
 
-{id:'a-kvcache',name:'KVCache Quant KV 缓存量化',en:'KVCache Quant',axis:'对象',cat:'算法',pair:'kvcache',steps:['s5','s6','s7','s8'],risk:3,cost:2,
+{id:'a-kvcache',name:'KVCache Quant KV 缓存量化',en:'KVCache Quant',axis:'对象',cat:'算法',pair:'kvcache',steps:['s5','s6','s7','s8'],risk:3,cost:2,viz:'kvpath',
  p:'对写入缓存的 Key / Value 做量化，缩小 KV Cache 体积以缓解长序列推理显存压力；与量化 Attention 路径的 FA3 Quant 机制不同。',
  pros:'直接降低 KV Cache 显存占用；长序列场景收益明显；产品上归入 C8 能力。减半口径见核心概念。',
  cons:'缓存误差会影响后续注意力输出；静态方案依赖校准；与 FA 计算量化组合可能增加误差，收益需分别测量。',
@@ -616,7 +616,7 @@ const RAW = [
  cfg:'kv_cache: int8 / per_head；method: kvcache_quant',
  src:'knowledge_base/quantization_algorithms/kvcache_quant/term_kvcache_quant.md'},
 
-{id:'a-fa3',name:'FA3 Quant 注意力激活量化',en:'FA3 Quant',axis:'对象',cat:'算法',pair:'fa',steps:['s5','s6','s7','s8'],risk:4,cost:3,
+{id:'a-fa3',name:'FA3 Quant 注意力激活量化',en:'FA3 Quant',axis:'对象',cat:'算法',pair:'fa',steps:['s5','s6','s7','s8'],risk:4,cost:3,viz:'fapath',
  p:'本条的 ModelSlim FA3 Quant 对 Attention 路径上的 Q/K/V 激活做 per-head INT8 量化，文档实现范围为 MLA；不等同于所有 FlashAttention-3 实现。',
  pros:'直接加速 Attention 计算；per-head 粒度贴合头间差异；产品上归入 C8。',
  cons:'仅支持 MLA；头内离群值仍可能拉低精度；需 FA 算子支持。',
@@ -628,7 +628,7 @@ const RAW = [
  cfg:'fa: int8 / per_head；method: fa3_quant',
  src:'knowledge_base/quantization_algorithms/fa3_quant/term_fa3_quant.md'},
 
-{id:'a-pdmix',name:'PDMIX 分阶段混合量化',en:'PDMIX',axis:'对象',cat:'算法',pair:'pdmix',steps:['s5','s6','s7','s8'],risk:3,cost:2,
+{id:'a-pdmix',name:'PDMIX 分阶段混合量化',en:'PDMIX',axis:'对象',cat:'算法',pair:'pdmix',steps:['s5','s6','s7','s8'],risk:3,cost:2,viz:'pdmix',
  p:'ModelSlim 的 PDMIX 处理方法登记；使用专用激活 scope 生成分阶段参数，部署侧负责选择。阶段语义与约束统一见模式页。',
  pros:'兼顾首 token 时延与解码吞吐；避免单一模式在某一阶段的劣势。',
  cons:'需引擎侧支持两套参数切换；静态侧仍依赖校准；配置与验证成本更高。',
@@ -688,7 +688,7 @@ const RAW = [
  cfg:'根 type: qat + algorithm[]（paretoq 嵌套 weight/act）+ dataset + train + save；与 PTQ modelslim_v1 是不同任务协议',
  src:'https://gitcode.com/Ascend/msmodelslim/blob/20db10875b2c3f55ce9c8731ed544effbf051e0e/msmodelslim/core/quantization_algorithm/paretoq/core.py'},
 
-{id:'a-sparse-24',name:'2:4 结构化稀疏',en:'2:4 Structured Sparsity',axis:'对象',cat:'算法',steps:['s5','s8'],risk:3,cost:2,
+{id:'a-sparse-24',name:'2:4 结构化稀疏',en:'2:4 Structured Sparsity',axis:'对象',cat:'算法',steps:['s5','s8'],risk:3,cost:2,viz:'sparsestruct',
  p:'每 4 个权重里保留 2 个非零。它不是 W8A8S 的码本收窄，不是 W16A16S 的浮点置零，也不是 MoE 专家剪枝。',
  pros:'内核若实现了对应的稀疏矩阵运算，有机会同时减权重和加速。',
  cons:'仅把稠密权重置零不会自动缩小文件；压缩存储格式决定体积，匹配的稀疏内核决定能否跳过计算。',
@@ -808,7 +808,7 @@ const RAW = [
  cfg:'process: oasq；ext.zscore 阈值见 usage 文档',
  src:'knowledge_base/quantization_algorithms/oasq/term_oasq.md'},
 
-{id:'s-std',name:'Std 动态范围比值敏感度',en:'Std',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,
+{id:'s-std',name:'Std 动态范围比值敏感度',en:'Std',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,viz:'sensitivity',
  p:'在线性层上统计激活的动态范围与标准差之比值，比值越大说明尾部越重、量化后越容易失真，据此给出敏感度排序。',
  pros:'计算极简；无需 YAML 回退配置即可先粗筛；默认策略之一。',
  cons:'只用范围与标准差概括分布，不能完整描述多峰或尾部形状，也不反映权重量化误差。',
@@ -820,7 +820,7 @@ const RAW = [
  cfg:'msmodelslim analyze --sensitive_type linear --method std',
  src:'knowledge_base/quantization_algorithms/std/term_std.md'},
 
-{id:'s-quantile',name:'Quantile 分位数敏感度',en:'Quantile',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,
+{id:'s-quantile',name:'Quantile 分位数敏感度',en:'Quantile',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,viz:'sensitivity',
  p:'基于分位数与四分位距（IQR）构造评分，衡量激活尾部相对主体的偏离程度，对离群点相对稳健。',
  pros:'对离群点稳健；适合激活尾部重的模型；比 Std 更抗极端值干扰。',
  cons:'分位数选择影响排序；对尖峰型分布描述不足。',
@@ -832,7 +832,7 @@ const RAW = [
  cfg:'msmodelslim analyze --sensitive_type linear --method quantile',
  src:'knowledge_base/quantization_algorithms/quantile/term_quantile.md'},
 
-{id:'s-kurtosis',name:'Kurtosis 峰度敏感度',en:'Kurtosis',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,
+{id:'s-kurtosis',name:'Kurtosis 峰度敏感度',en:'Kurtosis',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:1,viz:'sensitivity',
  p:'估计激活分布峰度，刻画尖峰与极端值的显著程度；峰度越高说明分布越尖、量化越易被少数极值主导。',
  pros:'常见推荐 linear 范围首选；对尖峰分布敏感；计算开销低。',
  cons:'峰度对样本量敏感；不能直接换算精度损失。',
@@ -844,7 +844,7 @@ const RAW = [
  cfg:'msmodelslim analyze --sensitive_type linear --method kurtosis',
  src:'knowledge_base/quantization_algorithms/kurtosis/term_kurtosis.md'},
 
-{id:'s-attn-mse',name:'Attention MSE 注意力敏感度',en:'Attention MSE',axis:'目的',cat:'分析',steps:['s4','s7'],risk:3,cost:2,
+{id:'s-attn-mse',name:'Attention MSE 注意力敏感度',en:'Attention MSE',axis:'目的',cat:'分析',steps:['s4','s7'],risk:3,cost:2,viz:'sensitivity',
  p:'在 attn（Attention 结构）范围上，比较浮点权重与量化权重下 Attention 输出的 MSE，量化哪些模块需要回退或提升位宽。',
  pros:'直接度量 Attention 结构误差；常见推荐 attn 范围首选；配合 FA3 Quant 使用。',
  cons:'需适配器接口支持；需两次前向；结果依赖校准样本。',
@@ -856,7 +856,7 @@ const RAW = [
  cfg:'msmodelslim analyze --sensitive_type attn --method mse',
  src:'knowledge_base/quantization_algorithms/attention_mse/term_attention_mse.md'},
 
-{id:'s-layer-mse',name:'层级 MSE 敏感度',en:'mse_layer_wise',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:2,
+{id:'s-layer-mse',name:'层级 MSE 敏感度',en:'mse_layer_wise',axis:'目的',cat:'分析',steps:['s4','s7'],risk:2,cost:2,viz:'sensitivity',
  p:'在 layer（Decoder 块）范围上，对块内被选中子模块的输出计算 MSE 并取块内均值，衡量整层或整块的量化敏感度。',
  pros:'常见推荐 layer 范围首选；适合整层/整块（MLP、Attention 段）回退；粒度贴合回退操作。',
  cons:'块内均值会掩盖个别子模块的极端误差；需两次前向。',
@@ -868,7 +868,7 @@ const RAW = [
  cfg:'msmodelslim analyze --sensitive_type layer --method mse_layer_wise',
  src:'knowledge_base/quantization_algorithms/mse_layer_wise/term_mse_layer_wise.md'},
 
-{id:'s-model-mse',name:'模型级 MSE 敏感度',en:'mse_model_wise',axis:'目的',cat:'分析',steps:['s4','s7'],risk:3,cost:4,
+{id:'s-model-mse',name:'模型级 MSE 敏感度',en:'mse_model_wise',axis:'目的',cat:'分析',steps:['s4','s7'],risk:3,cost:4,viz:'sensitivity',
  p:'以链式前向方式逐层注入量化扰动，度量其对模型最终输出（最终隐藏状态）的 MSE，从全局视角评估每层的敏感程度。',
  pros:'与最终输出直接挂钩；能反映误差在层间的传播放大；比局部指标更贴近真实影响。',
  cons:'需逐层注入扰动并运行后续网络，候选较多时前向成本高；显存依赖调度。',
