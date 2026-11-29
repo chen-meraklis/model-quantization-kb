@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>量化模式 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化模式全量清单：线性层、KVCache 与注意力量化模式，以及组合约束与取舍决策。">
-<link rel="stylesheet" href="assets/site.css?v=26">
+<link rel="stylesheet" href="assets/site.css?v=27">
+<link rel="stylesheet" href="assets/modes.css?v=1">
 </head>
 <body data-page="modes" data-crumb="量化模式" data-jumps>
 
@@ -19,7 +20,7 @@
       <h1>量化模式</h1>
       <p class="lead">
         一个模式名通常涉及作用结构、量化张量、参数获取方式与目标位宽。
-        本页按<strong>量化对象</strong>拆分模式，并说明组合约束与取舍依据。
+        本页先用瓶颈选择器缩小方向，再按<strong>量化对象</strong>查阅完整模式清单与组合约束。
       </p>
       <div class="meta"><span class="badge lv-adv">进阶</span><a class="badge ghost" href="concepts.html">量化新手？先学核心概念 →</a></div>
       </div>
@@ -34,31 +35,54 @@
       <p class="small muted">完整方案维度和交互配置见 <a href="concepts-scheme.html#c1">核心概念</a>；本页集中比较模式组合。以下名称与枚举以本库所引 ModelSlim 配置为范围，其他生态可能使用不同命名。</p>
     </section>
 
+    <section class="block" id="m-bottleneck">
+      <h2><span class="num">02</span>按瓶颈选择模式</h2>
+      <p>
+        模型瓶颈可能位于权重带宽、KV Cache 显存或注意力算力。
+        <strong>瓶颈决定首选模式</strong>；模式确定后，再讨论算法与校准。
+      </p>
+      <div class="mode-picker" id="modePicker">
+        <div class="mp-options" role="group" aria-label="选择主要瓶颈">
+          <button type="button" data-mode-choice="weight"><b>权重显存 / Decode 带宽</b><span>生成慢，权重读取占主导</span></button>
+          <button type="button" data-mode-choice="kv"><b>KV Cache 显存</b><span>长上下文或大并发</span></button>
+          <button type="button" data-mode-choice="attention"><b>注意力算力</b><span>Prefill 或 Attention 计算受限</span></button>
+          <button type="button" data-mode-choice="mixed"><b>两阶段瓶颈不同</b><span>Prefill 与 Decode 要分开照顾</span></button>
+          <button type="button" data-mode-choice="strict"><b>精度优先</b><span>业务不容忍明显波动</span></button>
+        </div>
+        <div class="mp-result" data-mode-picker-result aria-live="polite">
+          <h3>先选择左侧瓶颈</h3>
+          <p>选择器会给出首选模式、为什么匹配，以及下一步必须核实的部署约束。它不会替代表格中的完整实现边界。</p>
+        </div>
+      </div>
+      <noscript><p class="small muted">权重带宽受限先看 W8A8/W4A8；长上下文看 KVCache Quant；注意力算力看 FA Quant；精度优先看 W8A16 或回退策略。启用 JavaScript 后可使用交互式选择器。</p></noscript>
+    </section>
+
+
     <section class="block" id="m-list">
-      <h2><span class="num">02</span>量化模式全量清单</h2>
+      <h2><span class="num">03</span>量化模式全量清单</h2>
       <p>
         按<strong>作用对象</strong>分为线性层、KVCache 与 FA 三组。
         同一名称在不同组中的含义并不通用，横向比较时应先确认其所属组别。
       </p>
 
-      <h3 class="sub">2.1 线性层量化</h3>
+      <h3 class="sub">3.1 线性层量化</h3>
       <div class="table-wrap" data-modes="linear"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript；完整条目见 <a href="algorithms.html">术语与条目</a>。</p></div>
 
-      <h3 class="sub">2.2 稀疏与低秩方案（非单一模式）</h3>
+      <h3 class="sub">3.2 稀疏与低秩方案（非单一模式）</h3>
       <p class="small muted">下列方案包含稀疏压缩或低秩残差结构，不宜与单一 W/A 位宽模式直接横向比较。2:4 结构化稀疏是算法条目，不是这三行里的一种模式，见 <a href="algorithms.html#algo-a-sparse-24">2:4 结构化稀疏</a>。</p>
       <div class="table-wrap" data-modes="sparse"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
 
-      <h3 class="sub">2.3 KVCache 量化</h3>
+      <h3 class="sub">3.3 KVCache 量化</h3>
       <div class="table-wrap" data-modes="kv"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
 
-      <h3 class="sub">2.4 FA 量化（组合模式）</h3>
+      <h3 class="sub" id="m-fa-list">3.4 FA 量化（组合模式）</h3>
       <p class="small muted">FA 量化作用于注意力的 Q / K / V <strong>三个分支</strong>，各分支可独立选型，未量化的分支保持原精度。</p>
       <div class="table-wrap" data-modes="fa"><p class="small muted">模式清单由脚本从条目数据渲染，请启用 JavaScript。</p></div>
       <p class="t-cap">上表为本库所引 ModelSlim 文档列出的整体方案，点击模式名可查看完整实现与配置条目；「—」表示本库暂无公开统一值，不作推测。风险列与条目索引同源，只是特定实现的经验提示，没有故障频率统计，不能当作概率或跨模型的风险排序；能否上线以独立任务评测为准。</p>
     </section>
 
     <section class="block" id="m-stage">
-      <h2><span class="num">03</span>Prefill 与 Decode 的粒度差异</h2>
+      <h2><span class="num">04</span>Prefill 与 Decode 的粒度差异</h2>
       <figure class="motion">
         <div class="motion-bar">
           <span class="lab"><i class="dot"></i><b>动图</b> prefill 与 decode 的粒度切换</span>
@@ -140,7 +164,7 @@
     </section>
 
     <section class="block" id="m-constraint">
-      <h2><span class="num">04</span>模式组合的前置约束</h2>
+      <h2><span class="num">05</span>模式组合的前置约束</h2>
       <p>
         部分模式可单独启用，部分模式依赖 W8A8 线性层量化，另有模式需满足硬件或引擎前提。
         下表只描述所引 ModelSlim 最佳实践的前置条件，不能外推到所有框架。完整引擎范围见 <a href="hardware.html#h-gate">部署页</a>。
@@ -157,92 +181,6 @@
           </tbody>
         </table>
       </div>
-    </section>
-
-    <section class="block" id="m-bottleneck">
-      <h2><span class="num">05</span>按瓶颈选择模式</h2>
-      <p>
-        模型瓶颈可能位于权重带宽、KV Cache 显存或注意力算力。
-        <strong>瓶颈决定首选模式</strong>；模式确定后，再讨论算法与校准。
-      </p>
-      <figure class="vz wide">
-        <div class="vz-head">
-          <span class="vz-tag">图 4</span>
-          <b>症状 → 首选模式 → 追加动作</b>
-          <span class="vz-sub">先定位瓶颈，再选位宽</span>
-        </div>
-        <div class="vz-body">
-        <svg viewBox="0 10 1060 290" role="img" aria-label="量化模式组合决策示意图">
-          <defs>
-            <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill="#c3d2df"/>
-            </marker>
-          </defs>
-          <text x="20" y="24" font-size="11.5" fill="#98a2b3" letter-spacing="0.6">症状</text>
-          <text x="330" y="24" font-size="11.5" fill="#98a2b3" letter-spacing="0.6">首选模式</text>
-          <text x="660" y="24" font-size="11.5" fill="#98a2b3" letter-spacing="0.6">追加动作</text>
-
-          <g>
-            <rect x="20" y="40" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="62" font-size="11" fill="#344054">权重显存不足 / 带宽受限</text>
-            <text x="36" y="78" font-size="11.5" fill="#98a2b3">decode 阶段尤为明显</text>
-            <rect x="330" y="40" width="250" height="50" rx="9" fill="#e8f1f8" stroke="#cfe0ee"/>
-            <text x="346" y="62" font-size="11" fill="#0b4a7a">W8A8 → W4A8</text>
-            <text x="346" y="78" font-size="11.5" fill="#5b7185">优先压缩权重，激活保持 8bit</text>
-            <rect x="660" y="40" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="676" y="62" font-size="11" fill="#344054">加 Iterative Smooth，必要时按敏感层回退</text>
-            <text x="676" y="78" font-size="11.5" fill="#98a2b3">低比特对离群值更敏感</text>
-          </g>
-
-          <g>
-            <rect x="20" y="104" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="126" font-size="11" fill="#344054">长序列 KV Cache 显存占用过高</text>
-            <text x="36" y="142" font-size="11.5" fill="#98a2b3">缓存随序列线性增长</text>
-            <rect x="330" y="104" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
-            <text x="346" y="126" font-size="11" fill="#0e7c86">KVCache Quant（C8）</text>
-            <text x="346" y="142" font-size="11.5" fill="#5b7185">随序列变长</text>
-            <rect x="660" y="104" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="676" y="126" font-size="11" fill="#344054">所引配方分别选 KVCache 或 FA3</text>
-            <text x="676" y="142" font-size="11.5" fill="#98a2b3">能否组合须目标引擎验证</text>
-          </g>
-
-          <g>
-            <rect x="20" y="168" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="190" font-size="11" fill="#344054">注意力算力受限</text>
-            <text x="36" y="206" font-size="11.5" fill="#98a2b3">prefill 计算密集场景</text>
-            <rect x="330" y="168" width="250" height="50" rx="9" fill="#eef7f8" stroke="#c9e3e5"/>
-            <text x="346" y="190" font-size="11" fill="#0e7c86">FA3 Quant</text>
-            <text x="346" y="206" font-size="11.5" fill="#5b7185">Q/K/V 三分支分别选模式</text>
-            <rect x="660" y="168" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="676" y="190" font-size="11" fill="#344054">先做 attn 敏感度分析，再决定回退哪些模块</text>
-            <text x="676" y="206" font-size="11.5" fill="#98a2b3">MXFP4 分支需 head_dim 32 对齐</text>
-          </g>
-
-          <g>
-            <rect x="20" y="232" width="250" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="36" y="254" font-size="11" fill="#344054">精度要求极高 / 不容波动</text>
-            <text x="36" y="270" font-size="11.5" fill="#98a2b3">业务零容错</text>
-            <rect x="330" y="232" width="250" height="50" rx="9" fill="#f2f7f4" stroke="#d2e6da"/>
-            <text x="346" y="254" font-size="11" fill="#1d7a4c">W8A16 或 W8A8 + 回退</text>
-            <text x="346" y="270" font-size="11.5" fill="#5b7185">仅量化权重，激活保持高精度</text>
-            <rect x="660" y="232" width="380" height="50" rx="9" fill="#fff" stroke="#e4e7ec"/>
-            <text x="676" y="254" font-size="11" fill="#344054">接受更低的压缩率，换取可预期的精度</text>
-            <text x="676" y="270" font-size="11.5" fill="#98a2b3">回退层会带来体积与性能开销</text>
-          </g>
-
-          <g stroke="#c3d2df" fill="none">
-            <path d="M270,65 L326,65" marker-end="url(#ar4)"/>
-            <path d="M580,65 L656,65" marker-end="url(#ar4)"/>
-            <path d="M270,129 L326,129" marker-end="url(#ar4)"/>
-            <path d="M580,129 L656,129" marker-end="url(#ar4)"/>
-            <path d="M270,193 L326,193" marker-end="url(#ar4)"/>
-            <path d="M580,193 L656,193" marker-end="url(#ar4)"/>
-            <path d="M270,257 L326,257" marker-end="url(#ar4)"/>
-            <path d="M580,257 L656,257" marker-end="url(#ar4)"/>
-          </g>
-        </svg>
-        </div>
-      </figure>
     </section>
 
     <section class="block" id="m-enum">
@@ -339,7 +277,7 @@
 </footer>
 
 <script src="assets/data.js?v=13"></script>
-<script src="assets/site.js?v=22"></script>
-<script src="assets/modes.js?v=1"></script>
+<script src="assets/site.js?v=23"></script>
+<script src="assets/modes.js?v=2"></script>
 </body>
 </html>

@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>实测数据 · 大模型量化知识库</title>
 <meta name="description" content="公开的量化实测数据：Qwen3-32B AIME25 调优阶梯、GPQA 与 OCRBench 精度变化、Qwen3.6-27B 压缩率与耗时。">
-<link rel="stylesheet" href="assets/site.css?v=26">
+<link rel="stylesheet" href="assets/site.css?v=27">
+<link rel="stylesheet" href="assets/wf/engine.css?v=1">
+<link rel="stylesheet" href="assets/benchmarks.css?v=1">
+<script src="assets/wf/engine.js?v=1" defer></script>
 </head>
 <body data-page="benchmarks" data-crumb="实测数据" data-jumps>
 
@@ -278,10 +281,46 @@
 <section class="block" id="b-kv">
       <h2><span class="num">05</span>KV Cache：Phi-3-mini 的一组研究记录</h2>
       <p>模型为 <code>microsoft/Phi-3-mini-4k-instruct</code>（<code>f39ac1d28e</code>）。权重保持 BF16，只把 KV 改为静态、对称、per-tensor FP8 E4M3。记录来自社区研究笔记，不能外推至其他模型或后端。</p>
+      <figure class="bm-figure">
+        <div class="bm-figure-head"><b>BF16 vs FP8 KV：两个指标分开看</b><span>点表示记录值；GSM8K 横线为单次标准误</span></div>
+        <svg viewBox="0 0 1060 326" role="img" aria-label="Phi-3-mini KV Cache BF16 与 FP8 的 PPL 和 GSM8K dumbbell 对比图">
+          <text x="34" y="30" font-size="12" font-weight="650" fill="#344054">WikiText-2 PPL ↓</text>
+          <text x="34" y="50" font-size="11.5" fill="#667085">33,279 token 计分 · 标准误未报告</text>
+          <line x1="70" y1="245" x2="480" y2="245" stroke="#d0d5dd"/>
+          <text x="70" y="268" font-size="11.5" text-anchor="middle" fill="#667085">5.55</text>
+          <text x="480" y="268" font-size="11.5" text-anchor="middle" fill="#667085">5.65</text>
+          <text x="275" y="292" font-size="11.5" text-anchor="middle" fill="#667085">越低越好</text>
+          <line x1="156" y1="108" x2="382" y2="108" stroke="#98a2b3" stroke-width="3"/>
+          <circle cx="156" cy="108" r="8" fill="#0b4a7a"/><circle cx="382" cy="108" r="8" fill="#b42318"/>
+          <text x="156" y="86" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="650">5.571</text>
+          <text x="382" y="86" font-size="12" text-anchor="middle" fill="#b42318" font-weight="650">5.626</text>
+          <circle cx="188" cy="212" r="5" fill="#0b4a7a"/><text x="200" y="216" font-size="11.5" fill="#667085">BF16 基线</text>
+          <circle cx="292" cy="212" r="5" fill="#b42318"/><text x="304" y="216" font-size="11.5" fill="#667085">FP8 校准 scale</text>
+
+          <text x="590" y="30" font-size="12" font-weight="650" fill="#344054">GSM8K strict match ↑</text>
+          <text x="590" y="50" font-size="11.5" fill="#667085">1,319 题 · ± 为每个分数的单次标准误</text>
+          <line x1="610" y1="245" x2="1020" y2="245" stroke="#d0d5dd"/>
+          <text x="610" y="268" font-size="11.5" text-anchor="middle" fill="#667085">0.77</text>
+          <text x="1020" y="268" font-size="11.5" text-anchor="middle" fill="#667085">0.83</text>
+          <text x="815" y="292" font-size="11.5" text-anchor="middle" fill="#667085">越高越好</text>
+          <line x1="747" y1="108" x2="871" y2="108" stroke="#98a2b3" stroke-width="3"/>
+          <line x1="797" y1="108" x2="945" y2="108" stroke="#0b4a7a" stroke-width="5" stroke-opacity=".24"/><line x1="797" y1="100" x2="797" y2="116" stroke="#0b4a7a" stroke-opacity=".55"/><line x1="945" y1="100" x2="945" y2="116" stroke="#0b4a7a" stroke-opacity=".55"/>
+          <line x1="670" y1="108" x2="823" y2="108" stroke="#b42318" stroke-width="5" stroke-opacity=".24"/><line x1="670" y1="100" x2="670" y2="116" stroke="#b42318" stroke-opacity=".55"/><line x1="823" y1="100" x2="823" y2="116" stroke="#b42318" stroke-opacity=".55"/>
+          <circle cx="871" cy="108" r="8" fill="#0b4a7a"/><circle cx="747" cy="108" r="8" fill="#b42318"/>
+          <text x="871" y="86" font-size="12" text-anchor="middle" fill="#0b4a7a" font-weight="650">0.8082 ± 0.0108</text>
+          <text x="747" y="140" font-size="12" text-anchor="middle" fill="#b42318" font-weight="650">0.7900 ± 0.0112</text>
+          <circle cx="728" cy="212" r="5" fill="#0b4a7a"/><text x="740" y="216" font-size="11.5" fill="#667085">BF16 基线</text>
+          <circle cx="832" cy="212" r="5" fill="#b42318"/><text x="844" y="216" font-size="11.5" fill="#667085">FP8 校准 scale</text>
+          <text x="815" y="236" font-size="11.5" text-anchor="middle" fill="#667085">误差条重叠；未做差值配对检验</text>
+        </svg>
+        <figcaption>这组记录只说明该模型、该后端、该评测配置下的结果；不能外推为 FP8 KV 的固定精度损失。</figcaption>
+      </figure>
+      <details class="bm-source-table"><summary>查看原始数值表</summary>
       <div class="table-wrap"><table><thead><tr><th>缓存</th><th>WikiText-2 PPL ↓</th><th>GSM8K strict match ↑</th></tr></thead><tbody>
         <tr><td>BF16 基线</td><td>5.571</td><td>0.8082 ± 0.0108</td></tr>
         <tr><td>FP8 校准 scale</td><td>5.626</td><td>0.7900 ± 0.0112</td></tr>
       </tbody></table></div>
+      </details>
       <details class="card"><summary>实验条件与可解释边界</summary><ul>
         <li>校准：64 条 WikiText-2 train，左填充至 512 token，真实文本位置 11,972；没有验证去掉 padding 后的变化。</li>
         <li>PPL 对 33,279 token 计分；GSM8K 完整测试集 1,319 题，5-shot、greedy、最多 512 新 token。</li>
@@ -294,6 +333,26 @@
     <section class="block" id="b-cost">
       <h2><span class="num">06</span>llm-compressor 的多卡量化记录</h2>
       <p>原文标注 LLM Compressor v0.10.0。下表保留原始字段与秒数；max_time 和 save_time 分列，不能把两者混成其他案例的端到端耗时。更换硬件、版本、算法或校准集后需重新测量。</p>
+      <figure class="wf-figure bm-scaling">
+        <div class="wf-figure-head"><div><b>多卡 max_time scaling</b><small>相对同模型单卡；理想线性参考为 1× / 2× / 4×</small></div></div>
+        <div class="wf-chart" data-wf-chart="line">
+          <script type="application/json">
+            {
+              "categories": ["1 卡", "2 卡", "4 卡"],
+              "series": [
+                { "name": "理想线性", "values": [1, 2, 4] },
+                { "name": "Llama-3-8B", "values": [1, 2.00, 2.82] },
+                { "name": "Qwen3-30B-A3B", "values": [1, 2.02, 3.85] }
+              ],
+              "unit": "×",
+              "labels": true
+            }
+          </script>
+        </div>
+        <div class="wf-legend"></div>
+        <figcaption class="wf-caption">读法：越贴近理想线性，scaling 越好；它不代表端到端耗时，也不代表精度保持不变。</figcaption>
+      </figure>
+      <details class="bm-source-table"><summary>查看原始耗时表</summary>
       <div class="table-wrap"><table><thead><tr><th>模型</th><th>world_size</th><th>max_time（s）</th><th>save_time（s）</th><th>max_time 相对加速</th></tr></thead><tbody>
         <tr><td>Meta-Llama-3-8B-Instruct</td><td>1</td><td>745.03</td><td>19.57</td><td>1.00×</td></tr>
         <tr><td>Meta-Llama-3-8B-Instruct</td><td>2</td><td>372.20</td><td>49.10</td><td>2.00×</td></tr>
@@ -302,6 +361,7 @@
         <tr><td>Qwen3-30B-A3B</td><td>2</td><td>7018.25</td><td>696.65</td><td>2.02×</td></tr>
         <tr><td>Qwen3-30B-A3B</td><td>4</td><td>3694.46</td><td>723.05</td><td>3.85×</td></tr>
       </tbody></table></div>
+      </details>
       <p class="small muted">来源：<a href="https://github.com/vllm-project/llm-compressor/blob/d134ada84581c880b662c7f4b0a8f8fd04e98113/docs/guides/big_models_and_distributed/distributed_oneshot.md" target="_blank" rel="noopener">分布式量化指南 Benchmark results</a>。加速比由同模型的单卡 max_time 除以相应多卡值计算；不是质量相同的证明。资源优化见 <a href="practices.html#p3">工程实践</a>。</p>
     </section>
     <section class="block" id="b-eval">
@@ -356,6 +416,18 @@
         ModelSlim 调优案例中明确记录的负向起点为 <a href="#algo-b-qwen3-32b">Qwen3-32B</a> 阶梯的前两档：输出乱码，AIME25 为 0。
         这不是独立的失败模型。下方 ModelSlim 案例缺少多 seed、方差与完整样本量；Phi-3 的样本量与单次标准误在 KV 实测节单独列出，仍没有配对显著性检验。条目见 <a href="algorithms.html#algo-v-spread">评测方差、显著性与负例边界</a>。
       </p>
+      <div class="bm-evidence-matrix" role="table" aria-label="证据覆盖矩阵">
+        <div class="bm-ev-row bm-ev-head" role="row"><span role="columnheader">记录</span><span role="columnheader">样本量</span><span role="columnheader">标准误 / 方差</span><span role="columnheader">多 seed</span><span role="columnheader">显著性检验</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">Phi-3 KV FP8</span><span role="cell" class="yes">✓ 有</span><span role="cell" class="yes">✓ 单次 SE</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未做配对</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">Qwen3-32B AIME25</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">Qwen3-32B GPQA</span><span role="cell" class="part">△ 仅校准量</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">DeepSeek-V4-Flash</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">Kimi-K3</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">Qwen3.6-27B</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span></div>
+        <div class="bm-ev-row" role="row"><span role="cell">Step-3.7-Flash</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span><span role="cell" class="no">— 未收录</span></div>
+      </div>
+      <p class="small muted">「未收录」表示公开记录没有给出或本库尚未整理，不代表实验一定没有做。</p>
+      <details class="bm-source-table"><summary>查看逐条缺口说明</summary>
       <div class="table-wrap">
         <table>
           <thead><tr><th>记录</th><th>数据集与工具</th><th>样本量</th><th>方差 / 显著性 / 多 seed</th></tr></thead>
@@ -369,6 +441,7 @@
           </tbody>
         </table>
       </div>
+      </details>
       <p class="t-cap">分数仍以上方各节为准；「—」表示本库暂无公开统一数值，不作推测。</p>
     </section>
   </div>
@@ -393,6 +466,6 @@
 </footer>
 
 <script src="assets/data.js?v=13"></script>
-<script src="assets/site.js?v=22"></script>
+<script src="assets/site.js?v=23"></script>
 </body>
 </html>

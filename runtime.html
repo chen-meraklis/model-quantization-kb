@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>二维架构 · 大模型量化知识库</title>
   <meta name="description" content="逐层探索模型结构、推理数据流与量化位置；区分权重配置和方案预览，支持本地模型配置与权重元数据。">
-  <link rel="stylesheet" href="assets/site.css?v=26">
+  <link rel="stylesheet" href="assets/site.css?v=27">
   <link rel="stylesheet" href="assets/runtime/runtime.css?v=2">
 </head>
 <body data-page="runtime" data-crumb="二维架构">
@@ -53,6 +53,6 @@
   <footer class="site-foot"><div class="wrap"><div class="fcol"><b>大模型量化知识库</b>内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。</div><div class="fcol"><b>继续探索</b><div class="links"><a href="concepts.html">核心概念</a><a href="recipe.html">配方拼图</a><a href="pipeline.html">端到端流程</a><a href="3d/">3D 架构对照</a></div></div></div></footer>
   <dialog id="importDialog" class="rt-dialog" aria-labelledby="importTitle"><form method="dialog"><button class="rt-dialog-close" aria-label="关闭导入窗口">×</button></form><div class="eyebrow">LOCAL MODEL</div><h2 id="importTitle">导入本地模型</h2><p>选择模型配置，可同时附带量化配置和 safetensors 权重。所有文件仅在当前浏览器内读取。</p><label class="rt-file-zone">选择配置与权重文件<input type="file" id="modelFiles" multiple accept=".json,.safetensors"><span>config.json · quantize_config.json · *.safetensors</span></label><p class="rt-dialog-help">仅读取 safetensors 头部，不加载权重数据。可导入本页导出的模型描述以恢复。导入模型只保留在当前页面会话。</p><div id="importFiles" class="rt-import-files"></div><p id="importError" role="alert"></p><button type="button" id="confirmImport" class="rt-primary" disabled>解析并打开模型</button></dialog>
   <div id="runtimeStatus" class="rt-toast" role="status" aria-live="polite" hidden></div>
-  <script src="assets/data.js?v=13"></script><script src="assets/site.js?v=22"></script><script type="module" src="assets/runtime/app.js?v=2"></script>
+  <script src="assets/data.js?v=13"></script><script src="assets/site.js?v=23"></script><script type="module" src="assets/runtime/app.js?v=2"></script>
 </body>
 </html>

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>方法与机制 · 大模型量化知识库</title>
 <meta name="description" content="大模型量化的方法体系：方案选型依据、误差补偿算法原理、观察器与粒度取舍、逐层流水线、KV Cache 量化与落盘部署。">
-<link rel="stylesheet" href="assets/site.css?v=26">
-<link rel="stylesheet" href="assets/methods.css?v=5">
+<link rel="stylesheet" href="assets/site.css?v=27">
+<link rel="stylesheet" href="assets/methods.css?v=6">
 </head>
 <body data-page="methods" data-crumb="方法与机制">
 
@@ -24,9 +24,16 @@
       </p>
       <div class="meta"><span class="badge lv-adv">进阶</span><a class="badge ghost" href="concepts.html">量化新手？先学核心概念 →</a></div></div>
 
+    <section class="block" id="viz-index">
+      <h2><span class="num">00</span>图解算法入口</h2>
+      <p>先建立核心概念，再看这些条目内图解；每张图只回答一个机制问题，详细配置仍回到对应条目。</p>
+      <div class="md-viz-grid" data-md="vizIndex"><p class="small muted">图解目录由脚本渲染，请启用 JavaScript；完整条目见 <a href="algorithms.html">条目索引</a>。</p></div>
+    </section>
+
     <div class="split">
       <aside class="toc" id="toc">
         <div class="t">本页目录</div>
+        <a href="#viz-index">00 图解算法</a>
         <a href="#md1">01 方案与部署前提</a>
         <a href="#md2">02 算法：误差在哪里被补偿</a>
         <a href="#md3">03 观察器与粒度</a>
@@ -422,7 +429,7 @@
 </footer>
 
 <script src="assets/data.js?v=13"></script>
-<script src="assets/site.js?v=22"></script>
-<script src="assets/methods.js?v=7"></script>
+<script src="assets/site.js?v=23"></script>
+<script src="assets/methods.js?v=8"></script>
 </body>
 </html>

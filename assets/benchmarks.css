@@ -1,0 +1,37 @@
+/* 实测数据页：证据图与覆盖矩阵 */
+.bm-figure {
+  margin: 18px 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card);
+  box-shadow: var(--shadow-xs); overflow-x: auto; overflow-y: hidden;
+}
+.bm-figure-head {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; padding: 13px 16px;
+  border-bottom: 1px solid var(--line-2); background: var(--surface-2);
+}
+.bm-figure-head b { font-size: 15px; }
+.bm-figure-head span { font-size: 12px; color: var(--ink-4); }
+.bm-figure svg { display: block; width: 100%; min-width: 900px; height: auto; }
+.bm-figure figcaption { padding: 10px 16px 14px; font-size: 12px; line-height: 1.55; color: var(--ink-3); }
+.bm-scaling { margin: 18px 0; }
+.bm-source-table { margin: 12px 0 16px; }
+.bm-source-table summary {
+  cursor: pointer; font-size: 13px; font-weight: 650; color: var(--brand); padding: 8px 0;
+}
+.bm-evidence-matrix {
+  margin: 16px 0 10px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden;
+  background: var(--card); box-shadow: var(--shadow-xs);
+}
+.bm-ev-row {
+  display: grid; grid-template-columns: minmax(170px, 1.5fr) repeat(4, minmax(105px, 1fr));
+  border-top: 1px solid var(--line-2); font-size: 12px;
+}
+.bm-ev-row:first-child { border-top: 0; }
+.bm-ev-row > span { padding: 10px 12px; border-left: 1px solid var(--line-2); }
+.bm-ev-row > span:first-child { border-left: 0; font-weight: 650; color: var(--ink-2); }
+.bm-ev-head { background: var(--surface-2); font-weight: 700; color: var(--ink-3); }
+.bm-ev-row .yes { color: var(--green); font-weight: 650; }
+.bm-ev-row .part { color: var(--amber); font-weight: 650; }
+.bm-ev-row .no { color: var(--ink-4); }
+@media (max-width: 760px) {
+  .bm-evidence-matrix { overflow-x: auto; }
+  .bm-ev-row { min-width: 720px; }
+}
