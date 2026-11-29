@@ -2261,3 +2261,195 @@ body[data-page="home"] .qh-error strong {
     border-left: 1px solid var(--line);
   }
 }
+
+/* ==========================================================================
+   P4 条目索引收尾：搜索台、主题筛选、术语格与实现条目统一
+   ========================================================================== */
+body[data-page="algorithms"] .page-head {
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--surface-inverse);
+}
+body[data-page="algorithms"] .reference-tools {
+  padding: 0 18px 18px;
+  border-color: var(--line-strong);
+}
+body[data-page="algorithms"] .reference-tools::before {
+  content: "REFERENCE CONSOLE";
+  display: block;
+  margin: 0 -18px 18px;
+  padding: 9px 12px;
+  background: var(--surface-inverse);
+  color: var(--action);
+  font: 11px var(--mono);
+  letter-spacing: .12em;
+}
+body[data-page="algorithms"] .reference-tools label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+body[data-page="algorithms"] .reference-tools input,
+body[data-page="algorithms"] .reference-tools select {
+  border-radius: 0;
+  border-color: var(--line-strong);
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+body[data-page="algorithms"] .reference-topics {
+  gap: 1px;
+  padding: 1px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  background: var(--line-strong);
+}
+body[data-page="algorithms"] .reference-topic {
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+body[data-page="algorithms"] .reference-topic:hover { background: var(--surface-3); border-color: transparent; }
+body[data-page="algorithms"] .reference-topic[aria-pressed="true"] {
+  background: var(--surface-inverse);
+  border-color: var(--surface-inverse);
+  box-shadow: inset 0 -3px 0 var(--action);
+}
+body[data-page="algorithms"] .reference-status {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+}
+body[data-page="algorithms"] .reference-group-head {
+  border-bottom: 2px solid var(--surface-inverse);
+}
+body[data-page="algorithms"] .reference-group-head h3 { color: var(--ink); }
+body[data-page="algorithms"] .term-grid {
+  gap: 1px;
+  padding: 1px;
+  border: 1px solid var(--line-strong);
+  background: var(--line-strong);
+}
+body[data-page="algorithms"] .term {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--card);
+}
+body[data-page="algorithms"] .term:hover {
+  border-color: transparent;
+  background: var(--surface-3);
+  box-shadow: inset 4px 0 0 var(--action);
+}
+body[data-page="algorithms"] .term b,
+body[data-page="algorithms"] .reference-definition > b {
+  font-family: var(--mono);
+  letter-spacing: -.01em;
+}
+body[data-page="algorithms"] .reference-item { border-color: var(--line-strong); }
+body[data-page="algorithms"] .reference-caption {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+body[data-page="algorithms"] .reference-implementations .algo {
+  border-color: var(--line-strong);
+}
+body[data-page="algorithms"] mark {
+  border-radius: 0;
+  background: var(--action);
+}
+
+/* P4 长页章节入口：由胶囊云改为连接式索引条 */
+.page-jumps {
+  gap: 1px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px;
+  border: 1px solid var(--line-strong);
+  background: var(--line-strong);
+}
+.page-jumps > span {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  background: var(--surface-sunken);
+  font-family: var(--mono);
+  text-transform: uppercase;
+}
+.page-jumps a {
+  border: 0;
+  border-radius: 0;
+  background: var(--card);
+  font-family: var(--mono);
+}
+.page-jumps a:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+.page-jumps a b { color: var(--brand); }
+
+/* P4 阅读页图解容器：标题带与 SVG 形状统一到测量面板 */
+body[data-page="modes"] .vz-head,
+body[data-page="methods"] .vz-head,
+body[data-page="practices"] .vz-head,
+body[data-page="hardware"] .vz-head,
+body[data-page="benchmarks"] .vz-head {
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-sunken);
+}
+body[data-page="modes"] .vz-tag,
+body[data-page="methods"] .vz-tag,
+body[data-page="practices"] .vz-tag,
+body[data-page="hardware"] .vz-tag,
+body[data-page="benchmarks"] .vz-tag {
+  border-radius: 0;
+  background: var(--surface-inverse);
+  color: var(--action);
+  font-family: var(--mono);
+}
+body[data-page="modes"] .vz svg rect,
+body[data-page="methods"] .vz svg rect,
+body[data-page="practices"] .vz svg rect,
+body[data-page="hardware"] .vz svg rect,
+body[data-page="benchmarks"] .vz svg rect,
+body[data-page="practices"] .motion svg rect,
+body[data-page="hardware"] .motion svg rect {
+  rx: 0;
+}
+
+/* 窄屏换行时不留灰色残格：索引条单元格自己填满整行 */
+.page-jumps { width: 100%; }
+.page-jumps a { flex: 1 1 132px; justify-content: center; }
+body[data-page="algorithms"] .reference-topics { width: 100%; }
+body[data-page="algorithms"] .reference-topic { flex: 1 1 128px; justify-content: center; }
+
+/* 索引条最终采用自适应网格：每项都落进明确单元格，不留残格 */
+.page-jumps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+}
+.page-jumps > span { display: none; }
+.page-jumps a { display: flex; }
+body[data-page="algorithms"] .reference-topics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+}
+body[data-page="algorithms"] .reference-topic { display: flex; }
+
+/* 换行数量不整除时，连接网格必然出现空格；索引入口改回独立直角块 */
+.page-jumps,
+body[data-page="algorithms"] .reference-topics {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.page-jumps a,
+body[data-page="algorithms"] .reference-topic {
+  border: 1px solid var(--line-strong);
+}

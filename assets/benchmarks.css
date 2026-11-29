@@ -35,3 +35,40 @@
   .bm-evidence-matrix { overflow-x: auto; }
   .bm-ev-row { min-width: 720px; }
 }
+
+/* ==========================================================================
+   P4 收尾：实测页统一为证据板、反转标题带和紧凑矩阵
+   ========================================================================== */
+body[data-page="benchmarks"] .page-head {
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--surface-inverse);
+}
+.bm-figure, .bm-evidence-matrix {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+.bm-figure-head {
+  background: var(--surface-inverse);
+  color: #fff;
+  border-bottom-color: var(--surface-inverse);
+}
+.bm-figure-head b { font-family: var(--mono); letter-spacing: .01em; }
+.bm-figure-head span { color: #aeb6bd; }
+.bm-figure figcaption {
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  font-family: var(--mono);
+}
+.bm-evidence-matrix { border-color: var(--line-strong); }
+.bm-ev-row > span { font-variant-numeric: tabular-nums; }
+.bm-ev-head {
+  background: var(--surface-inverse);
+  color: #fff;
+  font-family: var(--mono);
+}
+.bm-ev-head > span { border-left-color: #3c4045; }
+.bm-ev-row .yes, .bm-ev-row .part { font-family: var(--mono); }
+.bm-source-table summary { font-family: var(--mono); }
+.bm-ev-head > span:first-child { color: #fff; }

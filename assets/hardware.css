@@ -62,3 +62,48 @@
 .hw-decision-head b { font-size: 15px; }
 .hw-decision-head span { font-size: 12px; color: var(--ink-4); }
 .hw-decision svg { display: block; width: 100%; min-width: 900px; height: auto; }
+
+/* ==========================================================================
+   P4 收尾：硬件页统一为格式矩阵、部署约束和选型仪表面板
+   ========================================================================== */
+body[data-page="hardware"] .page-head {
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 2px solid var(--surface-inverse);
+}
+.hw-format-card, .hw-perf-card, .hw-choose-insp, .hw-decision, .bm-figure {
+  border-color: var(--line-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+.hw-format-card { position: relative; }
+.hw-format-card:hover, .hw-perf-card:hover { background: var(--surface-2); }
+.hw-format-card.is-active {
+  border-color: var(--surface-inverse);
+  background: #fffde8;
+  box-shadow: inset 4px 0 0 var(--action);
+}
+.hw-format-card h3, .hw-perf-card h3, .hw-choose-insp h3 {
+  font-family: var(--mono);
+  letter-spacing: -.01em;
+}
+.hw-format-card .row b, .hw-choose-insp .row b { font-family: var(--mono); }
+.hw-choose-insp {
+  border-left-width: 4px;
+  border-left-color: var(--surface-inverse);
+  background: var(--card);
+}
+.hw-choose-node:hover .hw-node-box, .hw-choose-node.is-active .hw-node-box {
+  filter: none;
+}
+.hw-choose-node.is-active .hw-node-box {
+  stroke: var(--surface-inverse);
+  stroke-width: 2.4;
+}
+.hw-decision-head {
+  background: var(--surface-inverse);
+  color: #fff;
+  border-bottom-color: var(--surface-inverse);
+}
+.hw-decision-head span { color: #aeb6bd; font-family: var(--mono); }
+.hw-heat-legend .sw { border-radius: 0; }
