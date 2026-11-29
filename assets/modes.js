@@ -107,7 +107,7 @@
         primary: '先看 FA3 Quant / FA 量化模式；Q / K / V 分支可按实现分别选择位宽与粒度。',
         why: 'Prefill 或长序列注意力计算占比高时，低精度注意力路径才可能改善计算侧瓶颈。它依赖具体 FA 算子，不是只改缓存。',
         checks: ['确认模型结构与后端 FA 算子支持；本库 FA3 Quant 条目范围为 MLA。', '先做 Attention 敏感度分析，决定敏感头或模块是否回退。', '分别测量 Attention 内核时间与端到端 TTFT / TPOT。'],
-        links: [['FA3 Quant', 'algorithms.html#algo-a-fa3'], ['FA 模式表', '#m-list'], ['Attention 敏感度', 'algorithms.html#algo-s-attn-mse'], ['格式 × 引擎', 'hardware.html#h-format']]
+        links: [['FA3 Quant', 'algorithms.html#algo-a-fa3'], ['FA 模式表', '#m-fa-list'], ['Attention 敏感度', 'algorithms.html#algo-s-attn-mse'], ['格式 × 引擎', 'hardware.html#h-format']]
       },
       mixed: {
         title: 'Prefill 与 Decode 瓶颈不同',
