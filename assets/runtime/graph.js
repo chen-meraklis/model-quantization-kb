@@ -310,12 +310,13 @@ export function routeEdge(edge, nodes, edges = []) {
   }
   const reverseLane = reverseLaneOffset(edge, edges, 12);
   if (Math.abs(source.row - target.row) === 1 && Math.abs(source.column - target.column) === 1) {
-    const startX = sourceX + ports.source + reverseLane;
-    const startY = sourceY + direction * source.height / 2;
     const side = targetX > sourceX ? 1 : -1;
+    const startX = sourceX + side * source.width / 2;
+    const startY = sourceY + reverseLane;
     const endX = targetX - side * target.width / 2;
     const endY = targetY + Math.max(-18, Math.min(18, targetPort * .35)) + reverseLane;
-    return { path: `M${startX},${startY} V${endY} H${endX}`, x: (startX + endX) / 2, y: endY - 8 };
+    const middle = (startX + endX) / 2;
+    return { path: `M${startX},${startY} H${middle} V${endY} H${endX}`, x: middle, y: (startY + endY) / 2 };
   }
   const startX = sourceX + ports.source + reverseLane;
   const endX = targetX + targetPort + reverseLane;
