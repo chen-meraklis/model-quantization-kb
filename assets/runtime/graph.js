@@ -265,6 +265,10 @@ export function routeEdge(edge, nodes, edges = []) {
   const targetY = target.y + target.height / 2;
   const ports = flowPorts(edge, edges);
   const targetPort = adjustedTargetPort(edge, nodes, edges, ports.target);
+  if (edge.role === 'feedback') {
+    const right = Math.max(...nodes.map(node => node.x + node.width)) + 34;
+    return { path: `M${source.x + source.width},${sourceY} H${right} V${targetY} H${target.x + target.width}`, x: right - 12, y: (sourceY + targetY) / 2 };
+  }
   if (Math.abs(source.row - target.row) > 1 && source.column !== target.column && !(edge.role === 'feedback' && edge.source === 'output')) {
     const left = source.column === 0;
     const longLinks = edges.filter(value => {
@@ -274,16 +278,10 @@ export function routeEdge(edge, nodes, edges = []) {
     });
     const lane = Math.max(0, longLinks.findIndex(value => value.id === edge.id));
     const rail = left ? Math.min(...nodes.map(node => node.x)) - 14 - lane * 18 : Math.max(...nodes.map(node => node.x + node.width)) + 14 + lane * 18;
-    const direction = sourceY > targetY ? 1 : -1;
-    const gap = targetY + direction * (target.height / 2 + 20);
-    const endX = targetX + targetPort;
-    return { path: `M${left ? source.x : source.x + source.width},${sourceY} H${rail} V${gap} H${endX} V${targetY + direction * target.height / 2}`, x: (rail + endX) / 2, y: gap - 7 };
-  }
-  if (edge.role === 'feedback') {
-    const right = Math.max(...nodes.map(node => node.x + node.width)) + 34;
-    const endX = targetX + 34;
-    const gap = target.y + target.height + 18;
-    return { path: `M${source.x + source.width},${sourceY} H${right} V${gap} H${endX} V${target.y + target.height}`, x: right - 12, y: (sourceY + gap) / 2 };
+    const laneOffsetY = (lane - (longLinks.length - 1) / 2) * 14;
+    const endY = targetY + laneOffsetY;
+    const endX = left ? target.x : target.x + target.width;
+    return { path: `M${left ? source.x : source.x + source.width},${sourceY} H${rail} V${endY} H${endX}`, x: rail + (left ? 12 : -12), y: (sourceY + endY) / 2 };
   }
   if (edge.role === 'residual') {
     const upward = source.row > target.row;
