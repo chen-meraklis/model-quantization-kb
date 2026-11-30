@@ -183,7 +183,7 @@ function fixedFlowPosition(graph) {
       norm2: [1, 4], ffn: [1, 5], add2: [1, 6],
     },
     attention: {
-      q_proj: [0, 0], k_proj: [1, 0], v_proj: [2, 0], rope: [0, 1], cache: [2, 1], index: [0, 2], score: [1, 2], out: [1, 3],
+      q_proj: [0, 0], k_proj: [1, 0], v_proj: [2, 0], rope: [1, 1], cache: [2, 1], index: [0, 2], score: [1, 2], out: [1, 3],
       query: [0, 0], kvA: [2, 0], queryB: [0, 1], kvB: [2, 2], in: [1, 0], core: [1, 1], state: [0, 1],
     },
     ffn: {
@@ -213,16 +213,38 @@ export function layoutGraph(graph) {
   return { ...graph, nodes, width: 168 + maxColumn * 244 + width, height: 156 + maxRow * 112 + height };
 }
 
-export function routeEdge(edge, nodes) {
+function laneOffset(edges, edge, step = 26) {
+  const index = edges.findIndex(value => value.id === edge.id);
+  return (index - (edges.length - 1) / 2) * step;
+}
+
+function flowPorts(edge, edges = []) {
+  const structural = value => !['residual', 'feedback'].includes(value.role);
+  const incoming = edges.filter(value => value.target === edge.target && structural(value));
+  const outgoing = edges.filter(value => value.source === edge.source && structural(value));
+  return {
+    source: laneOffset(outgoing, edge, 22),
+    target: laneOffset(incoming, edge, 26),
+  };
+}
+
+export function routeEdge(edge, nodes, edges = []) {
   const source = nodes.find(node => node.id === edge.source);
   const target = nodes.find(node => node.id === edge.target);
   const sourceX = source.x + source.width / 2;
   const targetX = target.x + target.width / 2;
   const sourceY = source.y + source.height / 2;
   const targetY = target.y + target.height / 2;
+  const ports = flowPorts(edge, edges);
   if (Math.abs(source.row - target.row) > 1 && source.column !== target.column && !(edge.role === 'feedback' && edge.source === 'output')) {
     const left = source.column === 0;
-    const rail = left ? Math.min(...nodes.map(node => node.x)) - 14 : Math.max(...nodes.map(node => node.x + node.width)) + 14;
+    const longLinks = edges.filter(value => {
+      const from = nodes.find(node => node.id === value.source);
+      const to = nodes.find(node => node.id === value.target);
+      return from && to && Math.abs(from.row - to.row) > 1 && from.column !== to.column && (from.column === 0) === left;
+    });
+    const lane = Math.max(0, longLinks.findIndex(value => value.id === edge.id));
+    const rail = left ? Math.min(...nodes.map(node => node.x)) - 14 - lane * 18 : Math.max(...nodes.map(node => node.x + node.width)) + 14 + lane * 18;
     const direction = sourceY > targetY ? 1 : -1;
     const gap = targetY + direction * (target.height / 2 + 20);
     return { path: `M${left ? source.x : source.x + source.width},${sourceY} H${rail} V${gap} H${targetX} V${targetY + direction * target.height / 2}`, x: (rail + targetX) / 2, y: gap - 7 };
@@ -233,9 +255,10 @@ export function routeEdge(edge, nodes) {
     return { path: `M${source.x + source.width},${sourceY} H${right} V${top} H${targetX} V${target.y}`, x: (targetX + right) / 2, y: top - 6 };
   }
   if (edge.role === 'residual') {
-    const rail = Math.min(source.y, target.y) - 22;
-    const side = Math.max(...nodes.map(node => node.x + node.width)) + 18;
-    return { path: `M${sourceX},${source.y} V${rail} H${side} V${targetY} H${target.x + target.width}`, x: (sourceX + side) / 2, y: rail - 8 };
+    const lane = Math.max(...nodes.map(node => node.x + node.width)) + 30;
+    const startY = sourceY + (edge.source === 'add1' ? 9 : 0);
+    const endY = targetY - (/^add/.test(edge.target) ? 9 : 0);
+    return { path: `M${source.x + source.width},${startY} H${lane} V${endY} H${target.x + target.width}`, x: lane - 12, y: (startY + endY) / 2 };
   }
   if (source.row === target.row) {
     if (Math.abs(source.column - target.column) > 1) {
@@ -245,16 +268,18 @@ export function routeEdge(edge, nodes) {
     const direction = targetX > sourceX ? 1 : -1;
     return { path: `M${sourceX + direction * source.width / 2},${sourceY} H${targetX - direction * target.width / 2}`, x: (sourceX + targetX) / 2, y: sourceY - 9 };
   }
-  if (source.column === target.column) {
-    if (Math.abs(source.row - target.row) > 1) {
-      const rail = source.x - 18;
-      return { path: `M${source.x},${sourceY} H${rail} V${targetY} H${target.x}`, x: rail - 8, y: (sourceY + targetY) / 2 };
-    }
-    const direction = targetY > sourceY ? 1 : -1;
-    const offset = edge.source === 'state' ? -48 : 0;
-    return { path: `M${sourceX + offset},${sourceY + direction * source.height / 2} V${targetY - direction * target.height / 2}`, x: sourceX + offset + 8, y: (sourceY + targetY) / 2 };
+  if (source.column === target.column && Math.abs(source.row - target.row) > 1) {
+    const rail = source.x - 18;
+    return { path: `M${source.x},${sourceY} H${rail} V${targetY} H${target.x}`, x: rail - 8, y: (sourceY + targetY) / 2 };
   }
   const direction = targetY > sourceY ? 1 : -1;
-  const middle = (sourceY + direction * source.height / 2 + targetY - direction * target.height / 2) / 2;
-  return { path: `M${sourceX},${sourceY + direction * source.height / 2} V${middle} H${targetX} V${targetY - direction * target.height / 2}`, x: (sourceX + targetX) / 2, y: middle - 7 };
+  const startX = sourceX + ports.source;
+  const endX = targetX + ports.target;
+  const startY = sourceY + direction * source.height / 2;
+  const endY = targetY - direction * target.height / 2;
+  if (Math.abs(startX - endX) < 1) {
+    return { path: `M${startX},${startY} V${endY}`, x: startX + 8, y: (startY + endY) / 2 };
+  }
+  const middle = (startY + endY) / 2;
+  return { path: `M${startX},${startY} V${middle} H${endX} V${endY}`, x: (startX + endX) / 2, y: middle - 7 };
 }

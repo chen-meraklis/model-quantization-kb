@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
-import { createGraph, layoutGraph, routeEdge } from './graph.js?v=3';
+import { createGraph, layoutGraph, routeEdge } from './graph.js?v=4';
 import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
 
 const element = id => document.getElementById(id);
@@ -112,7 +112,7 @@ function renderGraph(resetCamera = true) {
   element('graphHint').textContent = narrowCanvas ? '上下拖动查看' : '单击查看 · 双击展开 · 拖动平移';
   if (!graph.nodes.some(node => node.id === state.selected)) state.selected = null;
   const edgeMarkup = graph.edges.map(edge => {
-    const route = routeEdge(edge, graph.nodes);
+    const route = routeEdge(edge, graph.nodes, graph.edges);
     return `<path class="rt-edge" data-edge="${escape(edge.id)}" data-role="${edge.role}" d="${route.path}"/>`;
   }).join('');
   viewport.innerHTML = edgeMarkup + graph.nodes.map(node => {
