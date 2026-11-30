@@ -279,9 +279,10 @@ export function routeEdge(edge, nodes, edges = []) {
     const lane = Math.max(0, longLinks.findIndex(value => value.id === edge.id));
     const rail = left ? Math.min(...nodes.map(node => node.x)) - 14 - lane * 18 : Math.max(...nodes.map(node => node.x + node.width)) + 14 + lane * 18;
     const laneOffsetY = (lane - (longLinks.length - 1) / 2) * 14;
+    const startY = sourceY + laneOffsetY;
     const endY = targetY + laneOffsetY;
     const endX = left ? target.x : target.x + target.width;
-    return { path: `M${left ? source.x : source.x + source.width},${sourceY} H${rail} V${endY} H${endX}`, x: rail + (left ? 12 : -12), y: (sourceY + endY) / 2 };
+    return { path: `M${left ? source.x : source.x + source.width},${startY} H${rail} V${endY} H${endX}`, x: rail + (left ? 12 : -12), y: (startY + endY) / 2 };
   }
   if (edge.role === 'residual') {
     const upward = source.row > target.row;
