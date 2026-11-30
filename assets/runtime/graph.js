@@ -315,7 +315,13 @@ export function routeEdge(edge, nodes, edges = []) {
     const startY = sourceY + reverseLane;
     const endX = targetX - side * target.width / 2;
     const endY = targetY + Math.max(-18, Math.min(18, targetPort * .35)) + reverseLane;
-    const middle = (startX + endX) / 2;
+    const siblings = edges.filter(value => {
+      const from = nodes.find(node => node.id === value.source);
+      const to = nodes.find(node => node.id === value.target);
+      return from && to && Math.abs(from.row - to.row) === 1 && Math.abs(from.column - to.column) === 1 && Math.sign(to.column - from.column) === side;
+    });
+    const lane = Math.max(0, siblings.findIndex(value => value.id === edge.id)) - (siblings.length - 1) / 2;
+    const middle = (startX + endX) / 2 + lane * 16;
     return { path: `M${startX},${startY} H${middle} V${endY} H${endX}`, x: middle, y: (startY + endY) / 2 };
   }
   const startX = sourceX + ports.source + reverseLane;
