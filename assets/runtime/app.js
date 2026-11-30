@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
-import { createGraph, layoutGraph, routeEdge } from './graph.js?v=8';
+import { createGraph, layoutGraph, routeEdge } from './graph.js?v=9';
 import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
 
 const element = id => document.getElementById(id);
