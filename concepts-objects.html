@@ -7,7 +7,7 @@
 <meta name="description" content="分清权重、激活、KV Cache 三个量化落点，以及存储与计算的区别。核心概念学习路径第 1 站。">
 <script src="assets/theme-boot.js?v=1"></script>
 <link rel="stylesheet" href="assets/site.css?v=33">
-<link rel="stylesheet" href="assets/concepts.css?v=13">
+<link rel="stylesheet" href="assets/concepts.css?v=14">
 </head>
 <body data-page="concepts-objects" data-crumb="量化对象">
 
@@ -48,12 +48,14 @@
 <text x="535" y="78">Q 直接参与计算</text><text x="530" y="232" text-anchor="middle">写入</text>
 <text x="616" y="195" text-anchor="end">读 K / V</text><text x="698" y="295" text-anchor="end">传给后续模块 →</text>
 </g>
-<g stroke="#d5e5f2" fill="#f4f8fb">
+<g stroke="#c8e3e6" fill="#f3fbfb">
 <rect x="16" y="122" width="106" height="60" rx="9"/>
-<rect x="177" y="25" width="133" height="62" rx="9"/>
-<rect x="177" y="122" width="133" height="60" rx="9"/>
 <rect x="386" y="62" width="110" height="56" rx="9"/>
 <rect x="386" y="216" width="110" height="58" rx="9"/>
+</g>
+<rect x="177" y="25" width="133" height="62" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
+<g stroke="#dde3ea" fill="#fbfcfd">
+<rect x="177" y="122" width="133" height="60" rx="9"/>
 <rect x="648" y="122" width="126" height="60" rx="9"/>
 </g>
 <rect x="566" y="216" width="130" height="58" rx="9" fill="#f3f0ff" stroke="#d8cef5"/>
@@ -65,9 +67,16 @@
 <text x="69" y="167">A · 随输入变化</text><text x="244" y="71">W · 模型参数</text><text x="244" y="167">Linear 运算</text>
 <text x="441" y="105">A · 当前激活</text><text x="441" y="261">A · 当前激活</text><text x="631" y="261">KV · 保存历史</text><text x="711" y="167">输出 A · 激活</text>
 </g>
-</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption>W、A 与 KV 分别代表三类可量化对象，三者无需采用相同的位宽或精度。</figcaption>
+</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption class="object-legend">
+  <ul>
+    <li><b>W · 权重</b><span>跨请求复用的静态参数；量化主要压缩模型体积与权重读取带宽，可结合敏感层分析回退。</span></li>
+    <li><b>A · 激活</b><span>每次前向动态生成；量化会减少中间搬运，并与权重格式和内核共同决定能否走低精度计算路径。</span></li>
+    <li><b>KV · 缓存</b><span>跨解码步累积；<a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> 压缩缓存存储，<a href="algorithms.html#algo-a-fa3">FA3 Quant</a> 量化注意力计算路径，二者边界不同。</span></li>
+  </ul>
+  <p>箭头表示一次解码的数据流向，不表示所有张量都已量化。W / A / KV 可以独立选择位宽、粒度与回退策略；例如 W4A16 只说明权重 4 bit、激活 16 bit，并不包含 KV Cache 精度。</p>
+</figcaption>
 </figure>
-<div class="grid cols-3 concept-cards"><div class="card tight"><b>W（权重）：跨步复用的模型参数</b><p>主要影响参数体积和读取量。W4A16 表示权重 4 bit、激活 16 bit。</p></div><div class="card tight"><b>A（激活）：前向计算中的中间张量</b><p>可降低部分中间张量存储与搬运量；配合相应权重格式和内核，可启用低精度矩阵计算。</p></div><div class="card tight"><b>KV（缓存）：跨步保留的历史键值</b><p>随上下文与并发增长。缓存低精度存储，与注意力是否使用低精度计算，需要分别说明。</p></div></div>
+<div class="grid cols-3 concept-cards"><div class="card tight"><b>W（权重）：体积与带宽敏感</b><p>权重量化通常最先尝试，但收益取决于模型体积、加载方式和权重读取带宽；精度异常时优先核对敏感层回退清单。</p></div><div class="card tight"><b>A（激活）：计算路径与误差传播</b><p>激活低位化不只是少存中间张量；只有权重格式、校准方式和内核同时匹配，矩阵计算才会真正走低精度路径。</p></div><div class="card tight"><b>KV（缓存）：上下文与并发驱动</b><p>上下文长度与并发越高，缓存显存和读写压力越明显；缓存低精度存储与注意力低精度计算需要分别验证。</p></div></div>
 <div class="lesson-takeaway"><b>先分清存储和计算。</b>低位权重可以<span class="qt" data-term="dequant">反量化</span>后参与高精度计算；累加、输出和缓存也可能各用不同精度。仅凭 W / A 位宽无法推断整个算子的计算精度。</div>
 <p class="small muted">继续探索：<a href="runtime.html">在真实模型的二维架构中定位</a> · <a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a></p>
 </section>
