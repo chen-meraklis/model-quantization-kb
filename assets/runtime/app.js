@@ -102,7 +102,10 @@ function renderGraph(resetCamera = true) {
   graph = layoutGraph(createGraph(state.model, state.level, state.layer, state.phase));
   narrowCanvas = canvas.clientWidth < 480;
   if (narrowCanvas) {
-    graph.nodes.forEach((node, index) => { node.column = 0; node.row = index; node.x = 84; node.y = 78 + index * 116; });
+    const outputId = graph.boundaries.output;
+    const ordered = [...graph.nodes].sort((a, b) => (a.id === outputId ? 1 : 0) - (b.id === outputId ? 1 : 0));
+    ordered.forEach((node, index) => { node.column = 0; node.row = index; node.x = 84; node.y = 78 + index * 116; });
+    graph.nodes = ordered;
     graph.width = 378;
     graph.height = 156 + graph.nodes.length * 116;
   }

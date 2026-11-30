@@ -196,7 +196,9 @@ function fixedFlowPosition(graph) {
   };
   const layout = layouts[graph.level] || {};
   return graph.nodes.map(node => {
-    const position = layout[node.id];
+    let position = layout[node.id];
+    if (graph.level === 'ffn' && node.id === 'input' && !graph.nodes.some(value => value.id === 'hidden')) position = [1, 0];
+    if (graph.level === 'attention' && node.id === 'out' && graph.nodes.some(value => value.id === 'core')) position = [1, 2];
     return position ? { ...node, column: position[0], row: position[1] } : node;
   });
 }
@@ -226,14 +228,9 @@ export function flowBoundaries(graph) {
     inputs.forEach(node => paths.push({ path: `M${node.x + node.width / 2},${rail} V${node.y}`, arrow: false }));
     label = { x: middle + 12, y: rail - 18, anchor: 'start' };
   } else {
-    const rail = Math.min(...inputs.map(node => node.x)) - (inputs.length > 1 ? 22 : 0);
-    const center = first.y + first.height / 2;
-    paths.push({ path: `M${rail - 48},${center} H${rail}`, arrow: true });
-    if (inputs.length > 1) {
-      paths.push({ path: `M${rail},${center} V${Math.max(...inputs.map(node => node.y + node.height / 2))}`, arrow: false });
-      inputs.forEach(node => paths.push({ path: `M${rail},${node.y + node.height / 2} H${node.x}`, arrow: false }));
-    }
-    label = { x: rail - 24, y: center - 13, anchor: 'middle' };
+    const centerX = first.x + first.width / 2;
+    paths.push({ path: `M${centerX},${first.y - 48} V${first.y}`, arrow: true });
+    label = { x: centerX + 12, y: first.y - 24, anchor: 'start' };
   }
   const side = graph.boundaries.outputSide;
   const center = output.y + output.height / 2;
