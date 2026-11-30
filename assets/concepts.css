@@ -240,7 +240,7 @@
   stroke-dasharray: none; stroke-width: 3;
 }
 @keyframes objectFlow { to { stroke-dashoffset: -20; } }
-@keyframes objectLoopPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes objectLoopPulse { 0%, 100% { stroke-opacity: .45; } 50% { stroke-opacity: 1; } }
 @keyframes objectTokenPulse { 0%, 100% { transform: scale(1); opacity: .75; } 50% { transform: scale(1.35); opacity: 1; } }
 .object-insight {
   display: flex; align-items: baseline; gap: 9px; margin: 0 18px 14px; padding: 9px 11px;
