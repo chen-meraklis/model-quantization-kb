@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
-import { createGraph, layoutGraph, routeEdge } from './graph.js?v=5';
+import { createGraph, layoutGraph, routeEdge } from './graph.js?v=6';
 import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
 
 const element = id => document.getElementById(id);
@@ -118,7 +118,9 @@ function renderGraph(resetCamera = true) {
   viewport.innerHTML = edgeMarkup + graph.nodes.map(node => {
     const info = infoFor(node);
     const badge = state.mode === 'structure' ? '' : node.kind === 'group' ? node.enter ? '展开' : '参数组' : quantLabel(info);
-    return `<g class="rt-node" data-node="${escape(node.id)}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})"><rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/><text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text>${badge ? `<text class="rt-node-badge" x="36" y="22">${escape(badge)}</text>` : ''}<text class="rt-node-title" x="16" y="43">${escape(node.title)}</text><text class="rt-node-subtitle" x="16" y="65">${escape(node.subtitle)}</text>${node.enter ? `<text class="rt-node-open" x="${node.width - 24}" y="${node.height - 10}">↗</text>` : ''}</g>`;
+    const shape = node.kind === 'op' ? `<path class="rt-node-box" d="M14,0 H${node.width - 14} L${node.width},14 V${node.height - 14} L${node.width - 14},${node.height} H14 L0,${node.height - 14} V14 Z"/>` : `<rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/>`;
+    const compact = node.kind === 'op';
+    return `<g class="rt-node" data-node="${escape(node.id)}" data-kind="${escape(node.kind || 'node')}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})">${shape}${compact ? '' : `<text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text>`}${badge ? `<text class="rt-node-badge" x="36" y="22">${escape(badge)}</text>` : ''}<text class="rt-node-title" x="${compact ? node.width / 2 : 16}" y="${compact ? 24 : 43}" ${compact ? 'text-anchor="middle"' : ''}>${escape(node.title)}</text><text class="rt-node-subtitle" x="${compact ? node.width / 2 : 16}" y="${compact ? 42 : 65}" ${compact ? 'text-anchor="middle"' : ''}>${escape(node.subtitle)}</text>${node.enter ? `<text class="rt-node-open" x="${node.width - 24}" y="${node.height - 10}">↗</text>` : ''}</g>`;
   }).join('');
   element('graphStats').textContent = `${graph.nodes.length} 模块 · ${graph.edges.length} 连线${state.model.mtpLayers && ['overview', 'generation'].includes(state.level) ? ' · 紫：草稿　绿：验证　虚线：反馈' : ''}`;
   renderBreadcrumbs(); renderControls(); renderSelection(); renderInspector();

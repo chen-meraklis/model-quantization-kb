@@ -77,10 +77,10 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
     node('hidden', '层输入', `Layer ${layer} · 隐藏状态`, 0, 0, { description: '归一化之前的隐藏状态作为残差旁路，归一化后的张量进入注意力。' });
     node('norm', model.family === 'qwen38' ? 'Attention 输入混合' : 'Input Norm', `层 ${layer} · 输入准备`, 1, 0, model.family === 'qwen38' ? { kind: 'group', path: `${base}.attn_hyper_connection`, description: '包含 hc_norm 和门控混合投影，将多路残差流混合成 Attention 输入，同时保留各流作为注入旁路。' } : { kind: 'norm', path: `${base}.input_layernorm`, shape: shape(model.hidden) });
     node('attention', type, linearAttention ? '投影 → 状态更新 → 输出' : '投影 → 注意力 → 输出', 2, 0, { enter: 'attention', kind: 'group', path: `${base}.${linearAttention ? 'linear_attn' : 'self_attn'}` });
-    node('add1', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', '注意力输出 + 主干', 2, 1, { description: descriptions.residual });
+    node('add1', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', '注意力输出 + 主干', 2, 1, { kind: 'op', description: descriptions.residual });
     node('norm2', model.family === 'qwen38' ? 'MLP 输入混合' : 'Post-attention Norm', '前馈输入准备', 1, 1, model.family === 'qwen38' ? { kind: 'group', path: `${base}.mlp_hyper_connection`, description: '对 Attention 注入后的残差流进行归一化与门控混合，再进入 MLP；MLP 输出按注入权重返回各残差流。' } : { kind: 'norm', path: `${base}.post_attention_layernorm`, shape: shape(model.hidden), description: descriptions.norm });
     node('ffn', moe ? 'Mixture of Experts' : 'Dense MLP', moe ? `${model.active || '?'} / ${model.experts} 路由专家` : '门控前馈', 0, 1, { enter: 'ffn', kind: 'group', path: `${base}.mlp` });
-    node('add2', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', layer + 1 < model.layers ? `进入层 ${layer + 1}` : model.family === 'qwen38' ? '进入输出流混合' : '进入 Final Norm', 0, 2, { description: descriptions.residual });
+    node('add2', model.family === 'qwen38' ? 'Gated Residual' : 'Residual Add', layer + 1 < model.layers ? `进入层 ${layer + 1}` : model.family === 'qwen38' ? '进入输出流混合' : '进入 Final Norm', 0, 2, { kind: 'op', description: descriptions.residual });
     edge('hidden', 'norm'); edge('norm', 'attention'); edge('attention', 'add1'); edge('add1', 'norm2'); edge('norm2', 'ffn'); edge('ffn', 'add2');
     edge('hidden', 'add1', 'residual', 'Norm 前输入'); edge('add1', 'add2', 'residual', '残差旁路');
     if (model.pleLayers?.includes(layer)) {
@@ -137,7 +137,7 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
     }
     node('gate', 'gate_proj', moe ? '路由专家 0 · 代表实例' : '门控分支', 1, 0, { kind: 'linear', path: `${expertPrefix}.gate_proj`, shape: shape(width, model.hidden), description: '与 up_proj 并行计算。此路径为逻辑模板；若权重融合存放，应按实际参数名映射。' });
     node('up', 'up_proj', moe ? '路由专家 0 · 代表实例' : '升维分支', 1, 1, { kind: 'linear', path: `${expertPrefix}.up_proj`, shape: shape(width, model.hidden), description: '与 gate_proj 并行计算，随后与门控激活逐元素相乘。' });
-    node('multiply', 'SiLU × Up', '门控逐元素相乘', 2, 0, { description: '门控激活后逐元素相乘。激活函数需目标实现核对；不从权重位宽推断其计算精度。' });
+    node('multiply', 'SiLU × Up', '门控逐元素相乘', 2, 0, { kind: 'op', description: '门控激活后逐元素相乘。激活函数需目标实现核对；不从权重位宽推断其计算精度。' });
     node('down', 'down_proj', '回到隐藏维度', 2, 1, { kind: 'linear', path: `${expertPrefix}.down_proj`, shape: shape(model.hidden, width), description: '将中间状态投回主干隐藏维度。' });
     node('output', moe ? '加权合并' : 'MLP 输出', moe ? '已选专家输出求和' : '进入残差相加', 2, 2, { description: moe ? '按路由权重合并被选专家的结果，再加共享专家结果。图中专家 0 仅为参数浏览实例，不代表真实 token 选中了它。' : '结果送回残差主干。' });
     edge(moe ? 'hidden' : 'input', 'gate'); edge(moe ? 'hidden' : 'input', 'up'); edge('gate', 'multiply'); edge('up', 'multiply'); edge('multiply', 'down'); edge('down', 'output');
@@ -207,7 +207,7 @@ export function layoutGraph(graph) {
   const width = 210;
   const height = 82;
   const positioned = fixedFlowPosition(graph);
-  const nodes = positioned.map(node => ({ ...node, x: 84 + node.column * 244, y: 78 + node.row * 112, width, height }));
+  const nodes = positioned.map(node => ({ ...node, x: 84 + node.column * 244 + (node.kind === 'op' ? 30 : 0), y: 78 + node.row * 112 + (node.kind === 'op' ? 14 : 0), width: node.kind === 'op' ? 150 : width, height: node.kind === 'op' ? 54 : height }));
   const maxRow = Math.max(0, ...nodes.map(node => node.row));
   const maxColumn = Math.max(0, ...nodes.map(node => node.column));
   return { ...graph, nodes, width: 168 + maxColumn * 244 + width, height: 156 + maxRow * 112 + height };
