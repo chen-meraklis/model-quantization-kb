@@ -228,6 +228,12 @@ function flowPorts(edge, edges = []) {
   };
 }
 
+function reverseLaneOffset(edge, edges, step) {
+  const index = edges.findIndex(value => value.id === edge.id);
+  const reverse = edges.findIndex(value => value.source === edge.target && value.target === edge.source);
+  return reverse >= 0 ? (index < reverse ? -step : step) : 0;
+}
+
 export function routeEdge(edge, nodes, edges = []) {
   const source = nodes.find(node => node.id === edge.source);
   const target = nodes.find(node => node.id === edge.target);
@@ -255,7 +261,8 @@ export function routeEdge(edge, nodes, edges = []) {
     return { path: `M${source.x + source.width},${sourceY} H${right} V${top} H${targetX} V${target.y}`, x: (targetX + right) / 2, y: top - 6 };
   }
   if (edge.role === 'residual') {
-    const lane = Math.max(...nodes.map(node => node.x + node.width)) + 30;
+    const upward = source.row > target.row;
+    const lane = Math.max(...nodes.map(node => node.x + node.width)) + (upward ? 50 : 28);
     const startY = sourceY + (edge.source === 'add1' ? 9 : 0);
     const endY = targetY - (/^add/.test(edge.target) ? 9 : 0);
     return { path: `M${source.x + source.width},${startY} H${lane} V${endY} H${target.x + target.width}`, x: lane - 12, y: (startY + endY) / 2 };
@@ -266,15 +273,17 @@ export function routeEdge(edge, nodes, edges = []) {
       return { path: `M${sourceX},${source.y + source.height} V${rail} H${targetX} V${target.y + target.height}`, x: (sourceX + targetX) / 2, y: rail - 7 };
     }
     const direction = targetX > sourceX ? 1 : -1;
-    return { path: `M${sourceX + direction * source.width / 2},${sourceY} H${targetX - direction * target.width / 2}`, x: (sourceX + targetX) / 2, y: sourceY - 9 };
+    const lane = sourceY + reverseLaneOffset(edge, edges, 9);
+    return { path: `M${sourceX + direction * source.width / 2},${lane} H${targetX - direction * target.width / 2}`, x: (sourceX + targetX) / 2, y: lane - 9 };
   }
   if (source.column === target.column && Math.abs(source.row - target.row) > 1) {
     const rail = source.x - 18;
     return { path: `M${source.x},${sourceY} H${rail} V${targetY} H${target.x}`, x: rail - 8, y: (sourceY + targetY) / 2 };
   }
   const direction = targetY > sourceY ? 1 : -1;
-  const startX = sourceX + ports.source;
-  const endX = targetX + ports.target;
+  const reverseLane = reverseLaneOffset(edge, edges, 12);
+  const startX = sourceX + ports.source + reverseLane;
+  const endX = targetX + ports.target + reverseLane;
   const startY = sourceY + direction * source.height / 2;
   const endY = targetY - direction * target.height / 2;
   if (Math.abs(startX - endX) < 1) {
