@@ -167,52 +167,50 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
   }
   const inputs = level === 'attention' ? linearAttention ? ['in'] : mla ? ['query', 'kvA'] : ['q_proj', 'k_proj', 'v_proj'] : [level === 'generation' ? 'target' : level === 'layer' || level === 'ffn' && moe ? 'hidden' : 'input'];
   const output = level === 'overview' ? 'sample' : level === 'layer' ? 'add2' : level === 'attention' ? 'out' : 'output';
-  const outputSide = level === 'overview' ? 'left' : ['attention', 'generation'].includes(level) ? 'right' : 'bottom';
+  const outputSide = 'bottom';
   const graph = validateGraph({ nodes, edges, level, layer, phase, type, template: true, boundaries: { inputs, output, outputSide } });
   return graph;
 }
 
-export function layoutGraph(graph) {
-  const width = 218;
-  const height = 100;
-  const nodes = graph.nodes.map(node => ({ ...node, x: 88 + node.column * 272, y: 88 + node.row * 142, width, height }));
-  const maxRow = Math.max(0, ...nodes.map(node => node.row));
-  const maxColumn = Math.max(0, ...nodes.map(node => node.column));
-  return { ...graph, nodes, width: 176 + maxColumn * 272 + width, height: 176 + maxRow * 142 + height };
+function fixedFlowPosition(graph) {
+  const layouts = {
+    overview: {
+      input: [1, 0], embed: [1, 1], stack: [1, 2], norm: [1, 3], head: [1, 4], sample: [1, 5],
+      vision: [0, 0], ngram: [0, 1], mtp: [2, 2], draft: [2, 3], verify: [2, 4],
+    },
+    layer: {
+      hidden: [1, 0], ple: [0, 1], norm: [1, 1], attention: [1, 2], add1: [1, 3],
+      norm2: [1, 4], ffn: [1, 5], add2: [1, 6],
+    },
+    attention: {
+      q_proj: [0, 0], k_proj: [1, 0], v_proj: [2, 0], rope: [0, 1], cache: [2, 1], index: [0, 2], score: [1, 2], out: [1, 3],
+      query: [0, 0], kvA: [2, 0], queryB: [0, 1], kvB: [2, 2], in: [1, 0], core: [1, 1], state: [0, 1],
+    },
+    ffn: {
+      hidden: [1, 0], input: [2, 1], gate: [0, 1], up: [1, 1], multiply: [1, 2], down: [1, 3], output: [1, 4], shared: [2, 2],
+    },
+    generation: {
+      target: [1, 0], token: [0, 1], fusion: [1, 1], predict: [1, 2], draftHead: [1, 3],
+      candidates: [1, 4], verify: [1, 5], accept: [1, 6], output: [1, 7],
+    },
+  };
+  const layout = layouts[graph.level] || {};
+  return graph.nodes.map(node => {
+    let position = layout[node.id];
+    if (graph.level === 'ffn' && node.id === 'input' && !graph.nodes.some(value => value.id === 'hidden')) position = [1, 0];
+    if (graph.level === 'attention' && node.id === 'out' && graph.nodes.some(value => value.id === 'core')) position = [1, 2];
+    return position ? { ...node, column: position[0], row: position[1] } : node;
+  });
 }
 
-export function flowBoundaries(graph) {
-  const inputs = graph.boundaries.inputs.map(id => graph.nodes.find(node => node.id === id));
-  const output = graph.nodes.find(node => node.id === graph.boundaries.output);
-  const first = inputs[0];
-  const paths = [];
-  let label;
-  if (inputs.length > 1 && inputs.every(node => node.y === first.y)) {
-    const centers = inputs.map(node => node.x + node.width / 2);
-    const middle = (Math.min(...centers) + Math.max(...centers)) / 2;
-    const rail = first.y - 24;
-    paths.push({ path: `M${middle},${rail - 40} V${rail}`, arrow: true });
-    paths.push({ path: `M${Math.min(...centers)},${rail} H${Math.max(...centers)}`, arrow: false });
-    inputs.forEach(node => paths.push({ path: `M${node.x + node.width / 2},${rail} V${node.y}`, arrow: false }));
-    label = { x: middle + 12, y: rail - 18, anchor: 'start' };
-  } else {
-    const rail = Math.min(...inputs.map(node => node.x)) - (inputs.length > 1 ? 22 : 0);
-    const center = first.y + first.height / 2;
-    paths.push({ path: `M${rail - 48},${center} H${rail}`, arrow: true });
-    if (inputs.length > 1) {
-      paths.push({ path: `M${rail},${center} V${Math.max(...inputs.map(node => node.y + node.height / 2))}`, arrow: false });
-      inputs.forEach(node => paths.push({ path: `M${rail},${node.y + node.height / 2} H${node.x}`, arrow: false }));
-    }
-    label = { x: rail - 24, y: center - 13, anchor: 'middle' };
-  }
-  const side = graph.boundaries.outputSide;
-  const center = output.y + output.height / 2;
-  const outputPath = side === 'bottom' ? `M${output.x + output.width / 2},${output.y + output.height} v48` : side === 'left' ? `M${output.x},${center} h-48` : `M${output.x + output.width},${center} h48`;
-  const outputLabel = side === 'bottom' ? { x: output.x + output.width / 2 + 12, y: output.y + output.height + 28, anchor: 'start' } : { x: side === 'left' ? output.x - 24 : output.x + output.width + 24, y: center - 13, anchor: 'middle' };
-  return [
-    { direction: 'input', description: `上游输入进入${inputs.map(node => node.title).join('、')}`, paths, label },
-    { direction: 'output', description: `${output.title}向下游输出`, paths: [{ path: outputPath, arrow: true }], label: outputLabel }
-  ];
+export function layoutGraph(graph) {
+  const width = 210;
+  const height = 82;
+  const positioned = fixedFlowPosition(graph);
+  const nodes = positioned.map(node => ({ ...node, x: 84 + node.column * 244, y: 78 + node.row * 112, width, height }));
+  const maxRow = Math.max(0, ...nodes.map(node => node.row));
+  const maxColumn = Math.max(0, ...nodes.map(node => node.column));
+  return { ...graph, nodes, width: 168 + maxColumn * 244 + width, height: 156 + maxRow * 112 + height };
 }
 
 export function routeEdge(edge, nodes) {
