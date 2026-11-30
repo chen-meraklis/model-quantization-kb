@@ -29,55 +29,117 @@
 
       <div>
 <section class="block lesson" id="c8">
-<h2><span class="num">01</span>量化对象：区分三类待量化张量</h2>
+<h2><span class="num">01</span>量化对象：W / A / KV</h2>
 <p class="lesson-question">首先要明确：量化的目标是模型参数、推理过程中的中间结果，还是历史缓存？</p>
-<p>量化可以作用于权重（W）、激活（A）和 KV Cache。它们的生命周期与用途不同，选择了其中一项，不代表另外两项也会改变。</p>
 <figure class="qv object-figure" aria-labelledby="objectTitle">
-<div class="qv-head"><div><b id="objectTitle">一次解码中的三个量化落点</b><small>简化的 Decoder 片段</small></div></div>
+<div class="qv-head"><div><b id="objectTitle">一次解码中的三个量化落点</b><small>颜色即对象，流动方向即生命周期</small></div></div>
 <div class="object-diagram">
-<svg viewBox="0 0 800 330" role="img" aria-label="输入激活与投影权重进入 QKV 投影；Q 直接流向注意力，K 和 V 写入缓存，再从缓存读入注意力；结果输出给后续模块">
-<defs><marker id="objectArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#6b7889"/></marker></defs>
-<g fill="none" stroke="#6b7889" stroke-width="1.7" marker-end="url(#objectArrow)">
-<path d="M122 151 H177"/><path d="M244 87 V122"/>
-<path d="M310 140 H343 V90 H386"/><path d="M310 163 H343 V245 H386"/>
-<path d="M496 90 H708 V122"/><path d="M496 245 H566"/>
-<path d="M630 216 V161 H648"/><path d="M708 182 V263 H748"/>
+<svg viewBox="0 0 960 540" role="img" aria-label="三条彩色轨道展示一次解码：蓝色权重从静态参数库进入 QKV 投影；青色输入激活经投影后，Q 直接参与注意力计算；紫色 K/V 写入逐步累积的缓存，再被注意力读取。底部用三个独立开关表示 W、A、KV 位宽互不绑定。">
+<defs>
+<marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2f6f9f"/></marker>
+<marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0e7c86"/></marker>
+<marker id="arrowKV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#7651a8"/></marker>
+<marker id="arrowOut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#758397"/></marker>
+<filter id="objectShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#16324a" flood-opacity=".12"/></filter>
+</defs>
+
+<g class="object-lanes">
+<rect x="24" y="24" width="912" height="100" rx="28" fill="#f1f7fb" stroke="#d8e8f1"/>
+<rect x="24" y="140" width="912" height="145" rx="28" fill="#effafa" stroke="#d3e9e9"/>
+<rect x="24" y="300" width="912" height="130" rx="28" fill="#f5f1fb" stroke="#e2d8f0"/>
 </g>
-<g font-family="inherit" font-size="12" fill="#56657a">
-<text x="145" y="137" text-anchor="middle">输入</text><text x="254" y="109">参与计算</text>
-<text x="535" y="78">Q 直接参与计算</text><text x="530" y="232" text-anchor="middle">写入</text>
-<text x="616" y="195" text-anchor="end">读 K / V</text><text x="698" y="295" text-anchor="end">传给后续模块 →</text>
+
+<g class="lane-labels" font-family="inherit">
+<g transform="translate(50 54)"><circle r="17" fill="#2f6f9f"/><text y="6" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">W</text><text x="27" y="-2" fill="#274c66" font-size="15" font-weight="700">权重</text><text x="27" y="17" fill="#64788c" font-size="11">静态参数 · 反复读取</text></g>
+<g transform="translate(50 169)"><circle r="17" fill="#0e7c86"/><text y="6" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">A</text><text x="27" y="-2" fill="#175e65" font-size="15" font-weight="700">激活</text><text x="27" y="17" fill="#64788c" font-size="11">每次前向 · 即时生成</text></g>
+<g transform="translate(50 329)"><circle r="17" fill="#7651a8"/><text y="6" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">KV</text><text x="32" y="-2" fill="#58427d" font-size="15" font-weight="700">缓存</text><text x="32" y="17" fill="#64788c" font-size="11">跨步累积 · 越滚越大</text></g>
 </g>
-<g stroke="#c8e3e6" fill="#f3fbfb">
-<rect x="16" y="122" width="106" height="60" rx="9"/>
-<rect x="386" y="62" width="110" height="56" rx="9"/>
-<rect x="386" y="216" width="110" height="58" rx="9"/>
+
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path class="flow-line" d="M181 225 H300" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
+<path class="flow-line slow" d="M260 105 V137 H338 V166" stroke="#2f6f9f" stroke-width="4" marker-end="url(#arrowW)"/>
+<path class="flow-line" d="M460 199 C548 199 620 190 731 190" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
+<path class="flow-line" d="M460 242 C508 250 517 291 544 321" stroke="#7651a8" stroke-width="4" marker-end="url(#arrowKV)"/>
+<path class="flow-line reverse" d="M671 359 C731 361 797 315 815 269" stroke="#7651a8" stroke-width="4" marker-end="url(#arrowKV)"/>
+<path class="flow-line" d="M900 215 H942" stroke="#758397" stroke-width="4" marker-end="url(#arrowOut)"/>
+<path class="cache-loop" d="M650 398 C708 424 716 313 656 314" stroke="#7651a8" stroke-width="2.5" stroke-dasharray="5 7" marker-end="url(#arrowKV)"/>
 </g>
-<rect x="177" y="25" width="133" height="62" rx="9" fill="#f4f8fb" stroke="#d5e5f2"/>
-<g stroke="#dde3ea" fill="#fbfcfd">
-<rect x="177" y="122" width="133" height="60" rx="9"/>
-<rect x="648" y="122" width="126" height="60" rx="9"/>
+
+<g font-family="inherit">
+<g class="object-node" filter="url(#objectShadow)">
+<rect x="190" y="48" width="140" height="57" rx="16" fill="#fff" stroke="#9cc4dc" stroke-width="1.5"/>
+<g transform="translate(213 66)" fill="none" stroke="#2f6f9f" stroke-width="2"><ellipse rx="15" ry="6" fill="#eaf4fa"/><path d="M-15 0v17c0 3.3 6.7 6 15 6s15-2.7 15-6V0"/><path d="M-15 9c0 3.3 6.7 6 15 6s15-2.7 15-6"/></g>
+<text x="242" y="72" fill="#173f5c" font-size="15" font-weight="700">投影权重</text><text x="242" y="91" fill="#688096" font-size="11">W · 模型参数</text>
 </g>
-<rect x="566" y="216" width="130" height="58" rx="9" fill="#f3f0ff" stroke="#d8cef5"/>
-<g font-family="inherit" text-anchor="middle" fill="#101828" font-size="14" font-weight="600">
-<text x="69" y="147">输入激活</text><text x="244" y="50">投影权重</text><text x="244" y="147">QKV 投影</text>
-<text x="441" y="85">当前 Q</text><text x="441" y="241">当前 K / V</text><text x="631" y="241">KV Cache</text><text x="711" y="147">注意力计算</text>
+
+<g class="object-node" filter="url(#objectShadow)">
+<rect x="60" y="194" width="121" height="62" rx="17" fill="#fff" stroke="#91cfD1" stroke-width="1.5"/>
+<circle cx="88" cy="220" r="12" fill="#0e7c86" opacity=".14"/><circle class="token-pulse" cx="88" cy="220" r="6" fill="#0e7c86"/>
+<path d="M104 214v12m9-18v24m9-15v6" stroke="#0e7c86" stroke-width="3" stroke-linecap="round"/>
+<text x="148" y="218" fill="#155b63" font-size="14" font-weight="700" text-anchor="middle">输入激活</text><text x="148" y="239" fill="#688096" font-size="11" text-anchor="middle">A · token</text>
 </g>
-<g font-family="inherit" text-anchor="middle" fill="#56657a" font-size="11">
-<text x="69" y="167">A · 随输入变化</text><text x="244" y="71">W · 模型参数</text><text x="244" y="167">Linear 运算</text>
-<text x="441" y="105">A · 当前激活</text><text x="441" y="261">A · 当前激活</text><text x="631" y="261">KV · 保存历史</text><text x="711" y="167">输出 A · 激活</text>
+
+<g class="object-node" filter="url(#objectShadow)">
+<rect x="305" y="170" width="155" height="94" rx="20" fill="#fffdf8" stroke="#d8b56a" stroke-width="1.6"/>
+<g transform="translate(360 184)" fill="#d8b56a" opacity=".85"><rect width="9" height="9" rx="2"/><rect x="14" width="9" height="9" rx="2"/><rect x="28" width="9" height="9" rx="2"/><rect y="14" width="9" height="9" rx="2"/><rect x="14" y="14" width="9" height="9" rx="2"/><rect x="28" y="14" width="9" height="9" rx="2"/></g>
+<text x="382" y="219" fill="#5d451b" font-size="16" font-weight="700" text-anchor="middle">QKV 投影</text><text x="382" y="242" fill="#80683c" font-size="11" text-anchor="middle">Linear · 计算</text>
 </g>
-</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿箭头追踪两条分支。</p><figcaption class="object-legend">
-  <ul>
-    <li><b>W · 权重</b><span>跨请求复用的静态参数；量化主要压缩模型体积与权重读取带宽，可结合敏感层分析回退。</span></li>
-    <li><b>A · 激活</b><span>每次前向动态生成；量化会减少中间搬运，并与权重格式和内核共同决定能否走低精度计算路径。</span></li>
-    <li><b>KV · 缓存</b><span>跨解码步累积；<a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> 压缩缓存存储，<a href="algorithms.html#algo-a-fa3">FA3 Quant</a> 量化注意力计算路径，二者边界不同。</span></li>
-  </ul>
-  <p>箭头表示一次解码的数据流向，不表示所有张量都已量化。W / A / KV 可以独立选择位宽、粒度与回退策略；例如 W4A16 只说明权重 4 bit、激活 16 bit，并不包含 KV Cache 精度。</p>
-</figcaption>
-</figure>
-<div class="grid cols-3 concept-cards"><div class="card tight"><b>W（权重）：体积与带宽敏感</b><p>权重量化通常最先尝试，但收益取决于模型体积、加载方式和权重读取带宽；精度异常时优先核对敏感层回退清单。</p></div><div class="card tight"><b>A（激活）：计算路径与误差传播</b><p>激活低位化不只是少存中间张量；只有权重格式、校准方式和内核同时匹配，矩阵计算才会真正走低精度路径。</p></div><div class="card tight"><b>KV（缓存）：上下文与并发驱动</b><p>上下文长度与并发越高，缓存显存和读写压力越明显；缓存低精度存储与注意力低精度计算需要分别验证。</p></div></div>
-<div class="lesson-takeaway"><b>先分清存储和计算。</b>低位权重可以<span class="qt" data-term="dequant">反量化</span>后参与高精度计算；累加、输出和缓存也可能各用不同精度。仅凭 W / A 位宽无法推断整个算子的计算精度。</div>
+
+<g class="object-node" filter="url(#objectShadow)">
+<rect x="735" y="166" width="165" height="98" rx="20" fill="#fff" stroke="#aebac9" stroke-width="1.5"/>
+<g transform="translate(793 184)"><circle r="9" fill="#0e7c86" opacity=".9"/><circle cx="34" cy="-8" r="5" fill="#7651a8"/><circle cx="34" cy="9" r="5" fill="#7651a8" opacity=".72"/><circle cx="34" cy="25" r="5" fill="#7651a8" opacity=".48"/><path d="M8 -3L29 -7M8 2l21 6M8 6l21 17" stroke="#8191a5" stroke-width="1.8"/></g>
+<text x="818" y="220" fill="#243448" font-size="16" font-weight="700" text-anchor="middle">注意力计算</text><text x="818" y="243" fill="#688096" font-size="11" text-anchor="middle">当前 Q × 历史 K/V</text>
+</g>
+
+<g class="object-node cache-node" filter="url(#objectShadow)">
+<rect x="475" y="323" width="196" height="89" rx="20" fill="#fff" stroke="#c4b2df" stroke-width="1.6"/>
+<text x="573" y="347" fill="#503a78" font-size="16" font-weight="700" text-anchor="middle">KV Cache</text>
+<g transform="translate(501 362)">
+<rect width="28" height="28" rx="7" fill="#7651a8" opacity=".28"/><rect x="36" width="28" height="28" rx="7" fill="#7651a8" opacity=".45"/><rect x="72" width="28" height="28" rx="7" fill="#7651a8" opacity=".65"/><rect x="108" width="28" height="28" rx="7" fill="#7651a8" opacity=".9"/>
+<text x="14" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t-3</text><text x="50" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t-2</text><text x="86" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t-1</text><text x="122" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t</text>
+</g>
+<text x="642" y="343" fill="#7651a8" font-size="11" font-weight="700">+1 / step</text>
+</g>
+</g>
+
+<g font-family="inherit" font-size="11" fill="#68798e">
+<text x="289" y="132" text-anchor="middle">读取</text>
+<text x="565" y="176" text-anchor="middle">Q · 直达</text>
+<text x="500" y="289" text-anchor="middle">K/V · 写入</text>
+<text x="746" y="340" text-anchor="middle">读取历史</text>
+<text x="916" y="202" text-anchor="middle">输出</text>
+</g>
+
+<g class="config-strip" font-family="inherit">
+<rect x="24" y="452" width="912" height="68" rx="22" fill="#fbfcfd" stroke="#dce3ea"/>
+<g transform="translate(52 486)"><rect x="-14" y="-18" width="28" height="36" rx="14" fill="#edf2f6" stroke="#b7c3cf"/><circle class="slider-dot" cy="-8" r="5" fill="#2f6f9f"/><circle class="slider-dot delay" cy="8" r="5" fill="#7651a8"/></g>
+<text x="86" y="480" fill="#23364a" font-size="15" font-weight="700">W4A16 没回答 KV</text>
+<text x="86" y="501" fill="#68798e" font-size="11">三类位宽像独立开关，互不绑定</text>
+
+<g transform="translate(392 468)"><rect width="122" height="36" rx="18" fill="#f1f7fb" stroke="#a9cadd"/><circle cx="21" cy="18" r="12" fill="#2f6f9f"/><text x="21" y="22" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">W</text><text x="43" y="23" fill="#274c66" font-size="13" font-weight="700">4 bit</text></g>
+<g transform="translate(540 468)"><rect width="122" height="36" rx="18" fill="#effafa" stroke="#a4d2d3"/><circle cx="21" cy="18" r="12" fill="#0e7c86"/><text x="21" y="22" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">A</text><text x="43" y="23" fill="#175e65" font-size="13" font-weight="700">16 bit</text></g>
+<g transform="translate(688 468)"><rect width="122" height="36" rx="18" fill="#f5f1fb" stroke="#c8b6df" stroke-dasharray="4 4"/><circle cx="21" cy="18" r="12" fill="#7651a8"/><text x="21" y="22" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">KV</text><text x="45" y="23" fill="#58427d" font-size="13" font-weight="700">? bit</text></g>
+<text x="837" y="492" fill="#8a96a5" font-size="11">示例组合</text>
+</g>
+</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿三条彩色轨道追踪。</p></figure>
+
+<div class="object-principles" aria-label="三类量化对象的核心收益">
+  <div class="w"><i>W</i><b>权重</b><span>省体积与读取带宽</span></div>
+  <div class="a"><i>A</i><b>激活</b><span>省中间搬运，改变计算路径</span></div>
+  <div class="kv"><i>KV</i><b>缓存</b><span>省显存与历史读写</span></div>
+</div>
+
+<details class="object-more">
+  <summary>展开辨析：存储、计算与回退策略</summary>
+  <div class="object-more-grid">
+    <p><b>存储 ≠ 计算。</b>低位权重可以先<span class="qt" data-term="dequant">反量化</span>再参与高精度计算；累加、输出和缓存也可能各用不同精度。</p>
+    <ul>
+      <li>W / A / KV 的位宽、粒度与回退策略可以独立选择。</li>
+      <li><a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> 压缩缓存存储；<a href="algorithms.html#algo-a-fa3">FA3 Quant</a> 作用于注意力计算路径。</li>
+      <li>精度异常时，优先核对敏感层回退清单与内核实际计算路径。</li>
+    </ul>
+  </div>
+</details>
 <p class="small muted">继续探索：<a href="runtime.html">在真实模型的二维架构中定位</a> · <a href="algorithms.html#algo-a-kvcache">KVCache Quant</a> · <a href="algorithms.html#algo-a-fa3">FA3 Quant</a></p>
 </section>
       </div>
