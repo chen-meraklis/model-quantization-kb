@@ -34,7 +34,7 @@
 <figure class="qv object-figure" aria-labelledby="objectTitle">
 <div class="qv-head"><div><b id="objectTitle">一次解码中的三个量化落点</b><small>颜色即对象，流动方向即生命周期</small></div></div>
 <div class="object-diagram">
-<svg viewBox="0 0 960 540" role="img" aria-label="三条彩色轨道展示一次解码：蓝色权重从静态参数库进入 QKV 投影；青色输入激活经投影后，Q 直接参与注意力计算；紫色 K/V 写入逐步累积的缓存，再被注意力读取。底部用三个独立开关表示 W、A、KV 位宽互不绑定。">
+<svg viewBox="0 0 960 540" role="img" aria-label="三条彩色轨道展示一次解码：蓝色权重从静态参数库进入 QKV 投影；青色输入激活经投影后，Q 直接参与注意力计算；紫色 K/V 写入逐步累积的缓存，再被注意力读取。底部用三个独立开关表示 W、A、KV 位宽互不绑定，并以 W4A16 示例说明它没有回答 KV Cache 精度。">
 <defs>
 <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2f6f9f"/></marker>
 <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0e7c86"/></marker>
