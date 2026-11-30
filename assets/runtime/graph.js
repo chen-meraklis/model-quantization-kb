@@ -281,6 +281,13 @@ export function routeEdge(edge, nodes, edges = []) {
     return { path: `M${source.x},${sourceY} H${rail} V${targetY} H${target.x}`, x: rail - 8, y: (sourceY + targetY) / 2 };
   }
   const direction = targetY > sourceY ? 1 : -1;
+  if (source.column === target.column) {
+    const reverseLane = reverseLaneOffset(edge, edges, 12);
+    const x = sourceX + reverseLane;
+    const startY = sourceY + direction * source.height / 2;
+    const endY = targetY - direction * target.height / 2;
+    return { path: `M${x},${startY} V${endY}`, x: x + 8, y: (startY + endY) / 2 };
+  }
   const reverseLane = reverseLaneOffset(edge, edges, 12);
   const startX = sourceX + ports.source + reverseLane;
   const endX = targetX + ports.target + reverseLane;
