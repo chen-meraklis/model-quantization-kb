@@ -236,7 +236,6 @@ function reverseLaneOffset(edge, edges, step) {
 
 
 function adjustedTargetPort(edge, nodes, edges, offset) {
-  if (offset !== 0) return offset;
   const incoming = edges.filter(value => value.target === edge.target && !['residual', 'feedback'].includes(value.role));
   const direct = incoming.find(value => {
     if (value.id === edge.id) return false;
@@ -247,9 +246,14 @@ function adjustedTargetPort(edge, nodes, edges, offset) {
   if (!direct) return offset;
   const source = nodes.find(node => node.id === edge.source);
   const target = nodes.find(node => node.id === edge.target);
-  const offsets = incoming.map(value => Math.abs(laneOffset(incoming, value, 26)));
   const side = source.column >= target.column ? 1 : -1;
-  return side * (Math.max(0, ...offsets) + 26);
+  const sameSide = incoming.filter(value => {
+    if (value.id === direct.id) return false;
+    const from = nodes.find(node => node.id === value.source);
+    return from && Math.sign(from.column - target.column) === Math.sign(source.column - target.column);
+  });
+  const rank = Math.max(0, sameSide.findIndex(value => value.id === edge.id));
+  return side * (42 + rank * 22);
 }
 
 export function routeEdge(edge, nodes, edges = []) {
@@ -275,10 +279,11 @@ export function routeEdge(edge, nodes, edges = []) {
     const endX = targetX + targetPort;
     return { path: `M${left ? source.x : source.x + source.width},${sourceY} H${rail} V${gap} H${endX} V${targetY + direction * target.height / 2}`, x: (rail + endX) / 2, y: gap - 7 };
   }
-  if (edge.role === 'feedback' && edge.source === 'output') {
-    const right = Math.max(...nodes.map(node => node.x + node.width)) + 14;
-    const top = Math.min(...nodes.map(node => node.y)) - 20;
-    return { path: `M${source.x + source.width},${sourceY} H${right} V${top} H${targetX} V${target.y}`, x: (targetX + right) / 2, y: top - 6 };
+  if (edge.role === 'feedback') {
+    const right = Math.max(...nodes.map(node => node.x + node.width)) + 34;
+    const endX = targetX + 34;
+    const gap = target.y + target.height + 18;
+    return { path: `M${source.x + source.width},${sourceY} H${right} V${gap} H${endX} V${target.y + target.height}`, x: right - 12, y: (sourceY + gap) / 2 };
   }
   if (edge.role === 'residual') {
     const upward = source.row > target.row;
@@ -309,13 +314,6 @@ export function routeEdge(edge, nodes, edges = []) {
     return { path: `M${x},${startY} V${endY}`, x: x + 8, y: (startY + endY) / 2 };
   }
   const reverseLane = reverseLaneOffset(edge, edges, 12);
-  if (Math.abs(source.row - target.row) === 1 && Math.abs(source.column - target.column) === 1) {
-    const side = targetX > sourceX ? 1 : -1;
-    const startX = sourceX + side * source.width / 2;
-    const endX = targetX - side * target.width / 2;
-    const lane = reverseLane + Math.max(-10, Math.min(10, targetPort * .2));
-    return { path: `M${startX},${sourceY + lane} L${endX},${targetY + lane}`, x: (startX + endX) / 2, y: (sourceY + targetY) / 2 + lane - 8 };
-  }
   const startX = sourceX + ports.source + reverseLane;
   const endX = targetX + targetPort + reverseLane;
   const startY = sourceY + direction * source.height / 2;
