@@ -167,18 +167,48 @@ export function createGraph(model, level = 'overview', layer = 0, phase = 'decod
   }
   const inputs = level === 'attention' ? linearAttention ? ['in'] : mla ? ['query', 'kvA'] : ['q_proj', 'k_proj', 'v_proj'] : [level === 'generation' ? 'target' : level === 'layer' || level === 'ffn' && moe ? 'hidden' : 'input'];
   const output = level === 'overview' ? 'sample' : level === 'layer' ? 'add2' : level === 'attention' ? 'out' : 'output';
-  const outputSide = level === 'overview' ? 'left' : ['attention', 'generation'].includes(level) ? 'right' : 'bottom';
+  const outputSide = 'bottom';
   const graph = validateGraph({ nodes, edges, level, layer, phase, type, template: true, boundaries: { inputs, output, outputSide } });
   return graph;
 }
 
+function fixedFlowPosition(graph) {
+  const layouts = {
+    overview: {
+      input: [1, 0], embed: [1, 1], stack: [1, 2], norm: [1, 3], head: [1, 4], sample: [1, 5],
+      vision: [0, 0], ngram: [0, 1], mtp: [2, 2], draft: [2, 3], verify: [2, 4],
+    },
+    layer: {
+      hidden: [1, 0], ple: [0, 1], norm: [1, 1], attention: [1, 2], add1: [1, 3],
+      norm2: [1, 4], ffn: [1, 5], add2: [1, 6],
+    },
+    attention: {
+      q_proj: [0, 0], k_proj: [1, 0], v_proj: [2, 0], rope: [0, 1], cache: [2, 1], index: [0, 2], score: [1, 2], out: [1, 3],
+      query: [0, 0], kvA: [2, 0], queryB: [0, 1], kvB: [2, 2], in: [1, 0], core: [1, 1], state: [0, 1],
+    },
+    ffn: {
+      hidden: [1, 0], input: [2, 1], gate: [0, 1], up: [1, 1], multiply: [1, 2], down: [1, 3], output: [1, 4], shared: [2, 2],
+    },
+    generation: {
+      target: [1, 0], token: [0, 1], fusion: [1, 1], predict: [1, 2], draftHead: [1, 3],
+      candidates: [1, 4], verify: [1, 5], accept: [1, 6], output: [1, 7],
+    },
+  };
+  const layout = layouts[graph.level] || {};
+  return graph.nodes.map(node => {
+    const position = layout[node.id];
+    return position ? { ...node, column: position[0], row: position[1] } : node;
+  });
+}
+
 export function layoutGraph(graph) {
-  const width = 218;
-  const height = 100;
-  const nodes = graph.nodes.map(node => ({ ...node, x: 88 + node.column * 272, y: 88 + node.row * 142, width, height }));
+  const width = 210;
+  const height = 82;
+  const positioned = fixedFlowPosition(graph);
+  const nodes = positioned.map(node => ({ ...node, x: 84 + node.column * 244, y: 78 + node.row * 112, width, height }));
   const maxRow = Math.max(0, ...nodes.map(node => node.row));
   const maxColumn = Math.max(0, ...nodes.map(node => node.column));
-  return { ...graph, nodes, width: 176 + maxColumn * 272 + width, height: 176 + maxRow * 142 + height };
+  return { ...graph, nodes, width: 168 + maxColumn * 244 + width, height: 156 + maxRow * 112 + height };
 }
 
 export function flowBoundaries(graph) {

@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
-import { createGraph, layoutGraph, routeEdge, flowBoundaries } from './graph.js?v=2';
+import { createGraph, layoutGraph, routeEdge, flowBoundaries } from './graph.js?v=3';
 import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
 
 const element = id => document.getElementById(id);
@@ -76,13 +76,12 @@ function renderControls() {
   element('quantFocus').disabled = state.mode === 'structure';
   element('evidenceNotice').dataset.mode = state.mode;
   element('evidenceText').textContent = state.mode === 'preview'
-    ? `${PREVIEWS[state.preview].label} 方案预览 · 作用于模板中的普通 Linear；Router、LM Head、缓存未指定，未校准或验证执行。`
+    ? `${PREVIEWS[state.preview].label} 预览 · 仅作用于普通 Linear；未校准。`
     : state.mode === 'actual'
-      ? state.model.quantization ? '已读取配置声明 · 在模板参数路径上匹配量化规则，计算精度与实际覆盖需进一步验证。' : '尚未绑定量化权重 · 精度未声明；导入 config 与权重元数据后查看配置。'
-      : state.level === 'generation' ? `MTP 投机解码示意 · ${state.model.mtpSupport || '循环在 Decode 阶段由引擎启用。'}`
-      : `${state.model.illustrative ? '通用教学模板' : state.model.family === 'unknown' ? '通用概览 · 尚无专用适配器' : '架构模板'} · ${state.phase === 'prefill' ? 'Prefill 建立序列状态；MTP 为后续可选解码路径' : 'Decode 复用历史状态；MTP 需引擎启用'} · 非实测执行图`;
-  if (state.level === 'generation' && state.mode !== 'structure') element('evidenceText').textContent += ` ${state.model.mtpSupport || '生成循环为引擎调度示意。'}`;
-  element('precisionLegend').textContent = state.mode === 'structure' ? '结构视图 · 精度信息见节点详情' : '琥珀 = 整数量化 · 绿 = FP8 · 灰 = 未声明 · 紫 = 排除';
+      ? state.model.quantization ? '已读取量化配置 · 覆盖与计算精度需核对。' : '未绑定量化权重 · 精度未声明。'
+      : state.level === 'generation' ? 'MTP 调度示意 · 是否执行取决于推理引擎。'
+      : `${state.model.illustrative ? '教学模板' : state.model.family === 'unknown' ? '通用概览' : '架构模板'} · ${state.phase === 'prefill' ? 'Prefill' : 'Decode'} · 非实测执行图`;
+  element('precisionLegend').textContent = state.mode === 'structure' ? '结构视图' : '琥珀 整数 · 绿 FP8 · 灰 未声明 · 紫 排除';
 }
 
 function infoFor(node) {
@@ -103,21 +102,21 @@ function renderGraph(resetCamera = true) {
   graph = layoutGraph(createGraph(state.model, state.level, state.layer, state.phase));
   narrowCanvas = canvas.clientWidth < 480;
   if (narrowCanvas) {
-    graph.nodes.forEach((node, index) => { node.column = 0; node.row = index; node.x = 84; node.y = 88 + index * 145; });
-    graph.width = 386;
-    graph.height = 176 + graph.nodes.length * 145;
+    graph.nodes.forEach((node, index) => { node.column = 0; node.row = index; node.x = 84; node.y = 78 + index * 116; });
+    graph.width = 378;
+    graph.height = 156 + graph.nodes.length * 116;
   }
-  element('graphHint').textContent = narrowCanvas ? '上下拖动画布 · 适配查看全图' : '单击查看 · 双击展开 · 拖动平移';
+  element('graphHint').textContent = narrowCanvas ? '上下拖动查看' : '单击查看 · 双击展开 · 拖动平移';
   if (!graph.nodes.some(node => node.id === state.selected)) state.selected = null;
   const edgeMarkup = graph.edges.map(edge => {
     const route = routeEdge(edge, graph.nodes);
-    return `<path class="rt-edge" data-edge="${escape(edge.id)}" data-role="${edge.role}" d="${route.path}"/>${edge.label ? `<text class="rt-edge-label" data-label="${escape(edge.id)}" x="${route.x}" y="${route.y}">${escape(edge.label)}</text>` : ''}`;
+    return `<path class="rt-edge" data-edge="${escape(edge.id)}" data-role="${edge.role}" d="${route.path}"/>`;
   }).join('');
   const boundaryMarkup = flowBoundaries(graph).map(boundary => `<g class="rt-boundary" data-direction="${boundary.direction}" role="img" aria-label="${escape(boundary.description)}">${boundary.paths.map(path => `<path class="${path.arrow ? 'rt-boundary-arrow' : 'rt-boundary-branch'}" d="${path.path}"/>`).join('')}<text x="${boundary.label.x}" y="${boundary.label.y}" text-anchor="${boundary.label.anchor}">${boundary.direction === 'input' ? '输入' : '输出'}</text></g>`).join('');
   viewport.innerHTML = edgeMarkup + boundaryMarkup + graph.nodes.map(node => {
     const info = infoFor(node);
-    const badge = state.mode === 'structure' ? node.kind === 'group' ? 'MODULE GROUP' : node.kind === 'cache' ? 'STATE / CACHE' : node.kind === 'linear' ? 'LINEAR' : 'OPERATOR' : node.kind === 'group' ? node.enter ? '展开查看内部配置' : '参数组 · 路径待核对' : quantLabel(info);
-    return `<g class="rt-node" data-node="${escape(node.id)}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})"><rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/><text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text><text class="rt-node-badge" x="36" y="23">${escape(badge)}</text><text class="rt-node-title" x="16" y="50">${escape(node.title)}</text><text class="rt-node-subtitle" x="16" y="73">${escape(node.subtitle)}</text>${node.enter ? '<text class="rt-node-open" x="193" y="87">↗</text>' : ''}</g>`;
+    const badge = state.mode === 'structure' ? '' : node.kind === 'group' ? node.enter ? '展开' : '参数组' : quantLabel(info);
+    return `<g class="rt-node" data-node="${escape(node.id)}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})"><rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/><text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text>${badge ? `<text class="rt-node-badge" x="36" y="22">${escape(badge)}</text>` : ''}<text class="rt-node-title" x="16" y="43">${escape(node.title)}</text><text class="rt-node-subtitle" x="16" y="65">${escape(node.subtitle)}</text>${node.enter ? `<text class="rt-node-open" x="${node.width - 24}" y="${node.height - 10}">↗</text>` : ''}</g>`;
   }).join('');
   element('graphStats').textContent = `${graph.nodes.length} 模块 · ${graph.edges.length} 连线${state.model.mtpLayers && ['overview', 'generation'].includes(state.level) ? ' · 紫：草稿　绿：验证　虚线：反馈' : ''}`;
   renderBreadcrumbs(); renderControls(); renderSelection(); renderInspector();
@@ -184,7 +183,7 @@ function renderSelection() {
 }
 
 function detailCard(title, value) { return `<div class="rt-detail-card"><span>${escape(title)}</span><strong>${escape(value ?? '未声明')}</strong></div>`; }
-function rows(values) { return `<dl>${values.map(([key, value]) => `<dt>${escape(key)}</dt><dd>${escape(value ?? '未声明')}</dd>`).join('')}</dl>`; }
+function rows(values) { const visible = values.filter(([, value]) => value != null && value !== ''); return visible.length ? `<dl>${visible.map(([key, value]) => `<dt>${escape(key)}</dt><dd>${escape(value)}</dd>`).join('')}</dl>` : ''; }
 function safeSource(source) {
   try { return new URL(source.url).protocol === 'https:'; } catch { return false; }
 }
@@ -192,14 +191,18 @@ function safeSource(source) {
 function renderInspector(showSources = false) {
   const node = graph.nodes.find(value => value.id === state.selected);
   if (!node || showSources) {
-    inspector.innerHTML = `<div class="eyebrow">${showSources ? 'EVIDENCE & SOURCES' : 'MODEL OVERVIEW'}</div><h2>${escape(state.model.name)}</h2><span class="rt-info-tag">${state.model.id === 'local' ? '本地配置' : state.model.illustrative ? '教学模板' : '仓库架构记录'}</span><p>${state.phase === 'prefill' ? 'Prefill 并行处理提示序列，建立后续解码需要的状态。' : 'Decode 复用历史状态，为新增 token 计算下一步分布。'}</p><div class="rt-detail-grid">${detailCard('主干层数', state.model.layers)}${detailCard('隐藏维度', state.model.hidden)}${detailCard('路由专家', state.model.experts || '无 / 未声明')}${detailCard('激活专家', state.model.active)}</div><h3>如何探索</h3><p>双击 Decoder 层组进入；也可从左侧选层。单击节点查看路径、张量与精度，再沿上下游继续浏览。</p><h3>版本与证据</h3>${rows([['Revision', state.model.revision || '未绑定'], ['配置 dtype', state.model.dtype], ['Transformers', state.model.transformersVersion || '未记录'], ['执行跟踪', '未提供']])}<p class="rt-evidence">${escape(state.model.evidence)}</p>${state.model.sources.filter(safeSource).map(source => `<p><a href="${escape(source.url)}" target="_blank" rel="noopener">${escape(source.title)} ↗</a></p>`).join('')}<p>配置 dtype 是默认声明，不能证明每个算子的实际运行精度。</p>`;
+    const kind = state.model.id === 'local' ? '本地配置' : state.model.illustrative ? '教学模板' : '仓库架构记录';
+    const facts = `<div class="rt-detail-grid">${detailCard('主干层数', state.model.layers)}${detailCard('隐藏维度', state.model.hidden)}${detailCard('路由专家', state.model.experts || '无 / 未声明')}${detailCard('激活专家', state.model.active)}</div>`;
+    inspector.innerHTML = showSources
+      ? `<div class="eyebrow">EVIDENCE & SOURCES</div><h2>${escape(state.model.name)}</h2><span class="rt-info-tag">${kind}</span>${facts}<h3>版本与证据</h3>${rows([['Revision', state.model.revision || '未绑定'], ['配置 dtype', state.model.dtype], ['Transformers', state.model.transformersVersion], ['执行跟踪', '未提供']])}<p class="rt-evidence">${escape(state.model.evidence)}</p>${state.model.sources.filter(safeSource).map(source => `<p><a href="${escape(source.url)}" target="_blank" rel="noopener">${escape(source.title)} ↗</a></p>`).join('')}<p>配置 dtype 是默认声明，不能证明每个算子的实际运行精度。</p>`
+      : `<div class="eyebrow">MODEL OVERVIEW</div><h2>${escape(state.model.name)}</h2><span class="rt-info-tag">${kind}</span><p>${state.phase === 'prefill' ? 'Prefill 建立序列状态。' : 'Decode 复用历史状态。'}</p>${facts}<p class="rt-evidence">双击 Decoder 层组查看内部；来源与版本点上方“查看来源”。</p>`;
     return;
   }
   const info = infoFor(node);
   const incoming = graph.edges.filter(edge => edge.target === node.id).map(edge => graph.nodes.find(value => value.id === edge.source));
   const outgoing = graph.edges.filter(edge => edge.source === node.id).map(edge => graph.nodes.find(value => value.id === edge.target));
   const neighbors = values => values.length ? `<div class="rt-neighbors">${values.map(value => `<button type="button" data-select="${escape(value.id)}">${escape(value.title)}</button>`).join('')}</div>` : '<p>当前层级没有连接。</p>';
-  inspector.innerHTML = `<div class="eyebrow">NODE INSPECTOR</div><h2>${escape(node.title)}</h2><span class="rt-info-tag ${state.mode === 'preview' ? 'preview' : ''}">${state.mode === 'preview' ? '方案预览 · 非权重事实' : '架构模板节点'}</span><p>${escape(node.description || '逻辑计算节点；具体实现需结合目标模型代码核对。')}</p>${node.path ? `<div class="rt-path">${escape(node.path)}</div>` : ''}${node.enter ? `<button type="button" class="rt-detail-enter" data-enter="${node.enter}">展开${node.enter === 'layer' ? '具体层' : '内部结构'} ↗</button>` : ''}<h3>${state.mode === 'preview' ? '预览精度' : '配置声明'}</h3><div class="rt-detail-grid">${detailCard('权重 W', info.weight)}${detailCard('激活 A', info.activation)}${node.kind === 'cache' ? detailCard('缓存', info.cache) : ''}</div>${rows([['逻辑形状', node.shape || '未推导'], ['存储形状', info.shape?.join(' × ') || '未读取'], ['存储 dtype', info.stored || '未读取'], ['粒度 / group', info.strategy || (info.group != null ? JSON.stringify(info.group) : null)], ['对称量化', info.symmetric == null ? null : info.symmetric ? '是' : '否'], ['动态激活', info.dynamic == null ? null : info.dynamic ? '是' : '否'], ['计算 dtype', info.compute]])}<p class="rt-evidence">${escape(info.source)}</p><p class="rt-evidence">${escape(node.evidence)}。路径与逻辑形状按模板推导；存储 dtype 不等同于逻辑位宽或内核计算精度。</p><h3>上游</h3>${neighbors(incoming)}<h3>下游</h3>${neighbors(outgoing)}`;
+  inspector.innerHTML = `<div class="eyebrow">NODE INSPECTOR</div><h2>${escape(node.title)}</h2><span class="rt-info-tag ${state.mode === 'preview' ? 'preview' : ''}">${state.mode === 'preview' ? '方案预览 · 非权重事实' : '架构模板节点'}</span><p>${escape(node.description || '逻辑计算节点；具体实现需结合目标模型代码核对。')}</p>${node.path ? `<div class="rt-path">${escape(node.path)}</div>` : ''}${node.enter ? `<button type="button" class="rt-detail-enter" data-enter="${node.enter}">展开${node.enter === 'layer' ? '具体层' : '内部结构'} ↗</button>` : ''}<h3>${state.mode === 'preview' ? '预览精度' : '配置声明'}</h3><div class="rt-detail-grid">${detailCard('权重 W', info.weight)}${detailCard('激活 A', info.activation)}${node.kind === 'cache' ? detailCard('缓存', info.cache) : ''}</div>${rows([['逻辑形状', node.shape || '未推导'], ['存储形状', info.shape?.join(' × ') || '未读取'], ['存储 dtype', info.stored || '未读取'], ['粒度 / group', info.strategy || (info.group != null ? JSON.stringify(info.group) : null)], ['对称量化', info.symmetric == null ? null : info.symmetric ? '是' : '否'], ['动态激活', info.dynamic == null ? null : info.dynamic ? '是' : '否'], ['计算 dtype', info.compute]])}<p class="rt-evidence">${escape(info.source)}</p><p class="rt-evidence">${escape(node.evidence)}</p><h3>上游</h3>${neighbors(incoming)}<h3>下游</h3>${neighbors(outgoing)}`;
   inspector.scrollTop = 0;
 }
 
