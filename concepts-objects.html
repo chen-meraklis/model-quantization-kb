@@ -29,12 +29,18 @@
 
       <div>
 <section class="block lesson" id="c8">
-<h2><span class="num">01</span>量化对象：W / A / KV</h2>
-<p class="lesson-question">首先要明确：量化的目标是模型参数、推理过程中的中间结果，还是历史缓存？</p>
-<figure class="qv object-figure" aria-labelledby="objectTitle">
-<div class="qv-head"><div><b id="objectTitle">一次解码中的三个量化落点</b><small>颜色即对象，流动方向即生命周期</small></div></div>
+<h2><span class="num">01</span>量化对象：在哪里生效</h2>
+<p class="lesson-question">首先要明确：量化落在模型参数、推理中间结果，还是历史缓存？</p>
+<figure class="qv object-figure" data-focus="all" aria-labelledby="objectTitle">
+<div class="qv-head"><div><b id="objectTitle">解码过程中的可选量化点</b><small>点选对象，高亮生命周期与 Q / DQ 位置</small></div></div>
+<div class="object-controls" role="group" aria-label="选择要高亮的量化对象">
+  <button type="button" class="on" data-object-focus="all" aria-pressed="true">总览</button>
+  <button type="button" data-object-focus="w" aria-pressed="false">W · 权重</button>
+  <button type="button" data-object-focus="a" aria-pressed="false">A · 激活</button>
+  <button type="button" data-object-focus="kv" aria-pressed="false">KV · 缓存</button>
+</div>
 <div class="object-diagram">
-<svg viewBox="0 0 960 540" role="img" aria-label="三条彩色轨道展示一次解码：蓝色权重从静态参数库进入 QKV 投影；青色输入激活经投影后，Q 直接参与注意力计算；紫色 K/V 写入逐步累积的缓存，再被注意力读取。底部用三个独立开关表示 W、A、KV 位宽互不绑定，并以 W4A16 示例说明它没有回答 KV Cache 精度。">
+<svg viewBox="0 0 1080 470" role="img" aria-label="交互示意图展示解码过程中的三类可选量化对象：蓝色权重从静态参数库进入线性计算；青色激活在投影、注意力和后续前馈计算之间流动；紫色 K/V 写入逐步累积的缓存并在注意力计算时读取。虚线 Q 与 DQ 标记表示可选的量化与反量化位置。">
 <defs>
 <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2f6f9f"/></marker>
 <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0e7c86"/></marker>
@@ -44,90 +50,91 @@
 </defs>
 
 <g class="object-lanes">
-<rect x="24" y="24" width="912" height="100" rx="28" fill="#f1f7fb" stroke="#d8e8f1"/>
-<rect x="24" y="140" width="912" height="145" rx="28" fill="#effafa" stroke="#d3e9e9"/>
-<rect x="24" y="300" width="912" height="130" rx="28" fill="#f5f1fb" stroke="#e2d8f0"/>
+<rect class="obj obj-w" x="24" y="24" width="1032" height="104" rx="28" fill="#f1f7fb" stroke="#d8e8f1"/>
+<rect class="obj obj-a" x="24" y="144" width="1032" height="150" rx="28" fill="#effafa" stroke="#d3e9e9"/>
+<rect class="obj obj-kv" x="24" y="310" width="1032" height="118" rx="28" fill="#f5f1fb" stroke="#e2d8f0"/>
 </g>
 
 <g class="lane-labels" font-family="inherit">
-<g transform="translate(50 54)"><circle r="17" fill="#2f6f9f"/><text y="6" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">W</text><text x="27" y="-2" fill="#274c66" font-size="15" font-weight="700">权重</text><text x="27" y="17" fill="#64788c" font-size="11">静态参数 · 反复读取</text></g>
-<g transform="translate(50 169)"><circle r="17" fill="#0e7c86"/><text y="6" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">A</text><text x="27" y="-2" fill="#175e65" font-size="15" font-weight="700">激活</text><text x="27" y="17" fill="#64788c" font-size="11">每次前向 · 即时生成</text></g>
-<g transform="translate(50 329)"><circle r="17" fill="#7651a8"/><text y="6" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">KV</text><text x="32" y="-2" fill="#58427d" font-size="15" font-weight="700">缓存</text><text x="32" y="17" fill="#64788c" font-size="11">跨步累积 · 越滚越大</text></g>
+<g class="obj obj-w" transform="translate(50 56)"><circle r="17" fill="#2f6f9f"/><text y="6" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">W</text><text x="27" y="-2" fill="#274c66" font-size="15" font-weight="700">权重</text><text x="27" y="17" fill="#64788c" font-size="11">静态参数 · 反复读取</text></g>
+<g class="obj obj-a" transform="translate(50 174)"><circle r="17" fill="#0e7c86"/><text y="6" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">A</text><text x="27" y="-2" fill="#175e65" font-size="15" font-weight="700">激活</text><text x="27" y="17" fill="#64788c" font-size="11">每次前向 · 即时生成</text></g>
+<g class="obj obj-kv" transform="translate(50 339)"><circle r="17" fill="#7651a8"/><text y="6" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">KV</text><text x="32" y="-2" fill="#58427d" font-size="15" font-weight="700">缓存</text><text x="32" y="17" fill="#64788c" font-size="11">跨步累积 · 越滚越大</text></g>
 </g>
 
 <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path class="flow-line" d="M181 225 H300" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
-<path class="flow-line slow" d="M260 105 V137 H338 V166" stroke="#2f6f9f" stroke-width="4" marker-end="url(#arrowW)"/>
-<path class="flow-line" d="M460 199 C548 199 620 190 731 190" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
-<path class="flow-line" d="M460 242 C508 250 517 291 544 321" stroke="#7651a8" stroke-width="4" marker-end="url(#arrowKV)"/>
-<path class="flow-line reverse" d="M671 359 C731 361 797 315 815 269" stroke="#7651a8" stroke-width="4" marker-end="url(#arrowKV)"/>
-<path class="flow-line" d="M900 215 H942" stroke="#758397" stroke-width="4" marker-end="url(#arrowOut)"/>
-<path class="cache-loop" d="M650 398 C708 424 716 313 656 314" stroke="#7651a8" stroke-width="2.5" stroke-dasharray="5 7" marker-end="url(#arrowKV)"/>
+<path class="obj obj-a flow-line" d="M182 225 H276" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
+<path class="obj obj-w flow-line slow" d="M277 110 V138 H327 V170" stroke="#2f6f9f" stroke-width="4" marker-end="url(#arrowW)"/>
+<path class="obj obj-a flow-line" d="M430 200 C478 200 508 190 557 190" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
+<path class="obj obj-kv flow-line" d="M430 240 C464 251 470 295 490 320" stroke="#7651a8" stroke-width="4" marker-end="url(#arrowKV)"/>
+<path class="obj obj-kv flow-line reverse" d="M620 361 C682 362 681 303 672 270" stroke="#7651a8" stroke-width="4" marker-end="url(#arrowKV)"/>
+<path class="obj obj-a flow-line" d="M725 215 H812" stroke="#0e7c86" stroke-width="4" marker-end="url(#arrowA)"/>
+<path class="obj obj-neutral flow-line" d="M980 215 H1045" stroke="#758397" stroke-width="4" marker-end="url(#arrowOut)"/>
+<path class="obj obj-kv cache-loop" d="M600 400 C666 426 676 314 612 316" stroke="#7651a8" stroke-width="2.5" stroke-dasharray="5 7" marker-end="url(#arrowKV)"/>
 </g>
 
 <g font-family="inherit">
-<g class="object-node" filter="url(#objectShadow)">
-<rect x="190" y="48" width="140" height="57" rx="16" fill="#fff" stroke="#9cc4dc" stroke-width="1.5"/>
-<g transform="translate(213 66)" fill="none" stroke="#2f6f9f" stroke-width="2"><ellipse rx="15" ry="6" fill="#eaf4fa"/><path d="M-15 0v17c0 3.3 6.7 6 15 6s15-2.7 15-6V0"/><path d="M-15 9c0 3.3 6.7 6 15 6s15-2.7 15-6"/></g>
-<text x="242" y="72" fill="#173f5c" font-size="15" font-weight="700">投影权重</text><text x="242" y="91" fill="#688096" font-size="11">W · 模型参数</text>
+<g class="obj obj-w object-node" data-select-object="w" tabindex="0" role="button" aria-label="高亮权重量化" filter="url(#objectShadow)">
+<rect x="205" y="52" width="145" height="58" rx="16" fill="#fff" stroke="#9cc4dc" stroke-width="1.5"/>
+<g transform="translate(229 70)" fill="none" stroke="#2f6f9f" stroke-width="2"><ellipse rx="15" ry="6" fill="#eaf4fa"/><path d="M-15 0v17c0 3.3 6.7 6 15 6s15-2.7 15-6V0"/><path d="M-15 9c0 3.3 6.7 6 15 6s15-2.7 15-6"/></g>
+<text x="265" y="76" fill="#173f5c" font-size="15" font-weight="700">权重参数</text><text x="265" y="95" fill="#688096" font-size="11">W · 静态保存</text>
 </g>
 
-<g class="object-node" filter="url(#objectShadow)">
-<rect x="60" y="194" width="121" height="62" rx="17" fill="#fff" stroke="#91cfD1" stroke-width="1.5"/>
+<g class="obj obj-a object-node" data-select-object="a" tabindex="0" role="button" aria-label="高亮激活量化" filter="url(#objectShadow)">
+<rect x="60" y="194" width="122" height="62" rx="17" fill="#fff" stroke="#91cfD1" stroke-width="1.5"/>
 <circle cx="88" cy="220" r="12" fill="#0e7c86" opacity=".14"/><circle class="token-pulse" cx="88" cy="220" r="6" fill="#0e7c86"/>
 <path d="M104 214v12m9-18v24m9-15v6" stroke="#0e7c86" stroke-width="3" stroke-linecap="round"/>
-<text x="148" y="218" fill="#155b63" font-size="14" font-weight="700" text-anchor="middle">输入激活</text><text x="148" y="239" fill="#688096" font-size="11" text-anchor="middle">A · token</text>
+<text x="148" y="218" fill="#155b63" font-size="13" font-weight="700" text-anchor="middle">输入激活</text><text x="148" y="239" fill="#688096" font-size="11" text-anchor="middle">A · token</text>
 </g>
 
-<g class="object-node" filter="url(#objectShadow)">
-<rect x="305" y="170" width="155" height="94" rx="20" fill="#fffdf8" stroke="#d8b56a" stroke-width="1.6"/>
-<g transform="translate(360 184)" fill="#d8b56a" opacity=".85"><rect width="9" height="9" rx="2"/><rect x="14" width="9" height="9" rx="2"/><rect x="28" width="9" height="9" rx="2"/><rect y="14" width="9" height="9" rx="2"/><rect x="14" y="14" width="9" height="9" rx="2"/><rect x="28" y="14" width="9" height="9" rx="2"/></g>
-<text x="382" y="219" fill="#5d451b" font-size="16" font-weight="700" text-anchor="middle">QKV 投影</text><text x="382" y="242" fill="#80683c" font-size="11" text-anchor="middle">Linear · 计算</text>
+<g class="obj obj-compute object-node" filter="url(#objectShadow)">
+<rect x="285" y="170" width="145" height="94" rx="20" fill="#fffdf8" stroke="#d8b56a" stroke-width="1.6"/>
+<g transform="translate(341 184)" fill="#d8b56a" opacity=".85"><rect width="9" height="9" rx="2"/><rect x="14" width="9" height="9" rx="2"/><rect x="28" width="9" height="9" rx="2"/><rect y="14" width="9" height="9" rx="2"/><rect x="14" y="14" width="9" height="9" rx="2"/><rect x="28" y="14" width="9" height="9" rx="2"/></g>
+<text x="358" y="219" fill="#5d451b" font-size="16" font-weight="700" text-anchor="middle">QKV 投影</text><text x="358" y="242" fill="#80683c" font-size="11" text-anchor="middle">Linear · 计算</text>
 </g>
 
-<g class="object-node" filter="url(#objectShadow)">
-<rect x="735" y="166" width="165" height="98" rx="20" fill="#fff" stroke="#aebac9" stroke-width="1.5"/>
-<g transform="translate(793 184)"><circle r="9" fill="#0e7c86" opacity=".9"/><circle cx="34" cy="-8" r="5" fill="#7651a8"/><circle cx="34" cy="9" r="5" fill="#7651a8" opacity=".72"/><circle cx="34" cy="25" r="5" fill="#7651a8" opacity=".48"/><path d="M8 -3L29 -7M8 2l21 6M8 6l21 17" stroke="#8191a5" stroke-width="1.8"/></g>
-<text x="818" y="220" fill="#243448" font-size="16" font-weight="700" text-anchor="middle">注意力计算</text><text x="818" y="243" fill="#688096" font-size="11" text-anchor="middle">当前 Q × 历史 K/V</text>
+<g class="obj obj-compute object-node" filter="url(#objectShadow)">
+<rect x="565" y="170" width="160" height="96" rx="20" fill="#fff" stroke="#aebac9" stroke-width="1.5"/>
+<g transform="translate(623 187)"><circle r="9" fill="#0e7c86" opacity=".9"/><circle cx="34" cy="-8" r="5" fill="#7651a8"/><circle cx="34" cy="9" r="5" fill="#7651a8" opacity=".72"/><circle cx="34" cy="25" r="5" fill="#7651a8" opacity=".48"/><path d="M8 -3L29 -7M8 2l21 6M8 6l21 17" stroke="#8191a5" stroke-width="1.8"/></g>
+<text x="645" y="219" fill="#243448" font-size="16" font-weight="700" text-anchor="middle">注意力</text><text x="645" y="242" fill="#688096" font-size="11" text-anchor="middle">Q × 历史 K/V</text>
 </g>
 
-<g class="object-node cache-node" filter="url(#objectShadow)">
-<rect x="475" y="323" width="196" height="89" rx="20" fill="#fff" stroke="#c4b2df" stroke-width="1.6"/>
-<text x="573" y="347" fill="#503a78" font-size="16" font-weight="700" text-anchor="middle">KV Cache</text>
-<g transform="translate(501 362)">
+<g class="obj obj-compute object-node" filter="url(#objectShadow)">
+<rect x="820" y="176" width="160" height="92" rx="20" fill="#fffdf8" stroke="#d8b56a" stroke-width="1.6"/>
+<g transform="translate(879 191)" fill="none" stroke="#c79b45" stroke-width="2"><path d="M0 0h42M0 13h42M0 26h42"/><path d="M10 -6v38M28 -6v38" opacity=".45"/></g>
+<text x="900" y="224" fill="#5d451b" font-size="16" font-weight="700" text-anchor="middle">O / FFN</text><text x="900" y="246" fill="#80683c" font-size="11" text-anchor="middle">更多 Linear</text>
+</g>
+
+<g class="obj obj-kv object-node cache-node" data-select-object="kv" tabindex="0" role="button" aria-label="高亮 KV 缓存量化" filter="url(#objectShadow)">
+<rect x="420" y="323" width="200" height="89" rx="20" fill="#fff" stroke="#c4b2df" stroke-width="1.6"/>
+<text x="520" y="347" fill="#503a78" font-size="16" font-weight="700" text-anchor="middle">KV Cache</text>
+<g transform="translate(448 362)">
 <rect width="28" height="28" rx="7" fill="#7651a8" opacity=".28"/><rect x="36" width="28" height="28" rx="7" fill="#7651a8" opacity=".45"/><rect x="72" width="28" height="28" rx="7" fill="#7651a8" opacity=".65"/><rect x="108" width="28" height="28" rx="7" fill="#7651a8" opacity=".9"/>
 <text x="14" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t-3</text><text x="50" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t-2</text><text x="86" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t-1</text><text x="122" y="19" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">t</text>
 </g>
-<text x="642" y="343" fill="#7651a8" font-size="11" font-weight="700">+1 / step</text>
+<text x="590" y="343" fill="#7651a8" font-size="11" font-weight="700">+1 / step</text>
 </g>
+</g>
+
+<g class="quant-points" font-family="inherit" font-size="10" font-weight="800" text-anchor="middle">
+<g class="obj obj-w quant-point" transform="translate(332 76)"><circle r="12" fill="#fff" stroke="#2f6f9f" stroke-width="2"/><text y="4" fill="#2f6f9f">Q</text></g>
+<g class="obj obj-w quant-point" transform="translate(327 143)"><rect x="-15" y="-10" width="30" height="20" rx="10" fill="#fff" stroke="#2f6f9f" stroke-width="2"/><text y="4" fill="#2f6f9f">DQ</text></g>
+<g class="obj obj-a quant-point" transform="translate(235 225)"><circle r="12" fill="#fff" stroke="#0e7c86" stroke-width="2"/><text y="4" fill="#0e7c86">Q</text></g>
+<g class="obj obj-a quant-point" transform="translate(493 195)"><circle r="12" fill="#fff" stroke="#0e7c86" stroke-width="2"/><text y="4" fill="#0e7c86">Q</text></g>
+<g class="obj obj-a quant-point" transform="translate(768 215)"><circle r="12" fill="#fff" stroke="#0e7c86" stroke-width="2"/><text y="4" fill="#0e7c86">Q</text></g>
+<g class="obj obj-kv quant-point" transform="translate(470 293)"><circle r="12" fill="#fff" stroke="#7651a8" stroke-width="2"/><text y="4" fill="#7651a8">Q</text></g>
+<g class="obj obj-kv quant-point" transform="translate(651 337)"><rect x="-15" y="-10" width="30" height="20" rx="10" fill="#fff" stroke="#7651a8" stroke-width="2"/><text y="4" fill="#7651a8">DQ</text></g>
 </g>
 
 <g font-family="inherit" font-size="11" fill="#68798e">
-<text x="289" y="132" text-anchor="middle">读取</text>
-<text x="565" y="176" text-anchor="middle">Q · 直达</text>
-<text x="500" y="289" text-anchor="middle">K/V · 写入</text>
-<text x="746" y="340" text-anchor="middle">读取历史</text>
-<text x="916" y="202" text-anchor="middle">输出</text>
+<text class="obj obj-w" x="292" y="133" text-anchor="middle">读取</text>
+<text class="obj obj-a" x="500" y="176" text-anchor="middle">Q · 直达</text>
+<text class="obj obj-kv" x="449" y="286" text-anchor="middle">K/V · 写入</text>
+<text class="obj obj-kv" x="694" y="337" text-anchor="middle">读取历史</text>
+<text class="obj obj-neutral" x="1013" y="202" text-anchor="middle">输出</text>
 </g>
-
-<g class="config-strip" font-family="inherit">
-<rect x="24" y="452" width="912" height="68" rx="22" fill="#fbfcfd" stroke="#dce3ea"/>
-<g transform="translate(52 486)"><rect x="-14" y="-18" width="28" height="36" rx="14" fill="#edf2f6" stroke="#b7c3cf"/><circle class="slider-dot" cy="-8" r="5" fill="#2f6f9f"/><circle class="slider-dot delay" cy="8" r="5" fill="#7651a8"/></g>
-<text x="86" y="480" fill="#23364a" font-size="15" font-weight="700">W4A16 没回答 KV</text>
-<text x="86" y="501" fill="#68798e" font-size="11">三类位宽像独立开关，互不绑定</text>
-
-<g transform="translate(392 468)"><rect width="122" height="36" rx="18" fill="#f1f7fb" stroke="#a9cadd"/><circle cx="21" cy="18" r="12" fill="#2f6f9f"/><text x="21" y="22" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">W</text><text x="43" y="23" fill="#274c66" font-size="13" font-weight="700">4 bit</text></g>
-<g transform="translate(540 468)"><rect width="122" height="36" rx="18" fill="#effafa" stroke="#a4d2d3"/><circle cx="21" cy="18" r="12" fill="#0e7c86"/><text x="21" y="22" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">A</text><text x="43" y="23" fill="#175e65" font-size="13" font-weight="700">16 bit</text></g>
-<g transform="translate(688 468)"><rect width="122" height="36" rx="18" fill="#f5f1fb" stroke="#c8b6df" stroke-dasharray="4 4"/><circle cx="21" cy="18" r="12" fill="#7651a8"/><text x="21" y="22" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">KV</text><text x="45" y="23" fill="#58427d" font-size="13" font-weight="700">? bit</text></g>
-<text x="837" y="492" fill="#8a96a5" font-size="11">示例组合</text>
-</g>
-</svg></div><p class="object-scroll-hint">窄屏可左右滑动，沿三条彩色轨道追踪。</p></figure>
-
-<div class="object-principles" aria-label="三类量化对象的核心收益">
-  <div class="w"><i>W</i><b>权重</b><span>省体积与读取带宽</span></div>
-  <div class="a"><i>A</i><b>激活</b><span>省中间搬运，改变计算路径</span></div>
-  <div class="kv"><i>KV</i><b>缓存</b><span>省显存与历史读写</span></div>
-</div>
+</svg></div><p class="object-scroll-hint">窄屏可左右滑动；点选对象可高亮对应路径。</p>
+<div class="object-insight" aria-live="polite"><b id="objectInsightTitle">总览</b><span id="objectInsightText">虚线圈是可选量化 / 反量化位置，不代表同时启用。</span></div>
+</figure>
 
 <details class="object-more">
   <summary>展开辨析：存储、计算与回退策略</summary>
@@ -166,5 +173,42 @@
 
 <script src="assets/data.js?v=13"></script>
 <script src="assets/site.js?v=25"></script>
+<script>
+(() => {
+  const figure = document.querySelector('.object-figure');
+  if (!figure) return;
+  const buttons = [...document.querySelectorAll('[data-object-focus]')];
+  const title = document.getElementById('objectInsightTitle');
+  const text = document.getElementById('objectInsightText');
+  const copy = {
+    all: ['总览', '虚线圈是可选量化 / 反量化位置，不代表同时启用。'],
+    w: ['W · 权重', '静态保存、反复读取；主要影响模型体积与权重带宽。'],
+    a: ['A · 激活', '随 token 流动；是否低精度计算取决于格式、校准与内核。'],
+    kv: ['KV · 缓存', '随解码步累积；缓存存储和注意力计算需要分开看。']
+  };
+  const select = key => {
+    const next = figure.dataset.focus === key && key !== 'all' ? 'all' : key;
+    figure.dataset.focus = next;
+    buttons.forEach(button => {
+      const on = button.dataset.objectFocus === next;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    title.textContent = copy[next][0];
+    text.textContent = copy[next][1];
+  };
+  buttons.forEach(button => button.addEventListener('click', () => select(button.dataset.objectFocus)));
+  figure.querySelectorAll('[data-select-object]').forEach(node => {
+    const choose = () => select(node.dataset.selectObject);
+    node.addEventListener('click', choose);
+    node.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        choose();
+      }
+    });
+  });
+})();
+</script>
 </body>
 </html>

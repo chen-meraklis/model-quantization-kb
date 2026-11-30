@@ -199,39 +199,55 @@
 .concept-cards { margin: 20px 0; }
 .concept-cards p { margin: 10px 0 0; font-size: 14px; line-height: 1.85; color: var(--ink-3); }
 .anchor-alias { display: block; scroll-margin-top: 100px; }
+.object-controls { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 18px 0; }
+.object-controls button {
+  padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 2px;
+  background: var(--card); color: var(--ink-3); font: inherit; font-size: 12px; cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+}
+.object-controls button:hover { border-color: var(--ink-3); color: var(--ink); }
+.object-controls button.on { color: #fff; border-color: var(--surface-inverse); background: var(--surface-inverse); }
+.object-controls button[data-object-focus="w"].on { border-color: #2f6f9f; background: #2f6f9f; }
+.object-controls button[data-object-focus="a"].on { border-color: #0e7c86; background: #0e7c86; }
+.object-controls button[data-object-focus="kv"].on { border-color: #7651a8; background: #7651a8; }
 .object-diagram { padding: 4px 10px 0; overflow-x: auto; }
-.object-diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
-.object-scroll-hint { display: none; padding: 0 18px 8px; font-size: 12px; color: var(--ink-3); }
+.object-diagram svg { display: block; width: 100%; min-width: 820px; height: auto; }
+.object-scroll-hint { display: none; padding: 0 18px 4px; font-size: 12px; color: var(--ink-3); }
+.object-figure .obj { transition: opacity .22s ease; }
+.object-figure[data-focus="w"] .obj-a, .object-figure[data-focus="w"] .obj-kv,
+.object-figure[data-focus="a"] .obj-w, .object-figure[data-focus="a"] .obj-kv,
+.object-figure[data-focus="kv"] .obj-w, .object-figure[data-focus="kv"] .obj-a { opacity: .13; }
+.object-figure[data-focus="w"] .obj-compute, .object-figure[data-focus="a"] .obj-compute,
+.object-figure[data-focus="kv"] .obj-compute { opacity: .42; }
+.object-figure[data-focus="w"] .obj-neutral, .object-figure[data-focus="a"] .obj-neutral,
+.object-figure[data-focus="kv"] .obj-neutral { opacity: .2; }
 .flow-line { stroke-dasharray: 9 11; animation: objectFlow 1.5s linear infinite; }
 .flow-line.slow { animation-duration: 2.2s; }
 .flow-line.reverse { animation-direction: reverse; }
 .cache-loop { animation: objectLoopPulse 2.6s ease-in-out infinite; }
 .token-pulse { transform-origin: center; animation: objectTokenPulse 1.8s ease-in-out infinite; }
-.slider-dot { animation: objectSlider 3.2s ease-in-out infinite; }
-.slider-dot.delay { animation-delay: -1.6s; }
-.object-node { transition: transform var(--t-fast); }
-.object-node:hover { transform: translateY(-2px); }
+.object-node { transition: opacity .22s ease, transform var(--t-fast); }
+.object-node[data-select-object] { cursor: pointer; }
+.object-node[data-select-object]:hover { transform: translateY(-2px); }
+.object-node[data-select-object]:focus-visible rect:first-child { stroke-width: 3; }
+.quant-point { pointer-events: none; }
+.quant-point circle, .quant-point rect { stroke-dasharray: 3 3; }
+.object-figure[data-focus="w"] .quant-point.obj-w circle,
+.object-figure[data-focus="w"] .quant-point.obj-w rect,
+.object-figure[data-focus="a"] .quant-point.obj-a circle,
+.object-figure[data-focus="kv"] .quant-point.obj-kv circle,
+.object-figure[data-focus="kv"] .quant-point.obj-kv rect {
+  stroke-dasharray: none; stroke-width: 3;
+}
 @keyframes objectFlow { to { stroke-dashoffset: -20; } }
 @keyframes objectLoopPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes objectTokenPulse { 0%, 100% { transform: scale(1); opacity: .75; } 50% { transform: scale(1.35); opacity: 1; } }
-@keyframes objectSlider { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
-.object-principles {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-  margin: 14px 0 12px;
+.object-insight {
+  display: flex; align-items: baseline; gap: 9px; margin: 0 18px 14px; padding: 9px 11px;
+  border-left: 3px solid var(--brand-2); background: var(--surface-2);
 }
-.object-principles div {
-  display: flex; align-items: center; gap: 9px; min-width: 0;
-  padding: 10px 12px; border: 1px solid var(--line); background: var(--card);
-}
-.object-principles i {
-  display: inline-grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px;
-  border-radius: 50%; color: #fff; font-style: normal; font-size: 12px; font-weight: 800;
-}
-.object-principles .w i { background: #2f6f9f; }
-.object-principles .a i { background: #0e7c86; }
-.object-principles .kv i { background: #7651a8; }
-.object-principles b { flex: 0 0 auto; font-size: 13px; color: var(--ink); }
-.object-principles span { min-width: 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.object-insight b { flex: 0 0 auto; font-size: 12px; color: var(--ink); }
+.object-insight span { min-width: 0; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
 .object-more {
   margin: 0 0 18px; border: 1px dashed var(--line-strong); background: var(--surface-2);
 }
@@ -247,7 +263,7 @@
 .object-more-grid a { color: var(--brand); text-decoration: none; border-bottom: 1px dashed currentColor; }
 .object-more-grid a:hover { border-bottom-style: solid; }
 @media (prefers-reduced-motion: reduce) {
-  .flow-line, .cache-loop, .token-pulse, .slider-dot { animation: none; }
+  .flow-line, .cache-loop, .token-pulse { animation: none; }
 }
 .mapping-formula { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow-x: auto; }
 .mapping-formula code { font-size: 15px; white-space: nowrap; }
