@@ -213,35 +213,6 @@ export function layoutGraph(graph) {
   return { ...graph, nodes, width: 168 + maxColumn * 244 + width, height: 156 + maxRow * 112 + height };
 }
 
-export function flowBoundaries(graph) {
-  const inputs = graph.boundaries.inputs.map(id => graph.nodes.find(node => node.id === id));
-  const output = graph.nodes.find(node => node.id === graph.boundaries.output);
-  const first = inputs[0];
-  const paths = [];
-  let label;
-  if (inputs.length > 1 && inputs.every(node => node.y === first.y)) {
-    const centers = inputs.map(node => node.x + node.width / 2);
-    const middle = (Math.min(...centers) + Math.max(...centers)) / 2;
-    const rail = first.y - 24;
-    paths.push({ path: `M${middle},${rail - 40} V${rail}`, arrow: true });
-    paths.push({ path: `M${Math.min(...centers)},${rail} H${Math.max(...centers)}`, arrow: false });
-    inputs.forEach(node => paths.push({ path: `M${node.x + node.width / 2},${rail} V${node.y}`, arrow: false }));
-    label = { x: middle + 12, y: rail - 18, anchor: 'start' };
-  } else {
-    const centerX = first.x + first.width / 2;
-    paths.push({ path: `M${centerX},${first.y - 48} V${first.y}`, arrow: true });
-    label = { x: centerX + 12, y: first.y - 24, anchor: 'start' };
-  }
-  const side = graph.boundaries.outputSide;
-  const center = output.y + output.height / 2;
-  const outputPath = side === 'bottom' ? `M${output.x + output.width / 2},${output.y + output.height} v48` : side === 'left' ? `M${output.x},${center} h-48` : `M${output.x + output.width},${center} h48`;
-  const outputLabel = side === 'bottom' ? { x: output.x + output.width / 2 + 12, y: output.y + output.height + 28, anchor: 'start' } : { x: side === 'left' ? output.x - 24 : output.x + output.width + 24, y: center - 13, anchor: 'middle' };
-  return [
-    { direction: 'input', description: `上游输入进入${inputs.map(node => node.title).join('、')}`, paths, label },
-    { direction: 'output', description: `${output.title}向下游输出`, paths: [{ path: outputPath, arrow: true }], label: outputLabel }
-  ];
-}
-
 export function routeEdge(edge, nodes) {
   const source = nodes.find(node => node.id === edge.source);
   const target = nodes.find(node => node.id === edge.target);

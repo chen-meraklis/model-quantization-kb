@@ -1,5 +1,5 @@
 import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
-import { createGraph, layoutGraph, routeEdge, flowBoundaries } from './graph.js?v=3';
+import { createGraph, layoutGraph, routeEdge } from './graph.js?v=3';
 import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
 
 const element = id => document.getElementById(id);
@@ -115,8 +115,7 @@ function renderGraph(resetCamera = true) {
     const route = routeEdge(edge, graph.nodes);
     return `<path class="rt-edge" data-edge="${escape(edge.id)}" data-role="${edge.role}" d="${route.path}"/>`;
   }).join('');
-  const boundaryMarkup = flowBoundaries(graph).map(boundary => `<g class="rt-boundary" data-direction="${boundary.direction}" role="img" aria-label="${escape(boundary.description)}">${boundary.paths.map(path => `<path class="${path.arrow ? 'rt-boundary-arrow' : 'rt-boundary-branch'}" d="${path.path}"/>`).join('')}<text x="${boundary.label.x}" y="${boundary.label.y}" text-anchor="${boundary.label.anchor}">${boundary.direction === 'input' ? '输入' : '输出'}</text></g>`).join('');
-  viewport.innerHTML = edgeMarkup + boundaryMarkup + graph.nodes.map(node => {
+  viewport.innerHTML = edgeMarkup + graph.nodes.map(node => {
     const info = infoFor(node);
     const badge = state.mode === 'structure' ? '' : node.kind === 'group' ? node.enter ? '展开' : '参数组' : quantLabel(info);
     return `<g class="rt-node" data-node="${escape(node.id)}" data-precision="${precisionClass(info)}" role="button" tabindex="0" aria-label="${escape(`${node.title}，${node.subtitle}${node.enter ? '，可展开' : ''}`)}" aria-pressed="false" transform="translate(${node.x},${node.y})"><rect class="rt-node-box" width="${node.width}" height="${node.height}" rx="10"/><text class="rt-node-icon" x="16" y="24">${node.kind === 'group' ? '▦' : node.kind === 'cache' ? '≋' : '◈'}</text>${badge ? `<text class="rt-node-badge" x="36" y="22">${escape(badge)}</text>` : ''}<text class="rt-node-title" x="16" y="43">${escape(node.title)}</text><text class="rt-node-subtitle" x="16" y="65">${escape(node.subtitle)}</text>${node.enter ? `<text class="rt-node-open" x="${node.width - 24}" y="${node.height - 10}">↗</text>` : ''}</g>`;
