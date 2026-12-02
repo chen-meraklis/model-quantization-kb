@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   chapters,
   cues,
@@ -291,6 +292,19 @@ for (const chapter of chapters) {
 const deepseekNodes = realGraphs[1].nodes;
 assert.equal(quantInfoFor(deepseekNodes.find(node => node.id === 'encoder_csa')).key, 'fp8');
 assert.equal(quantInfoFor(deepseekNodes.find(node => node.id === 'csa_kv')).key, 'kv');
+setQuantTour(false);
+
+const mitGraphs = JSON.parse(readFileSync(new URL('../3d/assets/spatial-data.json', import.meta.url), 'utf8'));
+const mitModels = ['original', 'deepseek'].map((id, index) => ({
+  ...MODELS.find(candidate => candidate.id === id),
+  nodes: mitGraphs[index].nodes,
+}));
+setComparison(...mitModels);
+setQuantTour(true);
+assert.equal(chapters.find(chapter => chapter.id === 'quant-kv').cues[0].targets[1], 'kv_label');
+assert.notEqual(quantInfoFor(mitGraphs[1].nodes.find(node => node.id === 'hidden_states')).key, 'kv');
+assert.equal(quantInfoFor(mitGraphs[0].nodes.find(node => node.id === 'encoder_ffn')).key, 'w8a8');
+assert.equal(quantInfoFor(mitGraphs[1].nodes.find(node => node.id === 'encoder_moe_full')).key, 'w4a8');
 setQuantTour(false);
 
 console.log(`3d story tests passed: 3 timelines, clock, and ${viewports.length} viewports`);
