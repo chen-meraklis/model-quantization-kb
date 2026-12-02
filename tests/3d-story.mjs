@@ -10,7 +10,9 @@ import {
 } from '../3d/story.mjs';
 import { buildCameraPaths, sampleCameraPath } from '../3d/camera-path.mjs';
 import { copy, zhLabel } from '../3d/i18n.js';
-import { QUANT_LEGEND, SCHEMES } from '../3d/quant.js';
+import { QUANT_LEGEND, SCHEMES, quantInfoFor } from '../3d/quant.js';
+import { MODELS } from '../3d/models/registry.js';
+import { blueprintFor } from '../3d/models/blueprints.js';
 
 const original = {
   id: 'original',
@@ -266,6 +268,29 @@ assert.ok(Math.hypot(...narrow[0][0].offset) > Math.hypot(...wide[0][0].offset))
 const singleWide = buildCameraPaths([originalGraph], 390, 844);
 const dualNarrow = buildCameraPaths([originalGraph, deepseekGraph], 390, 844);
 assert.ok(Math.hypot(...dualNarrow[0][0].offset) > Math.hypot(...singleWide[0][0].offset));
+setQuantTour(false);
+
+function realModel(id) {
+  const model = MODELS.find(candidate => candidate.id === id);
+  return { ...model, nodes: blueprintFor(id).nodes };
+}
+
+const realGraphs = [realModel('qwen38'), realModel('deepseek-v4')];
+setComparison(...realGraphs);
+setQuantTour(true);
+for (const chapter of chapters) {
+  if (!chapter.id.startsWith('quant-') || chapter.id === 'quant-overview') continue;
+  const key = chapter.id.slice('quant-'.length);
+  for (const [side, target] of chapter.cues[0].targets.entries()) {
+    if (target === null) continue;
+    const node = realGraphs[side].nodes.find(candidate => candidate.id === target);
+    assert.ok(node, `${chapter.id}: missing target ${target}`);
+    assert.equal(quantInfoFor(node).key, key, `${chapter.id}: ${target} is ${quantInfoFor(node).key}`);
+  }
+}
+const deepseekNodes = realGraphs[1].nodes;
+assert.equal(quantInfoFor(deepseekNodes.find(node => node.id === 'encoder_csa')).key, 'fp8');
+assert.equal(quantInfoFor(deepseekNodes.find(node => node.id === 'csa_kv')).key, 'kv');
 setQuantTour(false);
 
 console.log(`3d story tests passed: 3 timelines, clock, and ${viewports.length} viewports`);

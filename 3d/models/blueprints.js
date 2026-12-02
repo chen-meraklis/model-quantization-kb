@@ -35,7 +35,10 @@ function edge(id, source, target, role, nodes, options = {}) {
   if (options.path) {
     path = options.path;
   } else if (Math.abs(from.x - to.x) < 1e-6) {
-    path = [[from.x, from.y - from.h / 2], [to.x, to.y + to.h / 2]];
+    const upward = to.y >= from.y;
+    path = upward
+      ? [[from.x, from.y + from.h / 2], [to.x, to.y - to.h / 2]]
+      : [[from.x, from.y - from.h / 2], [to.x, to.y + to.h / 2]];
   } else {
     const leftToRight = from.x < to.x;
     const start = [from.x + (leftToRight ? from.w / 2 : -from.w / 2), from.y];

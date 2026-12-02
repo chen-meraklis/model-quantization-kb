@@ -72,6 +72,7 @@ npm test         # 三维模型/导览测试与全站内容审计
 
 ## 第三方资源与许可
 
+- 本仓库新增内容以 MIT 许可证发布，全文见 `LICENSE`。
 - `3d/vendor/`：three.js，MIT 许可证，全文见 `3d/vendor/LICENSE`。
 - `3d/`：以 Peter Gostev 的 [transformer-architecture](https://github.com/petergpt/transformer-architecture)（MIT）为基线；本仓库新增九模型目录、程序化场景、中文导览与量化剖面。版权与修改说明见 `3d/THIRD_PARTY_NOTICES.md`。
 

@@ -164,6 +164,7 @@ function detailFor(key) {
 }
 
 function isKvNode(node) {
+  if (node.part === 'attention' || node.part === 'cross') return false;
   const id = node.id || '';
   return /kv|cache/i.test(id) || node.part === 'hidden' || /\bKV\b/i.test(node.label || '');
 }
