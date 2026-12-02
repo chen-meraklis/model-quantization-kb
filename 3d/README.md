@@ -1,127 +1,75 @@
-# 3D Model Architecture Tool
+# 3D 模型架构对照工具
 
-交互式 3D 架构对照工具：左右各选一个模型，并排查看模块、连线和重复层结构。
+交互式静态站点：左右各选一个模型，并排查看模块、连线、重复层与量化落点。界面为中文，支持九个模型、导览、深浅色主题与嵌入模式。
 
-在线预览：
+在线预览：<https://chen-meraklis.github.io/model-quantization-kb/3d/>
 
-**https://chen-meraklis.github.io/model-quantization-kb/3d/**
+## 启动
 
-## 启动方式
-
-本工具是静态站点（HTML + ES Module + Three.js），**不要用 `file://` 直接打开**，浏览器会拦截模块加载。
-
-### 在线
-
-https://chen-meraklis.github.io/model-quantization-kb/3d/
-
-### 本地
-
-在仓库根目录启动站点服务器：
+需要 Node.js 18 或以上版本。在仓库根目录运行：
 
 ```powershell
 node serve.mjs 8123
 ```
 
-打开 http://127.0.0.1:8123/3d/ 。二维图入口为 http://127.0.0.1:8123/runtime.html 。
+打开 <http://127.0.0.1:8123/3d/>。不要使用 `file://`，浏览器会拦截 ES Module 与 `.glb` 加载。
 
-## 按键与操作
+其他入口：
 
-界面文案为中文；下面按屏幕位置说明。
+- 二维架构：<http://127.0.0.1:8123/runtime.html>（普通链接跳转，不嵌入三维场景）
+- 嵌入模式：<http://127.0.0.1:8123/3d/?embed=1>（隐藏顶栏与模型选择栏，铺满 iframe）
+- 首页：<http://127.0.0.1:8123/>
 
-### 顶部
+## 操作
 
-| 控件 | 作用 |
-|:--|:--|
-| **模型量化知识库** | 返回知识库首页（`../index.html`）。 |
-| **深色 / 浅色** | 切换主题；默认浅色，选择记在浏览器本地。 |
-| **全景** | 相机回到整图俯视，取消当前模块特写。 |
-| **资料来源**（书本图标） | 弹出当前左右两个模型的配置来源、tech report 链接和构图说明。 |
-| **导览** | 约一分钟的对照导览：相机会按章节对准模块，并配中文解说。任意一对模型都可播放；默认的 Qwen3.8 × DeepSeek V4 使用按角色生成的通用导览，Original Transformer × DeepSeek V4.1 Flash 使用单独撰写的剧本。 |
+- 鼠标拖动旋转，右键拖动平移，滚轮或触控板缩放；左右视口相机同步。
+- 点击模块或标签进入特写；缩放靠近模块时外壳淡出、内部结构展开。
+- 顶部“全景”或模块名芯片返回整图。
+- 底部可控制 token 流动、上下文长度、动画速度、双模型/单模型布局与量化剖面。
+- 模型下拉菜单切换任意模型；窗口宽度小于 980px 时自动单模型显示。
+- “导览”播放当前模型组合的对照讲解；量化模式下播放量化落点导览。支持暂停、章节跳转和退出。
+- 主题默认跟随系统，也可手动选择深色或浅色，选择保存在本地。
 
-### 底部
-
-| 控件 | 作用 |
-|:--|:--|
-| **播放 / 暂停** | 控制 token 沿连线流动的示意动画（不是真实推理时间线）。 |
-| **速度** | 动画倍速：`0.4×` / `1×` / `2×`。 |
-| **对照 / 单模型** | 在双模型并排与单模型视图之间切换。单模型时另一侧模型名变淡，点它即可换看哪个模型；窗口宽度小于 980px 时自动进入单模型。 |
-| **量化剖面** | 按量化落点给组件着色：W4A8 专家权重、W8A8 线性层、FP8 注意力、KV Cache INT8、保持 BF16；左下角出现图例，「导览」同时切换为 33 秒的量化落点导览。 |
-| **左侧下拉** | 选择左视口模型。 |
-| **右侧下拉** | 选择右视口模型。 |
-| **年份 / 模型名按钮** | 窄屏或单模型时切换当前聚焦的视口（左或右）。 |
-
-### 键盘
+## 键盘
 
 | 按键 | 作用 |
 |:--|:--|
-| `←` `→` `↑` `↓` | 沿屏幕方向平移，两个视口同步；步长随当前视距缩放。 |
-| `Shift` + 方向键 | 更细的平移步长（约 1/4）。 |
-| `+` / `-` | 拉近 / 拉远；配合 `Shift` 为更细的缩放步长。 |
-| `空格` | 暂停 / 继续 token 流动（导览中为暂停 / 继续导览）。 |
-| `Esc` | 退出导览或回到整图全景。 |
+| 方向键 | 平移；导览中切换章节 |
+| Shift + 方向键 | 精细平移 |
+| `+` / `-` | 缩放；配合 Shift 微调 |
+| 空格 | 播放/暂停 token 流动或导览 |
+| Esc | 退出导览或回到全景 |
 
-鼠标：左键拖动旋转，右键拖动（或双指拖动）平移，滚轮缩放。
+## 模型与数据
 
-### 3D 视口
+支持 Original Transformer、DeepSeek V4.1 Flash、DeepSeek V4、Qwen3.8、Kimi K3、GLM-5、Gemma 4 31B、MiniMax M2.5 和 Step 3.5 Flash。
 
-| 操作 | 作用 |
-|:--|:--|
-| 拖动 | 旋转（OrbitControls），左右视口相机会同步。 |
-| 滚轮 / 触控板缩放 | 靠近模块时外壳会淡出、内部示意展开。 |
-| 点击模块 | 相机飞到该组件；对侧尽量对齐同类模块。 |
-| 左上角模块名芯片 | 退出特写，回到整图全景。 |
+- `models/registry.js`：模型元数据、结构事实、来源与导览角色。
+- `models/blueprints.js`：程序化模型的声明式结构蓝图。
+- Original 与 DeepSeek V4.1 使用 MIT 基线的 GLB 与 `assets/spatial-data.json`。
+- 其余七个模型由蓝图生成场景。重复层表示结构相同、权重不同，不是权重共享。
+- `quant.js`：本仓库的量化落点判定与方案说明；颜色只表示教学方案，不代表检查点实际精度。
+- token 流动、注意力矩阵与内部动画是确定性示意，不代表真实推理时序或实测性能。
 
-### 导览面板（开启导览后）
+各模型的公开配置、模型卡与技术报告链接可在页面“资料来源”中查看。事实按对应版本文档维护；资料不足的模型不加入目录。
 
-| 控件 | 作用 |
-|:--|:--|
-| **上一节 / 下一节** | 跳转章节。 |
-| **播放 / 暂停** | 控制导览进度。 |
-| **×** | 退出导览，回到自由浏览。 |
-| **底部进度条** | 直接跳到某一章。 |
+## 开发与验证
 
-## 嵌入知识库
+```powershell
+npm run test:3d   # 模型数据、导览与相机测试
+npm run audit     # 全站内容、链接与来源审计
+```
 
-二维架构（`runtime.html`）与三维架构（`3d/`）是「基础理解」下的独立入口，二维页面通过普通链接跳转到三维工具，不再嵌入场景。供其他页面使用的 `3d/?embed=1` 嵌入模式仍可用，会隐藏顶部 header 与导览/主题/全景按钮；直接访问 `3d/` 保留完整界面。
+主要文件：
 
-## 支持的模型
+- `app.js`：双视口、交互、内部结构、导览与量化挂载。
+- `scene.js`：声明式蓝图到 Three.js 场景的转换与资源释放。
+- `story.mjs` / `camera-path.mjs`：剧本、时钟与连续相机路径。
+- `i18n.js`：架构术语与界面翻译。
+- `style.css`：主题、响应式、导览与嵌入布局。
 
-下拉菜单中的条目均有公开 config / tech report，足以按层结构构图。资料不足的（例如 Step 5）没有画进去。
+## 来源与许可
 
-| 菜单名 | 构图依据（摘要） | 年份 |
-|:--|:--|:--|
-| Original Transformer | 编码器—解码器教学基线 | 2017 |
-| DeepSeek V4.1 | V4.1 Flash 多模态结构，与 V4-Flash 案例分开 | 2026 |
-| DeepSeek V4 | V4-Pro 文本结构，与 Flash 检查点分开 | 2026 |
-| Qwen3.8 | Flash-Next 混合注意力；二维与三维共享事实 | 2026 |
-| Kimi K3 | 混合注意力与 MoE | 2026 |
-| GLM-5 | MLA / DSA，与二维的 GLM-5.3 分开 | 2026 |
-| Gemma 4 | 31B 稠密检查点，与 MoE 版本分开 | 2026 |
-| MiniMax M2.5 | 同构 MoE 与 MTP | 2026 |
-| Step 3.5 | Flash 混合注意力，与 3.7 量化案例分开 | 2026 |
+三维实现以 [petergpt/transformer-architecture](https://github.com/petergpt/transformer-architecture)（MIT，Copyright (c) 2026 Peter Gostev）为基线。本仓库重写并维护模型目录、程序化场景、中文界面与导览扩展。完整版权、MIT 全文与修改说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；Three.js 许可保留在 [vendor/LICENSE](vendor/LICENSE)。
 
-具体层数、专家配置和分支由 `models/catalog.js` 及工具内资料来源维护，避免在说明文档复制一套参数。
-
-重复层用外框 `×N` 表示**同样结构、不同权重**，不是权值共享。
-
-## 参考源
-
-### 各模型架构数据
-
-每个模型的层数、专家数、注意力类型等来自对应 Hugging Face `config.json`、模型卡和/或技术报告。在工具里点 **Sources** 可看到当前一对模型的链接。常用入口：
-
-- [Attention Is All You Need](https://arxiv.org/html/1706.03762v7)
-- [DeepSeek-V4.1-Flash](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash)
-- [DeepSeek-V4-Pro config](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json) · [报告](https://arxiv.org/html/2606.19348)
-- [Qwen3.8-Flash-Next](https://huggingface.co/Qwen/Qwen3.8-Flash-Next) · [报告](https://arxiv.org/html/2608.30320)
-- [Kimi K3](https://huggingface.co/moonshotai/Kimi-K3) · [报告](https://arxiv.org/html/2607.24653v1)
-- [GLM-5](https://huggingface.co/zai-org/GLM-5) · [报告](https://arxiv.org/html/2602.15763v2)
-- [Gemma 4 31B](https://huggingface.co/google/gemma-4-31B-it) · [报告](https://arxiv.org/html/2607.02770)
-- [MiniMax-M2.5](https://huggingface.co/MiniMaxAI/MiniMax-M2.5)
-- [Step-3.5-Flash](https://huggingface.co/stepfun-ai/Step-3.5-Flash) · [报告](https://arxiv.org/html/2602.10604)
-
-二维图的结构与量化证据说明见 [二维架构文档](../docs/runtime-explorer.md)。三维量化着色是教学方案，不能作为检查点实际量化的证据。
-
-### 渲染与交互 相关
-
-本工具的 3D 外壳、视口交互和内部示意，改编自 Peter Gostev 的开源项目，相关参考代码遵循MIT协议
+模型名称与架构事实归各自权利人所有；几何图形与解说为本仓库依据公开资料制作的教学示意。

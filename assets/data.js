@@ -1178,7 +1178,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'不宜将结构参数记为量化精度。',
  cfg:'3D 模型 id：original',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-deepseek-v41',name:'模型结构：DeepSeek V4.1 Flash',en:'DeepSeek V4.1 Flash',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'V4.1 Flash 的多模态架构对照；与量化案例 V4-Flash、结构条目 V4-Pro 分属不同检查点。',
@@ -1190,7 +1190,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'V4.1 Flash、V4-Pro 与案例里的 V4-Flash 三者不要混成一个模型。',
  cfg:'3D 模型 id：deepseek',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-deepseek-v4',name:'模型结构：DeepSeek V4',en:'DeepSeek V4-Pro',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'按 V4-Pro 配置绘制的文本架构对照；不能借用 V4-Flash 案例作为该检查点的量化证据。',
@@ -1202,7 +1202,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'文字案例 DeepSeek-V4-Flash W8A8 不是这个检查点。',
  cfg:'3D 模型 id：deepseek-v4',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-qwen38',name:'模型结构：Qwen3.8-Flash-Next',en:'Qwen3.8-Flash-Next',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'Qwen3.8-Flash-Next 的混合注意力与 MoE 架构对照；二维与三维共享已核对的结构事实。',
@@ -1214,7 +1214,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'三个 Qwen 检查点的层数和量化记录都不同。',
  cfg:'3D 模型 id：qwen38',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-kimi-k3',name:'模型结构：Kimi K3',en:'Kimi K3',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'Kimi K3 的混合注意力与 MoE 架构对照；同名 W4A8 适配案例由实测页保存。',
@@ -1226,7 +1226,7 @@ const RAW = [
  hw:'案例写明需要多卡专家并行。其他引擎组合知识库尚未给出统一数值。',
  lim:'只连接同名检查点，不把分数抄进结构条目。',
  cfg:'3D 模型 id：kimi-k3；量化案例见实测页',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-glm5',name:'模型结构：GLM-5',en:'GLM-5',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'GLM-5 的 MLA / DSA 架构对照；与二维工具的 GLM-5.3 分开标识，参数由三维资料来源维护。',
@@ -1238,7 +1238,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'不要改用 774B 这个未采用的数字。',
  cfg:'3D 模型 id：glm5',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-kimi-k31',name:'模型结构：Kimi K3.1',en:'Kimi K3.1',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'Kimi K3.1 适配器登记：MoonViT3d 视觉 + 93 层（69 KDA 线性注意力 + 24 NoPE-MLA 带 DSA indexer）+ AttnRes + latent MoE；自包含建模不走 remote code，逐层懒加载。',
@@ -1286,7 +1286,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'不宜将该图视为 MoE 版 Gemma 4。',
  cfg:'3D 模型 id：gemma4',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-minimax',name:'模型结构：MiniMax M2.5',en:'MiniMax M2.5',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'MiniMax M2.5 的同构 MoE 架构对照；无共享专家，包含 MTP 分支，详细结构见三维目录。',
@@ -1298,7 +1298,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'没有共享专家，不能按「1 个共享专家」的模板去配。',
  cfg:'3D 模型 id：minimax-m25',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'d-arch-step35',name:'模型结构：Step 3.5 Flash',en:'Step 3.5 Flash',axis:'资源',cat:'适配',steps:['s2'],risk:3,cost:2,
  p:'Step 3.5 Flash 的混合注意力架构对照；与量化案例 Step-3.7-Flash 分属不同检查点。',
@@ -1310,7 +1310,7 @@ const RAW = [
  hw:'知识库尚未给出统一数值。',
  lim:'文字案例 Step-3.7-Flash 不是这个检查点。',
  cfg:'3D 模型 id：step35',
- src:'3d/models/catalog.js'},
+ src:'3d/models/registry.js'},
 
 {id:'v-msmodelslim-eval',name:'内置伪量化评测',en:'built-in fake-quant eval',axis:'证据',cat:'评测',steps:['s7'],risk:2,cost:2,
  p:'使用工具自带评测能力在指定数据集上对比量化前后指标，形成精度对齐结论，是量化闭环中的标准校验手段。',

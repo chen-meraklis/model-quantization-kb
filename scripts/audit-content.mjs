@@ -3,7 +3,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-import { MODELS } from '../3d/models/catalog.js';
+import { MODELS } from '../3d/models/registry.js';
 import { BUILTIN_MODELS } from '../assets/runtime/model.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

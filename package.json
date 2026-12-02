@@ -9,6 +9,8 @@
   },
   "scripts": {
     "start": "node serve.mjs",
+    "test:3d": "node tests/3d-models.mjs && node tests/3d-story.mjs",
+    "test": "npm run test:3d && npm run audit",
     "audit": "node scripts/audit-content.mjs"
   }
 }
