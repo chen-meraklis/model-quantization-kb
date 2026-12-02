@@ -2,6 +2,7 @@
   "name": "model-quantization-kb",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "大模型量化知识库：静态站点、内容审计与本地预览脚本",
   "engines": {

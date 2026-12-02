@@ -23,6 +23,7 @@ const REQUIRED_NODES = {
 assert.deepEqual(MODELS.map(model => model.id), MODEL_IDS);
 assert.equal(new Set(MODELS.map(model => model.id)).size, 9);
 assert.deepEqual(DEFAULTS, ['qwen38', 'deepseek-v4']);
+assert.equal(MODELS.find(model => model.id === 'original').facts.cacheBytes, 6 * 2 * 512 * 2);
 assert.equal(getModel('qwen38'), MODELS.find(model => model.id === 'qwen38'));
 assert.equal(getModel('missing'), MODELS[0]);
 
@@ -69,6 +70,15 @@ for (const id of BLUEPRINT_IDS) {
     assert.ok(nodeIds.has(edge.source) && nodeIds.has(edge.target), `${id}: dangling edge ${edge.id}`);
     assert.ok(Array.isArray(edge.path) && edge.path.length >= 2, `${id}: short path on ${edge.id}`);
     assert.ok(edge.path.every(point => point.length >= 2 && point.every(Number.isFinite)), `${id}: non-finite path on ${edge.id}`);
+    const source = blueprint.nodes.find(node => node.id === edge.source);
+    const target = blueprint.nodes.find(node => node.id === edge.target);
+    if (edge.role === 'flow' && Math.abs(source.x - target.x) < 1e-6) {
+      const upward = target.y >= source.y;
+      const sourceBoundary = source.y + (upward ? source.h / 2 : -source.h / 2);
+      const targetBoundary = target.y + (upward ? -target.h / 2 : target.h / 2);
+      assert.ok(Math.abs(edge.path[0][1] - sourceBoundary) < 1e-9, `${id}: ${edge.id} starts inside ${source.id}`);
+      assert.ok(Math.abs(edge.path.at(-1)[1] - targetBoundary) < 1e-9, `${id}: ${edge.id} ends inside ${target.id}`);
+    }
   }
 
   const [minX, maxX, minY, maxY] = blueprint.bounds;

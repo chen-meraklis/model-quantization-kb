@@ -15,7 +15,7 @@ const originalFacts = {
   residualStreams: 1,
   fullLayers: [],
   reindexLayers: [],
-  cacheBytes: 0,
+  cacheBytes: 6 * 2 * facts.original.hidden * 2,
   metricResidual: 'Add & Norm<small>one residual stream · post-LayerNorm</small>',
   metricHead: 'Tied vocabulary head<small>37,000 wordpiece entries</small>',
 };

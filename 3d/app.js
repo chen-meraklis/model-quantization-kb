@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {compute} from './facts.js';
 import {attentionSpec, accessCell, positionalValue, toyLogits, softmax} from './presentation.mjs';
 import {MODELS, getModel, DEFAULTS} from './models/registry.js';
 import {blueprintFor, prepareGraph} from './models/blueprints.js';
@@ -44,21 +43,33 @@ let detailPromise, spatialPromise;
 const loader = new GLTFLoader();
 
 function loadDetail() {
-  detailPromise ||= loader.loadAsync('./assets/detail_units.glb?v=20261202').then(gltf => {
-    cubeGeometry = gltf.scene.getObjectByName('cache_unit').geometry;
-    tokenGeometry = gltf.scene.getObjectByName('token_unit').geometry;
-  });
+  if (!detailPromise) {
+    const promise = loader.loadAsync('./assets/detail_units.glb?v=20261202').then(gltf => {
+      cubeGeometry = gltf.scene.getObjectByName('cache_unit').geometry;
+      tokenGeometry = gltf.scene.getObjectByName('token_unit').geometry;
+    });
+    detailPromise = promise;
+    promise.catch(() => { if (detailPromise === promise) detailPromise = null; });
+  }
   return detailPromise;
 }
 function loadSpatial() {
-  spatialPromise ||= fetch('./assets/spatial-data.json?v=20261202').then(response => {
-    if (!response.ok) throw new Error(`结构数据 HTTP ${response.status}`);
-    return response.json();
-  }).then(data => { data.forEach((graph,index) => spatialStore.set(index,graph)); return data; });
+  if (!spatialPromise) {
+    const promise = fetch('./assets/spatial-data.json?v=20261202').then(response => {
+      if (!response.ok) throw new Error(`结构数据 HTTP ${response.status}`);
+      return response.json();
+    }).then(data => { data.forEach((graph,index) => spatialStore.set(index,graph)); return data; });
+    spatialPromise = promise;
+    promise.catch(() => { if (spatialPromise === promise) spatialPromise = null; });
+  }
   return spatialPromise;
 }
 function loadGlb(name) {
-  if (!glbTemplates.has(name)) glbTemplates.set(name, loader.loadAsync(`./assets/${name}.glb?v=20261202`).then(gltf => gltf.scene));
+  if (!glbTemplates.has(name)) {
+    const promise = loader.loadAsync(`./assets/${name}.glb?v=20261202`).then(gltf => gltf.scene);
+    glbTemplates.set(name,promise);
+    promise.catch(() => { if (glbTemplates.get(name) === promise) glbTemplates.delete(name); });
+  }
   return glbTemplates.get(name);
 }
 
@@ -77,7 +88,7 @@ const views = [0,1].map(side => {
   controls.enableDamping=true; controls.dampingFactor=.08; controls.minDistance=3.5; controls.maxDistance=120; controls.zoomToCursor=true; controls.zoomSpeed=.8; controls.maxPolarAngle=Math.PI*.88;
   const world = new THREE.Group(); scene.add(world);
   const grid = new THREE.GridHelper(80,80,0x29475e,0x1c3143); grid.position.y=-1.1; grid.material.transparent=true; grid.material.opacity=.25; scene.add(grid);
-  const view = {side,scene,camera,controls,surface,world,root:null,components:[],labels:[],selected:null,request:0};
+  const view = {side,scene,camera,controls,surface,world,root:null,components:[],labels:[],selected:null,request:0,requestedId:null,error:false};
   surface.addEventListener('pointerdown',event => {view.down=[event.clientX,event.clientY]; transition=null;});
   surface.addEventListener('pointerup',event => {if(view.down&&Math.hypot(event.clientX-view.down[0],event.clientY-view.down[1])<5) selectAt(view,event.clientX,event.clientY);});
   surface.addEventListener('wheel',event => {
@@ -101,11 +112,11 @@ labelsEl.addEventListener('wheel',event => {
 },{passive:false});
 
 function graphCenter(graph) {
-  const b=graph.bounds||[0,0,0,20];
-  return new THREE.Vector3((b[0]+b[2])/2,(b[1]+b[3])/2,0);
+  const b=graph.bounds||[0,20,0,20];
+  return new THREE.Vector3((b[0]+b[1])/2,(b[2]+b[3])/2,0);
 }
 function overviewDistance(graph,aspect) {
-  const b=graph.bounds||[0,0,0,20], span=Math.max(12,b[3]-b[1]+3,b[2]-b[0]+4);
+  const b=graph.bounds||[0,20,0,20], span=Math.max(12,b[3]-b[2]+3,b[1]-b[0]+4);
   return Math.max(26,span/(2*Math.tan(Math.PI/10)*Math.max(.35,aspect))*.78);
 }
 function syncViewport() {
@@ -188,7 +199,8 @@ function makeInterior(view,node) {
     line(group,[[-1.5,-1.5,.1],[-1.5,2.6,.1]],tint,.25); line(group,[[1.5,-1.5,.1],[1.5,2.6,.1]],tint,.25);
   } else if(node.part==='ffn') {
     const experts=node.dense?32:count(view.model.facts.routedExperts||32);
-    detail.experts=instances(group,experts+(node.dense?0:1),view); detail.expertCount=experts;
+    detail.sharedCount=node.dense?0:(view.model.facts.sharedExperts||0);
+    detail.experts=instances(group,experts+detail.sharedCount,view); detail.expertCount=experts;
     detail.objects.push(detail.experts);
   } else if(node.part==='residual'||node.part==='embedding') {
     detail.vector=instances(group,node.part==='embedding'?64:count((view.model.facts.residualStreams||1)*8),view);detail.objects.push(detail.vector);
@@ -250,6 +262,7 @@ function clearView(view) {
 }
 async function applyModel(view,id) {
   const model=getModel(id), request=++view.request;
+  view.requestedId=id; view.error=false;
   state.loading++; $('#retry').hidden=true;
   if(!state.ready){$('#loading').hidden=false;$('#loading').textContent=`正在加载 ${model.short}…`;}
   try {
@@ -263,13 +276,13 @@ async function applyModel(view,id) {
       data=prepareGraph(blueprint);({root}=buildArchitecture(data));generated=true;
     }
     if(request!==view.request){if(generated)disposeScene(root,true);return;}
-    clearView(view);fillView(view,root,data,generated,model);updateChrome();home(true);
+    clearView(view);fillView(view,root,data,generated,model);view.error=false;updateChrome();home(true);
   } catch(error) {
     if(request!==view.request)return;
-    console.error(error);showError(`${model.short} 加载失败，请检查网络或本地静态服务后重试。`);
+    console.error(error);view.error=true;showError(`${model.short} 加载失败，请检查网络或本地静态服务后重试。`);
   } finally {
     state.loading--;
-    if(!state.loading&&!state.error){$('#loading').hidden=true;state.ready=true;$('#story-toggle').disabled=false;resize();updatePlay();}
+    if(!state.loading&&views.every(v=>!v.error)){state.error=false;$('#loading').hidden=true;state.ready=true;$('#story-toggle').disabled=false;resize();updatePlay();}
   }
 }
 function showError(message) {state.error=true;state.ready=false;$('#loading').hidden=false;$('#loading').textContent=message;$('#retry').hidden=false;}
@@ -333,7 +346,7 @@ function metricFor(view,node) {
   if(node.part==='embedding')return `${(f.hidden||512).toLocaleString('en-US')}<small>每 token 维度</small>`;
   if(node.part==='residual')return `${f.residualStreams||1} 条残差流<small>残差路径</small>`;
   if(node.part==='memory'||node.part==='hidden') {
-    const cache=compute(state.n);const bytes=node.id==='global_kv'?cache.newCache:cache.oldCache;
+    const bytes=state.n*(f.cacheBytes||0);
     return bytes?`${bytes>=1e9?(bytes/1e9).toFixed(2)+' GB':(bytes/1e6).toFixed(1)+' MB'}<small>${state.n.toLocaleString('en-US')} token 时的示意缓存</small>`:'KV<small>缓存布局</small>';
   }
   if(node.part==='vision')return 'ViT<small>图像块编码器</small>';
@@ -364,10 +377,11 @@ function tickInterior(view,detail) {
     }
     finishInstances(detail.cells);
   } else if(detail.experts) {
-    const routed=!node.dense&&view.model.facts.routedExperts>0,shared=node.dense?0:(view.model.facts.sharedExperts||0),active=Array.from({length:view.model.facts.activeExperts||1},(_,i)=>(step*53+i*61+17)%detail.expertCount);
-    for(let i=0;i<=detail.expertCount;i++) {
-      const isShared=i===detail.expertCount,on=!routed||isShared||active.includes(i);
-      setInstance(detail.experts,i,isShared?[0,-1.7,.15]:[(i%8-3.5)*.32,(3.5-Math.floor(i/8))*.28,.15],isShared?[2.6,.12,.22]:[.23,.2,on?.25:.08],on?tint:palette.idle);
+    const routed=!node.dense&&view.model.facts.routedExperts>0,active=Array.from({length:view.model.facts.activeExperts||1},(_,i)=>(step*53+i*61+17)%detail.expertCount);
+    for(let i=0;i<detail.expertCount+detail.sharedCount;i++) {
+      const isShared=i>=detail.expertCount,on=!routed||isShared||active.includes(i);
+      const sharedIndex=i-detail.expertCount,sharedWidth=2.6/Math.max(1,detail.sharedCount),sharedX=(sharedIndex-(detail.sharedCount-1)/2)*(sharedWidth+.08);
+      setInstance(detail.experts,i,isShared?[sharedX,-1.7,.15]:[(i%8-3.5)*.32,(3.5-Math.floor(i/8))*.28,.15],isShared?[sharedWidth,.12,.22]:[.23,.2,on?.25:.08],on?tint:palette.idle);
     }
     finishInstances(detail.experts);
   } else if(detail.vector) {
@@ -445,13 +459,16 @@ function rebuildChapters() {
   const nav=$('#story-chapters');nav.replaceChildren();story.chapterButtons=[];
   chapters.forEach((chapter,index)=>{const button=document.createElement('button');button.type='button';button.title=chapter.name;button.setAttribute('aria-label',`第 ${index+1} 节：${chapter.name}`);button.onclick=()=>seekStory(chapter.start);nav.append(button);story.chapterButtons.push(button);});
 }
+function storyModel(view) {
+  return view.model?{...view.model,nodes:view.data?.nodes||[]}:view.model;
+}
 function updateChrome() {
   const [left,right]=views.map(view=>view.model);if(!left||!right)return;
   const solo=isSingle()?views[state.era].model:null,heading=solo?`${solo.short} · 单模型剖面`:`${left.short} × ${right.short} · 架构对照`;
   $('#app-title').textContent=heading;document.title=`${heading} · 模型量化知识库`;
   document.documentElement.style.setProperty('--old','#'+new THREE.Color(left.accent).getHexString());document.documentElement.style.setProperty('--new','#'+new THREE.Color(right.accent).getHexString());
   views.forEach((view,index)=>{const pick=$(`.model-pick[data-era="${index}"]`);pick.querySelector('.year').textContent=view.model.year;pick.querySelector('strong').textContent=view.model.name;pick.querySelector('.count').textContent=view.model.tagline;pick.querySelector('select').value=view.model.id;});
-  updateStoryModels();setComparison(left,right);rebuildChapters();refreshSources();
+  updateStoryModels();setComparison(storyModel(views[0]),storyModel(views[1]));rebuildChapters();refreshSources();
   if(story.active){story.paths=buildCameraPaths(views.map(v=>v.data),isSingle()?width*2:width,height);}
 }
 function bindPickers() {
@@ -543,7 +560,7 @@ $('#quant-legend').innerHTML=legendHTML();
 $('#sources').onclick=()=>{story.resumeAfterDialog=story.active&&story.clock.playing;if(story.resumeAfterDialog)pauseStory();$('#source-dialog').showModal();};
 $('#close-sources').onclick=()=>$('#source-dialog').close();
 $('#source-dialog').addEventListener('close',()=>{if(story.resumeAfterDialog&&story.active){story.clock.play(performance.now());updateStoryTransport();}story.resumeAfterDialog=false;});
-$('#retry').onclick=()=>{state.error=false;$('#retry').hidden=true;Promise.all(views.map((view,index)=>applyModel(view,DEFAULTS[index])));};
+$('#retry').onclick=()=>{state.error=false;$('#retry').hidden=true;Promise.all(views.map((view,index)=>applyModel(view,view.requestedId||view.model?.id||DEFAULTS[index])));};
 document.addEventListener('keydown',event=>{
   if($('#source-dialog').open)return;
   if(event.key==='Escape'){story.active?stopStory():home();return;}

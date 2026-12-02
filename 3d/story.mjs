@@ -1,4 +1,4 @@
-import { QUANT_LEGEND, SCHEMES } from './quant.js';
+import { QUANT_LEGEND, SCHEMES, quantInfoFor } from './quant.js';
 import { copy, zhLabel } from './i18n.js';
 
 export const chapters = [];
@@ -24,7 +24,7 @@ const QUANT_ROLES = {
   w8a8: ['index', 'vision', 'projector', 'head', 'draft', 'attn'],
   fp8: ['sparse', 'attn'],
   kv: ['memory', 'sparse'],
-  bf16: ['residual', 'head'],
+  bf16: ['residual'],
 };
 
 const FACT_LABELS = {
@@ -79,6 +79,19 @@ function firstRole(model, roles) {
     if (value) return value;
   }
   return null;
+}
+
+function schemeTarget(model, key) {
+  if (!key) return null;
+  if (Array.isArray(model?.nodes)) {
+    const matching = new Set(model.nodes.filter(candidate => candidate.part && quantInfoFor(candidate).key === key).map(candidate => candidate.id));
+    for (const role of QUANT_ROLES[key] || []) {
+      const target = roleValue(model, role);
+      if (target && matching.has(target)) return target;
+    }
+    return matching.values().next().value ?? null;
+  }
+  return firstRole(model, QUANT_ROLES[key]);
 }
 
 function modelName(model, fallback) {
@@ -236,7 +249,7 @@ function genericChapters(left, right) {
 
 function quantChapters() {
   const models = comparison.right ? [comparison.left, comparison.right] : [comparison.left].filter(Boolean);
-  const targets = role => models.map(model => role ? firstRole(model, QUANT_ROLES[role]) : null);
+  const targets = role => models.map(model => schemeTarget(model, role));
   const result = [{
     id: 'quant-overview', name: '总览', title: '量化方案', duration: 6,
     cues: [{
