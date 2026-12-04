@@ -438,6 +438,9 @@ function updateLabels() {
     if(label.guide){label.guide.style.display='none';if(visible){const n=label.node;callouts.push({label,vp,x,y,node:n});continue;}}
     label.el.style.left=THREE.MathUtils.clamp(x,vp.x+label.el.offsetWidth/2+6,vp.x+vp.w-label.el.offsetWidth/2-6)+'px';label.el.style.top=y+'px';
   }
+  // 底部只在量化图例显示时才需要留出空间
+  const legend=$('#quant-legend');
+  const bottomLimit=height-(legend&&!legend.hidden?legend.offsetHeight+22:6);
   for(const view of views) {
     const vp=viewport(view),items=callouts.filter(item=>item.label.view===view);
     for(const side of [-1,1]) {
@@ -446,15 +449,60 @@ function updateLabels() {
       const left=Math.min(...lane.map(item=>item.x)),right=Math.max(...lane.map(item=>item.x));
       const widthLabel=Math.max(72,Math.min(130,side<0?left-vp.x-24:vp.x+vp.w-right-24));
       const edge=side<0?Math.max(vp.x+widthLabel+8,left-18):Math.min(vp.x+vp.w-widthLabel-8,right+18);
-      let previous=20;
+      for(const item of lane)item.y0=item.y;
+      // 空间不够时先把行距从 6 压到 2，仍放不下才隐藏，避免把标签压到底部控制栏上
+      const stack=gap=>{
+        for(const item of lane)item.y=item.y0;
+        let top=20;const hidden=[];
+        for(const item of lane){
+          const h=item.label.el.offsetHeight,y=Math.max(item.y,top+h/2+gap);
+          if(y+h/2>bottomLimit){hidden.push(item);continue;}
+          item.y=y;top=y+h/2;
+        }
+        return hidden;
+      };
+      let hidden=stack(6);
+      if(hidden.length)hidden=stack(2);
       for(const item of lane) {
-        const el=item.label.el;item.y=Math.max(item.y,previous+el.offsetHeight/2+6);previous=item.y+el.offsetHeight/2;
+        const el=item.label.el;
+        if(hidden.includes(item)){el.style.display='none';el.dataset.avoided='';item.label.guide.style.display='none';continue;}
+        delete el.dataset.avoided;
         el.style.width=widthLabel+'px';el.dataset.side=side<0?'left':'right';el.style.left=edge+'px';el.style.top=item.y+'px';
         item.label.guide.style.display='';item.label.guide.style.opacity=item.label.opacity;
         const anchor=side<0?item.x-12:item.x+12,end=edge-side*5;
         item.label.guide.setAttribute('d',`M ${anchor} ${item.y} L ${end} ${item.y}`);
       }
     }
+  }
+  // 泳道标签优先：自由标签与已定位的标签相交时上下挪开，挪不开就隐藏，避免文字互相压盖。
+  const placed=[];
+  for(const view of views)for(const label of view.labels){
+    if(label.el.style.display==='none'||label.el.dataset.side)continue;
+    const w=label.el.offsetWidth,h=label.el.offsetHeight;
+    if(!w||!h)continue;
+    placed.push({label,x:(parseFloat(label.el.style.left)||0)-w/2,y:(parseFloat(label.el.style.top)||0)-h/2,w,h});
+  }
+  const lanes=[];
+  for(const view of views)for(const label of view.labels){
+    if(label.el.style.display==='none'||!label.el.dataset.side)continue;
+    const w=label.el.offsetWidth,h=label.el.offsetHeight;
+    if(!w||!h)continue;
+    const left=parseFloat(label.el.style.left)||0;
+    lanes.push({x:label.el.dataset.side==='left'?left-w:left,y:(parseFloat(label.el.style.top)||0)-h/2,w,h});
+  }
+  const hits=(box,y)=>lanes.some(lane=>box.x<lane.x+lane.w+4&&box.x+box.w+4>lane.x&&y<lane.y+lane.h+3&&y+box.h+3>lane.y)
+    ||placed.some(other=>other!==box&&box.x<other.x+other.w+4&&box.x+other.w+4>other.x&&y<other.y+other.h+3&&y+box.h+3>other.y);
+  for(const box of placed){
+    let chosen=null;
+    for(const step of [0,-1,1,-2,2,-3,3,-4,4]){
+      const y=box.y+step*(box.h+6);
+      if(y<4||y+box.h>bottomLimit)continue;
+      if(hits(box,y))continue;
+      chosen=y;break;
+    }
+    if(chosen===null){box.label.el.style.display='none';box.label.el.dataset.avoided='';continue;}
+    delete box.label.el.dataset.avoided;
+    box.y=chosen;box.label.el.style.top=(chosen+box.h/2)+'px';
   }
 }
 function syncDuration() {

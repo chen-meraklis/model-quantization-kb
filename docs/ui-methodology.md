@@ -119,7 +119,7 @@
 2. **P2 一轮只改一类问题**：不要一次混合删字+改图+改交互；每类独立成 commit，便于回滚与评审。
 3. **P3 真实渲染验证**：用浏览器截图 + DOM 几何（getBoundingClientRect / elementFromPoint）检查遮挡、重叠、对齐、字号；不靠想象。交互前后控制台必须无错误。
 4. **P4 删元素同步删 JS 引用**：移除 DOM 节点时检查脚本是否 query 它（如 data-qh-caption），同步删除写入或加守卫，防回归。
-5. **P5 版本号 bump**：改动的 css/js 更新 `?v=`，防缓存旧资源。
+5. **P5 版本号 bump**：改动的 css/js 跑 `npm run sync:versions -- --bump <资源路径>`，版本号统一写在 `scripts/asset-versions.json`，不要手改各页的 `?v=`；`npm test` 里的 `check:versions` 会拦截漏改。
 6. **P6 交付闭环**：codex/ 分支提交 → 推送 → PR 到 main → 检查通过无冲突后 squash 合并 → 同步本地 main。
 
 ---
