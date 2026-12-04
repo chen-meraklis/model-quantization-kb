@@ -46,14 +46,16 @@ function watchProblems(page) {
 }
 
 // 滚动揭示动画的半透明中间态会被 axe 误判为对比度问题，
-// 因此扫描前先滚到底再回顶部并等待动画结束。
+// 因此扫描前先逐屏滚到底再回顶部并等待动画结束。
+// 必须用 behavior: 'instant'：站点设置了 html { scroll-behavior: smooth }，
+// 默认的平滑滚动在慢速 CI 上滚不到底，会让未揭示的元素漏检。
 async function settleReveal(page) {
   await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 400) {
-      window.scrollTo(0, y);
-      await new Promise(resolve => setTimeout(resolve, 50));
+    for (let y = 0; y <= document.body.scrollHeight; y += 400) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise(resolve => setTimeout(resolve, 60));
     }
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   });
   await page.waitForTimeout(1200);
 }
