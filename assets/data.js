@@ -1497,10 +1497,6 @@ RAW.forEach(entry => {
   const source = sourceReference(entry.src);
   entry.sources = source ? [source] : entry.read.map(reference => ['站内整理：' + reference[0], reference[1]]);
 });
-const DATA = RAW.map(x => Object.assign({}, x, {
-  principle: x.p, precision: x.prec, compute: x.comp, hardware: x.hw,
-  constraint: x.lim, config: x.cfg, source: x.src, ext: x.ext || {}
-}));
 
 /* 暴露为全局，供 assets/site.js 使用 */
 window.STEPS = STEPS;

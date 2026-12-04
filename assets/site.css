@@ -992,7 +992,7 @@ body.cmdk-open { overflow: hidden; }
   .hero .lead { font-size: 15px; }
   .cols-2, .cols-3, .cols-4, .term-grid { grid-template-columns: minmax(0, 1fr); }
 
-  .algo > summary { grid-template-columns: minmax(0, 1fr) auto auto; row-gap: 8px; padding: 14px 16px; gap: 8px 10px; }
+  .algo > summary { grid-template-columns: minmax(0, 1fr) auto auto; padding: 14px 16px; gap: 8px 10px; }
   .algo .riskcell { display: none; }
   .algo-body { padding: 16px; }
   .algo-body .kv { grid-template-columns: 1fr; gap: 2px 0; }

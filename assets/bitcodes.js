@@ -507,9 +507,9 @@
     if (asym.symmetric) fail('asymmetric range flagged symmetric');
     var sym = quantize('mxfp4', { auxExp: 127 }, -1, -1, 1);
     if (sym.q !== -6 || !sym.symmetric) fail('symmetric -1 → -6');
-    var nv = quantize('nvfp4', { blockScale: 0.15625 }, 0.5, -1, 1);
-    if (Math.abs(nv.q - nv.raw * 0.15625) > 1e-9) fail('nvfp4 q is element × block scale');
-    if (Math.abs(nv.dequant - nv.q * nv.scale) > 1e-9) fail('nvfp4 ŵ = q × tensor scale');
+    var nvq = quantize('nvfp4', { blockScale: 0.15625 }, 0.5, -1, 1);
+    if (Math.abs(nvq.q - nvq.raw * 0.15625) > 1e-9) fail('nvfp4 q is element × block scale');
+    if (Math.abs(nvq.dequant - nvq.q * nvq.scale) > 1e-9) fail('nvfp4 ŵ = q × tensor scale');
     var mx = quantGrid('mxfp4', { auxExp: 125 }, -1, 1);
     if (Math.abs(mx.qmax - 1.5) > 1e-9) fail('mxfp4 block 2^-2 qmax');
     if (Math.abs(mx.scale - 1 / 1.5) > 1e-9) fail('tensor scale retargets after block scale');

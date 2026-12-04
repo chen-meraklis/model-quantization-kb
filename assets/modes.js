@@ -155,7 +155,7 @@
     fill('fa', tableFa(groups.fa));
     var enumNode = el('modeEnumData');
     if (enumNode) {
-      try { fill('enum', tableEnum(JSON.parse(enumNode.textContent))); } catch (e) { /* 数据损坏时保留回退提示 */ }
+      try { fill('enum', tableEnum(JSON.parse(enumNode.textContent))); } catch { /* 数据损坏时保留回退提示 */ }
     }
     /* 表格为后渲染，原生锚点滚动可能早于渲染；渲染后按 hash 重新定位 */
     initModePicker();

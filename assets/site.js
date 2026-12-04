@@ -544,7 +544,7 @@
         });
         return out;
       }
-      out = out.replace(/^(\s*)([\w.\-]+)(\s*:)/, function (m, a, b, c2) {
+      out = out.replace(/^(\s*)([\w.-]+)(\s*:)/, function (m, a, b, c2) {
         return a + '<span class="tok-key">' + b + '</span>' + c2;
       });
       out = out.replace(/(^|\s)(--?[A-Za-z][\w-]*)/g, function (m, a, b) {
@@ -573,7 +573,7 @@
         } else {
           var ta = document.createElement('textarea');
           ta.value = text; document.body.appendChild(ta); ta.select();
-          try { document.execCommand('copy'); } catch (e) { }
+          try { document.execCommand('copy'); } catch { }
           document.body.removeChild(ta); done();
         }
       });
@@ -735,7 +735,7 @@
     });
 
     var qpStep = '';
-    try { qpStep = new URLSearchParams(location.search).get('step') || ''; } catch (e) { qpStep = ''; }
+    try { qpStep = new URLSearchParams(location.search).get('step') || ''; } catch { qpStep = ''; }
     if (qpStep && step && step.querySelector('option[value="' + qpStep + '"]')) {
       algoState.step = qpStep;
       step.value = qpStep;
@@ -991,7 +991,7 @@
     input.addEventListener('input', apply);
 
     var qp = '';
-    try { qp = new URLSearchParams(location.search).get('q') || ''; } catch (e) { qp = ''; }
+    try { qp = new URLSearchParams(location.search).get('q') || ''; } catch { qp = ''; }
     if (qp) input.value = qp;
     apply();
   }

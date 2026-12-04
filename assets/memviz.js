@@ -35,7 +35,7 @@
   function bitName(bytes) { return BIT_NAME[bytes] || String(bytes); }
 
   function textWidth(node) {
-    try { return node.getComputedTextLength(); } catch (e) { return 0; }
+    try { return node.getComputedTextLength(); } catch { return 0; }
   }
 
   function create(root, options) {

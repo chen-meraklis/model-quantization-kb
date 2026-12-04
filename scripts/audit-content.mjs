@@ -140,8 +140,8 @@ function checkSource(file, reference) {
   }
 }
 const siteScript = readFileSync(path.join(root, 'assets/site.js'), 'utf8');
-const navigation = vm.runInNewContext(siteScript.match(/var PAGES = (\[[\s\S]*?\n  \]);/)[1]);
-const groups = vm.runInNewContext(siteScript.match(/var GROUPS = (\[[\s\S]*?\n  \]);/)[1]);
+const navigation = vm.runInNewContext(siteScript.match(/var PAGES = (\[[\s\S]*?\n {2}\]);/)[1]);
+const groups = vm.runInNewContext(siteScript.match(/var GROUPS = (\[[\s\S]*?\n {2}\]);/)[1]);
 if (new Set(navigation.map(page => page.k)).size !== navigation.length) errors.push('navigation: duplicate page keys');
 for (const page of navigation) {
   checkLink('index.html', page.href);

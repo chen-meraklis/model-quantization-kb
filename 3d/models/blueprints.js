@@ -125,7 +125,7 @@ function outputNodes(headY, outputY, layer) {
   ];
 }
 
-function outputEdges(nodes, lastBlock, headY, outputY) {
+function outputEdges(nodes, lastBlock) {
   return [
     edge('to_head', lastBlock, 'target_head', 'flow', nodes),
     edge('head_out', 'target_head', 'output', 'flow', nodes),

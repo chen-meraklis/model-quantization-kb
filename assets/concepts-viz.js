@@ -34,7 +34,6 @@
     var t = Math.abs(v).toFixed(6).replace(/\.?0+$/, '');
     return (neg ? MINUS : '') + t;
   }
-  function pct(v, d) { return (v * 100).toFixed(d == null ? 1 : d) + '%'; }
   function svgEl(tag, attrs, text) {
     var n = document.createElementNS(NS, tag);
     if (attrs) {

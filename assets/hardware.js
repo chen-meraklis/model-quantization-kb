@@ -19,7 +19,7 @@
   function readFormats() {
     var node = el('hwFormatData');
     if (!node) return [];
-    try { return JSON.parse(node.textContent).formats || []; } catch (e) { return []; }
+    try { return JSON.parse(node.textContent).formats || []; } catch { return []; }
   }
   function rows(f) {
     return '<p class="row"><b>能力上限</b> ' + f.cap + '</p>' +

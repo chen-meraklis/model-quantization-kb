@@ -26,7 +26,7 @@
   var reduced = false;
   try {
     reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch (e) {
+  } catch {
     reduced = false;
   }
 
@@ -116,7 +116,6 @@
     host.appendChild(tip);
 
     var state = { t: reduced ? 1 : 0 };
-    var lastGeometry = null;
 
     function measure() {
       var width = Math.max(240, host.clientWidth || 720);
@@ -294,7 +293,6 @@
         hit.addEventListener('pointerleave', function () { setTip(null); });
         svg.appendChild(hit);
       }
-      lastGeometry = { width: width, height: height };
     }
 
     function drawHeat(width, height) {

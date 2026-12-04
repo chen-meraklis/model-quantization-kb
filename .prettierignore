@@ -1,0 +1,11 @@
+node_modules/
+_refs/
+msmodelslim_src/
+.webfront/
+.dsh-plugins/
+.trae-html-share-packages/
+审计报告/
+3d/vendor/
+assets/vendor/
+package-lock.json
+*.glb
