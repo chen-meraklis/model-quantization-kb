@@ -8,9 +8,9 @@
 ## 接入
 
 ```html
-<link rel="stylesheet" href="assets/site.css?v=15">
-<link rel="stylesheet" href="assets/wf/engine.css?v=1">
-<script src="assets/wf/engine.js?v=1" defer></script>
+<link rel="stylesheet" href="assets/site.css?v=35">
+<link rel="stylesheet" href="assets/wf/engine.css?v=2">
+<script src="assets/wf/engine.js?v=2" defer></script>
 ```
 
 `defer` 很重要：引擎要在首次绘制前给 `<html>` 加 `wf-js`，否则入场动效会闪一下。
