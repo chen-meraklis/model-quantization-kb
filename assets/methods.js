@@ -30,14 +30,16 @@
     var selected = 0;
 
     var grid = '<div class="md-matrix-scroll"><div class="md-matrix-grid" role="grid" aria-label="算法误差补偿位置点阵">';
-    grid += '<div role="columnheader">算法 ＼ 阶段</div>';
+    grid += '<div class="md-row" role="row"><div role="columnheader">算法 ＼ 阶段</div>';
     stages.forEach(function (s) { grid += '<div class="md-stage-h" role="columnheader">' + esc(s) + '</div>'; });
+    grid += '</div>';
     algos.forEach(function (a, i) {
-      grid += '<div class="md-algo-cell" role="rowheader" data-i="' + i + '">' +
+      grid += '<div class="md-row" role="row"><div class="md-algo-cell" role="rowheader" data-i="' + i + '">' +
         '<button class="md-algo-btn" type="button" data-i="' + i + '" aria-pressed="false"><b>' + esc(a.name) + '</b><span>' + esc(a.en) + '</span></button></div>';
       a.s.forEach(function (v) {
         grid += '<div class="md-dot-cell" role="gridcell"><span class="md-dot s' + v + '"></span></div>';
       });
+      grid += '</div>';
     });
     grid += '</div></div>';
     grid += '<div class="md-matrix-legend">' +

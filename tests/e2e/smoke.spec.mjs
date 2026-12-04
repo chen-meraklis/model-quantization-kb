@@ -45,21 +45,20 @@ function watchProblems(page) {
   return problems;
 }
 
-// 已知无障碍债务（接入 CI 之前就存在）：CI 只在报告里列出，不阻断；
-// 一旦出现清单之外的严重/关键规则即失败，防止新增问题。清理这些债务需要单独一轮设计系统调整。
-const KNOWN_A11Y_RULES = new Set([
-  'color-contrast',
-  'label-content-name-mismatch',
-  'link-in-text-block',
-  'nested-interactive',
-  'aria-required-parent',
-  'aria-required-children',
-  'aria-prohibited-attr',
-  'select-name',
-  'svg-img-alt',
-  'scrollable-region-focusable',
-  'label'
-]);
+// 滚动揭示动画的半透明中间态会被 axe 误判为对比度问题，
+// 因此扫描前先逐屏滚到底再回顶部并等待动画结束。
+// 必须用 behavior: 'instant'：站点设置了 html { scroll-behavior: smooth }，
+// 默认的平滑滚动在慢速 CI 上滚不到底，会让未揭示的元素漏检。
+async function settleReveal(page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y <= document.body.scrollHeight; y += 400) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      await new Promise(resolve => setTimeout(resolve, 60));
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  await page.waitForTimeout(1200);
+}
 
 for (const path of PAGES) {
   test(`加载无报错：${path}`, async ({ page }) => {
@@ -79,21 +78,24 @@ for (const path of PAGES) {
       expect(overflow, `${path} 在 ${viewport.width}px 下出现横向溢出`).toBeLessThanOrEqual(1);
     });
   }
+}
 
-  test(`无障碍无新增严重问题：${path}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(path, { waitUntil: 'load' });
-    const results = await new AxeBuilder({ page }).analyze();
-    const blocking = results.violations.filter(violation => ['critical', 'serious'].includes(violation.impact));
-    const known = blocking.filter(violation => KNOWN_A11Y_RULES.has(violation.id));
-    const fresh = blocking
-      .filter(violation => !KNOWN_A11Y_RULES.has(violation.id))
-      .map(violation => `${violation.id}（${violation.nodes.length} 处）：${violation.help}`);
-    if (known.length) {
-      console.log(`[a11y 已知债务] ${path}：${known.map(violation => `${violation.id}×${violation.nodes.length}`).join(' ')}`);
-    }
-    expect(fresh, fresh.join('\n')).toEqual([]);
-  });
+for (const theme of ['light', 'dark']) {
+  for (const path of PAGES) {
+    test(`无障碍无严重问题：${path} @ ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.addInitScript(value => {
+        try { localStorage.setItem('mqkb-theme', value); } catch { /* ignore */ }
+      }, theme);
+      await page.goto(path, { waitUntil: 'load' });
+      await settleReveal(page);
+      const results = await new AxeBuilder({ page }).analyze();
+      const blocking = results.violations
+        .filter(violation => ['critical', 'serious'].includes(violation.impact))
+        .map(violation => `${violation.id}（${violation.nodes.length} 处）：${violation.help}`);
+      expect(blocking, blocking.join('\n')).toEqual([]);
+    });
+  }
 }
 
 test('三维对照工具：场景渲染且传输体积在预算内', async ({ page }) => {

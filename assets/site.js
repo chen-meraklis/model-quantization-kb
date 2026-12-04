@@ -143,7 +143,7 @@
       hdr.className = 'site-header';
       hdr.innerHTML =
         '<div class="wrap"><div class="bar">' +
-        '<a class="brand" href="index.html" aria-label="大模型量化知识库首页">' +
+        '<a class="brand" href="index.html">' +
         '<span class="mark">QK</span>' +
         '<span class="txt"><b>大模型量化知识库</b><span>Quantization Knowledge Base</span></span></a>' +
         '<nav class="nav" id="siteNav" aria-label="主导航">' +
@@ -158,7 +158,7 @@
         '<div class="ext">' +
         '<button class="icon-btn theme-btn" id="themeToggle" type="button" aria-label="切换深色主题" aria-pressed="false">' +
         '<span class="theme-icon" aria-hidden="true"></span><span class="btn-label">主题</span></button>' +
-        '<button class="icon-btn search-trigger" id="searchTrigger" type="button" aria-label="搜索全站内容">' +
+        '<button class="icon-btn search-trigger" id="searchTrigger" type="button" aria-label="搜索 Ctrl K 全站内容">' +
         ICON_SEARCH + '<span class="btn-label">搜索</span><kbd>Ctrl K</kbd></button>' +
         '<button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="展开导航菜单" ' +
         'aria-expanded="false" aria-controls="siteNav">' + ICON_MENU + ICON_CLOSE + '</button>' +
@@ -1056,6 +1056,15 @@
         if (!box) return;
         var over = box.scrollWidth - box.clientWidth > 4;
         fig.classList.toggle('is-scrollable', over);
+        if (over) {
+          if (!box.hasAttribute('tabindex')) {
+            box.setAttribute('tabindex', '0');
+            box.setAttribute('data-scroll-tab', '');
+          }
+        } else if (box.hasAttribute('data-scroll-tab')) {
+          box.removeAttribute('tabindex');
+          box.removeAttribute('data-scroll-tab');
+        }
 
         var hint = null;
         for (var i = 0; i < fig.children.length; i++) {

@@ -48,7 +48,7 @@ const STEPS = [
    risks:['OOM 或被 Killed：优先切换空闲卡、启用逐层/分布式逐层、缩小校准规模。','量化与推理对 transformers 版本要求可能不同，需分别固定。'],
    docs:[['msmodelslim quant','docs/zh/api_reference/cli/msmodelslim_quant.md'],['一键量化','docs/zh/user_guide/usage_one_click_quantization.md'],['运行资源 FAQ','docs/zh/support/faq_runtime.md']]},
 
-  {id:'s7', read:[["验收口径与独立测试集","benchmarks.html#b-eval"],["故障定位","practices.html#p4"]], no:'07', phase:'校验与优化', color:'#b26a00', title:'精度对齐校验', brief:'与浮点基线逐项对比，定位异常并判断是否达标。',
+  {id:'s7', read:[["验收口径与独立测试集","benchmarks.html#b-eval"],["故障定位","practices.html#p4"]], no:'07', phase:'校验与优化', color:'#ac6600', title:'精度对齐校验', brief:'与浮点基线逐项对比，定位异常并判断是否达标。',
    objective:['确认量化模型相对浮点基线的精度变化在验收阈值内。','用小样本伪量化快速复现 badcase，区分量化侧与部署侧问题。','形成精度报告与可追溯的逐样本输出。'],
    ops:['msmodelslim eval 做伪量化推理：仅支持 AscendV1、LLM 与多模态理解、w8a8 / c8，不适用 DiT。','部署后用 AISBench 按同数据集、同采样配置评测，与浮点基线对比。','精度异常按「定界 → 输入输出格式 → logprobs → 控制实验 → 逐层 dump 对比 → 回退处置」六步定位。','未达标进入调优：离群值抑制 → 量化策略 → 校准集 → 量化回退，或使用自动调优。'],
    cmd:'msmodelslim eval --model_type Qwen3-32B --model_path ./w8a8 \\\n  --prompt_file ./badcases.jsonl --device npu --max_new_tokens 256',
@@ -56,7 +56,7 @@ const STEPS = [
    risks:['伪量化使用 torch 小算子且逐层加载，性能不适用于大规模样本。','精度验收以数据集准确率为准；PPL 只作诊断，口径见实测页。'],
    docs:[['伪量化评测','docs/zh/user_guide/usage_fake_quant_evaluation.md'],['精度调优流程','docs/zh/user_guide/process_quantization_precision_tuning.md'],['精度异常定位','docs/zh/user_guide/process_quantization_accuracy_anomaly_locating.md']]},
 
-  {id:'s8', no:'08', phase:'校验与优化', color:'#b26a00', title:'性能优化', brief:'在精度达标前提下压缩量化耗时与显存峰值，并优化部署性能。',
+  {id:'s8', no:'08', phase:'校验与优化', color:'#ac6600', title:'性能优化', brief:'在精度达标前提下压缩量化耗时与显存峰值，并优化部署性能。',
    objective:['降低量化阶段的耗时与显存峰值，提升大模型量化成功率。','在精度与压缩率之间选择合适算法与粒度。','部署侧优化吞吐、时延与显存占用。'],
    ops:['选择 runner：layer_wise / dp_layer_wise / model_wise；auto 按设备数自动选择。','多卡 DP 或专家并行 EP；EP 下单卡显存随本地专家数近似线性下降。','算法取舍：TLQ、AutoRound、LAOS、DAOS 等含训练过程，耗时与显存显著更高。','部署侧启用图模式、张量并行、CPU-NPU 亲和绑定，并用监控工具观察。'],
    cmd:'# 多卡分布式逐层量化\nmsmodelslim quant --model_path ./base --save_path ./out \\\n  --model_type DeepSeek-V4-Flash --quant_type w8a8 --device_id 0 1 2 3',
