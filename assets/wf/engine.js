@@ -103,13 +103,32 @@
   }
 
   /* ---------------- 图表 ---------------- */
+  var CHART_KINDS = { bar: '柱状图', line: '折线图', area: '面积图', heat: '热力图', donut: '环形图' };
+
+  function chartLabel(host, spec, type) {
+    if (spec.title) return spec.title;
+    var kind = CHART_KINDS[type] || '图表';
+    var fig = host.closest ? host.closest('.wf-figure') : null;
+    var head = fig && fig.querySelector('.wf-figure-head b');
+    var title = head && head.textContent.trim();
+    if (title) return title + '（' + kind + '）';
+    var series = (spec.series || []).map(function (s) { return s.name; }).filter(Boolean);
+    var items = (spec.items || []).map(function (it) { return it.label; }).filter(Boolean);
+    var cats = spec.categories || spec.rows || spec.cols || [];
+    var parts = [];
+    if (series.length) parts.push('系列：' + series.join('、'));
+    if (items.length) parts.push('构成：' + items.join('、'));
+    if (cats.length) parts.push('分类：' + cats.slice(0, 8).join('、') + (cats.length > 8 ? ' 等' : ''));
+    if (spec.unit) parts.push('单位' + String(spec.unit).trim());
+    return parts.length ? kind + '，' + parts.join('；') : kind;
+  }
+
   function makeChart(host, spec) {
     if (!host || !spec) return null;
     host.__wfSpec = spec;
     host.classList.add('wf-chart');
     var type = spec.type || host.getAttribute('data-wf-chart') || 'bar';
-    var svg = svgEl('svg', { role: 'img' });
-    if (spec.title) svg.setAttribute('aria-label', spec.title);
+    var svg = svgEl('svg', { role: 'img', 'aria-label': chartLabel(host, spec, type) });
     var tip = document.createElement('div');
     tip.className = 'wf-tip';
     host.appendChild(svg);

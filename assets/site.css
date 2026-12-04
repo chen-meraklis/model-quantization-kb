@@ -17,11 +17,11 @@
   --accent-ink: #6b5d00;
   --info: var(--brand-2);
 
-  /* 文本层级（在白色背景上均满足 4.5:1 以上） */
+  /* 文本层级（在白色与最浅的灰底 #e6e6e6 上均满足 4.5:1 以上） */
   --ink: #191919;
   --ink-2: #3a3a3a;
   --ink-3: #626262;
-  --ink-4: #8a8a8a;
+  --ink-4: #676767;
 
   /* 表面与描边：纸白到墨色，减少彩色底 */
   --bg: #f2f2f2;
@@ -99,6 +99,10 @@ body {
 
 a { color: var(--brand); text-decoration: none; }
 a:hover { color: var(--brand-2); }
+/* 正文段落内的链接必须有不依赖颜色的区分方式 */
+main :is(p, li, td, dd, figcaption, blockquote, .rcp-benefit-note) a {
+  text-decoration: underline; text-underline-offset: 2px;
+}
 
 h1, h2, h3, h4, h5 {
   color: var(--ink); font-weight: 650; line-height: 1.32; margin: 0; letter-spacing: -.012em;
@@ -2477,7 +2481,7 @@ body[data-page="algorithms"] .reference-topic {
   --ink: #e8e8e8;
   --ink-2: #d0d0d0;
   --ink-3: #aaaaaa;
-  --ink-4: #828282;
+  --ink-4: #8a8a8a;
 
   --bg: #101112;
   --card: #191b1d;
@@ -2605,6 +2609,7 @@ body[data-page="algorithms"] .reference-topic {
 :root[data-theme="dark"] .badge.high { background: var(--red-soft); }
 :root[data-theme="dark"] .badge.purple,
 :root[data-theme="dark"] .badge.lv-tool { background: var(--purple-soft); }
+:root[data-theme="dark"] .badge.lv-ref { background: var(--surface-3); }
 :root[data-theme="dark"] .rt-variant { background: var(--purple-soft); }
 :root[data-theme="dark"] .ic.teal { background: var(--brand-3); }
 
@@ -2624,7 +2629,7 @@ body[data-page="algorithms"] .reference-topic {
   --ink: #191919;
   --ink-2: #3a3a3a;
   --ink-3: #626262;
-  --ink-4: #8a8a8a;
+  --ink-4: #676767;
   --card: #ffffff;
   --surface-2: #fafafa;
   --surface-3: #f2f2f2;

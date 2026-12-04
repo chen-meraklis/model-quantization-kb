@@ -33,12 +33,13 @@
   display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(72px, 1fr));
   min-width: 560px; align-items: stretch;
 }
-.md-matrix-grid > div { padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
-.md-matrix-grid > div:nth-child(-n+5) {
+.md-matrix-grid > .md-row { display: contents; }
+.md-matrix-grid .md-row > div { padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
+.md-matrix-grid > .md-row:first-child > div {
   background: var(--surface-2); font-size: 12px; font-weight: 650; color: var(--ink-3);
   border-bottom: 1px solid var(--line);
 }
-.md-matrix-grid > div:nth-child(5n+1) { border-right: 1px solid var(--line-2); }
+.md-matrix-grid .md-row > div:first-child { border-right: 1px solid var(--line-2); }
 .md-stage-h { text-align: center; }
 .md-algo-btn {
   appearance: none; border: 0; background: transparent; cursor: pointer; text-align: left;
@@ -158,7 +159,7 @@ body[data-page="methods"] .page-head {
   border-radius: 0;
   box-shadow: none;
 }
-.md-matrix-grid > div:nth-child(-n+5) {
+.md-matrix-grid > .md-row:first-child > div {
   background: var(--surface-inverse);
   color: #fff;
   border-bottom-color: #000;

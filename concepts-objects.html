@@ -10,7 +10,7 @@
 <meta property="og:title" content="量化对象 · 大模型量化知识库">
 <meta property="og:description" content="分清权重、激活、KV Cache 三个量化落点，以及存储与计算的区别。核心概念学习路径第 1 站。">
 <script src="assets/theme-boot.js?v=1"></script>
-<link rel="stylesheet" href="assets/site.css?v=34">
+<link rel="stylesheet" href="assets/site.css?v=35">
 <link rel="stylesheet" href="assets/concepts.css?v=14">
 </head>
 <body data-page="concepts-objects" data-crumb="量化对象">
@@ -44,7 +44,7 @@
   <button type="button" data-object-focus="kv" aria-pressed="false">KV · 缓存</button>
 </div>
 <div class="object-diagram">
-<svg viewBox="0 0 1080 470" role="img" aria-label="交互示意图展示解码过程中的三类可选量化对象：蓝色权重从静态参数库进入线性计算；青色激活在投影、注意力和后续前馈计算之间流动；紫色 K/V 写入逐步累积的缓存并在注意力计算时读取。虚线 Q 与 DQ 标记表示可选的量化与反量化位置。">
+<svg viewBox="0 0 1080 470" role="group" aria-label="交互示意图展示解码过程中的三类可选量化对象：蓝色权重从静态参数库进入线性计算；青色激活在投影、注意力和后续前馈计算之间流动；紫色 K/V 写入逐步累积的缓存并在注意力计算时读取。虚线 Q 与 DQ 标记表示可选的量化与反量化位置。">
 <defs>
 <marker id="arrowW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#2f6f9f"/></marker>
 <marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#0e7c86"/></marker>
@@ -77,13 +77,13 @@
 </g>
 
 <g font-family="inherit">
-<g class="obj obj-w object-node" data-select-object="w" tabindex="0" role="button" aria-label="高亮权重量化" filter="url(#objectShadow)">
+<g class="obj obj-w object-node" data-select-object="w" tabindex="0" role="button" filter="url(#objectShadow)">
 <rect x="205" y="52" width="145" height="58" rx="16" fill="#fff" stroke="#9cc4dc" stroke-width="1.5"/>
 <g transform="translate(229 70)" fill="none" stroke="#2f6f9f" stroke-width="2"><ellipse rx="15" ry="6" fill="#eaf4fa"/><path d="M-15 0v17c0 3.3 6.7 6 15 6s15-2.7 15-6V0"/><path d="M-15 9c0 3.3 6.7 6 15 6s15-2.7 15-6"/></g>
 <text x="265" y="76" fill="#173f5c" font-size="15" font-weight="700">权重参数</text><text x="265" y="95" fill="#688096" font-size="11">W · 静态保存</text>
 </g>
 
-<g class="obj obj-a object-node" data-select-object="a" tabindex="0" role="button" aria-label="高亮激活量化" filter="url(#objectShadow)">
+<g class="obj obj-a object-node" data-select-object="a" tabindex="0" role="button" filter="url(#objectShadow)">
 <rect x="60" y="194" width="122" height="62" rx="17" fill="#fff" stroke="#91cfD1" stroke-width="1.5"/>
 <circle cx="88" cy="220" r="12" fill="#0e7c86" opacity=".14"/><circle class="token-pulse" cx="88" cy="220" r="6" fill="#0e7c86"/>
 <path d="M104 214v12m9-18v24m9-15v6" stroke="#0e7c86" stroke-width="3" stroke-linecap="round"/>
@@ -108,7 +108,7 @@
 <text x="900" y="224" fill="#5d451b" font-size="16" font-weight="700" text-anchor="middle">O / FFN</text><text x="900" y="246" fill="#80683c" font-size="11" text-anchor="middle">更多 Linear</text>
 </g>
 
-<g class="obj obj-kv object-node cache-node" data-select-object="kv" tabindex="0" role="button" aria-label="高亮 KV 缓存量化" filter="url(#objectShadow)">
+<g class="obj obj-kv object-node cache-node" data-select-object="kv" tabindex="0" role="button" filter="url(#objectShadow)">
 <rect x="420" y="323" width="200" height="89" rx="20" fill="#fff" stroke="#c4b2df" stroke-width="1.6"/>
 <text x="520" y="347" fill="#503a78" font-size="16" font-weight="700" text-anchor="middle">KV Cache</text>
 <g transform="translate(448 362)">
@@ -175,8 +175,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=13"></script>
-<script src="assets/site.js?v=25"></script>
+<script src="assets/data.js?v=14"></script>
+<script src="assets/site.js?v=26"></script>
 <script>
 (() => {
   const figure = document.querySelector('.object-figure');

@@ -17,6 +17,25 @@
   }
   function clone(v) { return JSON.parse(JSON.stringify(v)); }
 
+  /* ---------------- 表单控件可访问名称 ---------------- */
+  var ctlSeq = 0;
+  function associateLabels(root) {
+    var fields = (root || document).querySelectorAll('.rcp-field');
+    Array.prototype.forEach.call(fields, function (field) {
+      var ctl = field.querySelector('input, select, textarea');
+      if (!ctl || ctl.closest('label')) return;
+      if (ctl.getAttribute('aria-label') || ctl.getAttribute('aria-labelledby')) return;
+      var lab = null;
+      for (var i = 0; i < field.children.length; i++) {
+        var child = field.children[i];
+        if (child.tagName === 'LABEL' && !child.getAttribute('for') && !child.contains(ctl)) { lab = child; break; }
+      }
+      if (!lab) return;
+      if (!ctl.id) ctl.id = 'rcp-ctl-' + (++ctlSeq);
+      if (!document.querySelector('label[for="' + ctl.id + '"]')) lab.setAttribute('for', ctl.id);
+    });
+  }
+
   var PHASE_COLORS = {
     transform: '#6b4c9a',
     suppress: '#0e7c86',
@@ -340,6 +359,7 @@
       '</details>';
     }
     host.innerHTML = html;
+    associateLabels(host);
   }
 
   /* ---------------- 拼图块 B：调度、校准集与协议扩展 ---------------- */
@@ -422,6 +442,7 @@
     }
 
     host.innerHTML = html;
+    associateLabels(host);
   }
 
   /* ---------------- QConfig 编辑器渲染 ---------------- */
@@ -849,6 +870,7 @@
     }).join('') + '</div>';
 
     host.innerHTML = html;
+    associateLabels(host);
   }
 
   /* ---------------- 拼图块 D：保存格式 ---------------- */
@@ -876,6 +898,7 @@
           '<input id="cliModelType" type="text" value="' + esc(state.targetModelType) + '" placeholder="Qwen3-32B"></div>' +
       '</div>';
     host.innerHTML = html;
+    associateLabels(host);
   }
 
   /* ---------------- 路径读写工具 ---------------- */
@@ -1177,7 +1200,7 @@
     var dots = '';
     for (var i = 1; i <= 5; i++) dots += '<i class="' + (i <= row.score ? 'on' : '') + '"></i>';
     return '<div class="rcp-perf-cell"><span>' + esc(row.label) + '</span>' +
-      '<div class="rcp-perf-dots" aria-label="收益潜力 ' + row.score + '/5">' + dots + '</div>' +
+      '<div class="rcp-perf-dots" role="img" aria-label="收益潜力 ' + row.score + '/5">' + dots + '</div>' +
       '<small>' + esc(row.text) + '</small></div>';
   }
 

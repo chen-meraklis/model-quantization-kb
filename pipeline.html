@@ -10,8 +10,8 @@
 <meta property="og:title" content="端到端流程 · 大模型量化知识库">
 <meta property="og:description" content="大模型量化端到端流程：需求评估、结构解析、校准集准备、风险预判、参数配置、执行、精度校验、性能优化、导出与部署验证。">
 <script src="assets/theme-boot.js?v=1"></script>
-<link rel="stylesheet" href="assets/site.css?v=34">
-<link rel="stylesheet" href="assets/pipeline.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=35">
+<link rel="stylesheet" href="assets/pipeline.css?v=3">
 </head>
 <body data-page="pipeline" data-crumb="端到端流程">
 
@@ -50,7 +50,7 @@
 
       <div class="pl-board">
         <div class="pl-canvas">
-          <svg class="pl-svg" viewBox="0 0 1120 408" role="img" aria-label="大模型量化端到端交互流程图">
+          <svg class="pl-svg" viewBox="0 0 1120 408" role="group" aria-label="大模型量化端到端交互流程图">
             <defs>
               <marker id="plAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M0,0 L10,5 L0,10 z" fill="#8ca4ba"/>
@@ -131,21 +131,21 @@
             </g>
 
             <!-- 3 个误判警示闸门 -->
-            <g class="pl-gate" data-gate="g1" tabindex="0" role="button" aria-label="常见误判：01前缺少浮点基线">
+            <g class="pl-gate" data-gate="g1" tabindex="0" role="button" aria-label="先基线：常见误判，01 前缺少浮点基线">
               <circle class="pl-gate-ring" cx="74" cy="67" r="17" fill="#fef3f2" stroke="#b42318" stroke-opacity="0"/>
               <circle cx="74" cy="67" r="13" fill="#fef3f2" stroke="#b42318" stroke-width="1.6"/>
               <text x="74" y="72" font-size="13" font-weight="700" fill="#b42318" text-anchor="middle">!</text>
               <text x="74" y="94" font-size="11" font-weight="600" fill="#b42318" text-anchor="middle">先基线</text>
             </g>
 
-            <g class="pl-gate" data-gate="g2" tabindex="0" role="button" aria-label="常见误判：05前配置过度复杂">
+            <g class="pl-gate" data-gate="g2" tabindex="0" role="button" aria-label="简起步：常见误判，05 前配置过度复杂">
               <circle class="pl-gate-ring" cx="74" cy="200" r="17" fill="#fffaf0" stroke="#b26a00" stroke-opacity="0"/>
               <circle cx="74" cy="200" r="13" fill="#fffaf0" stroke="#b26a00" stroke-width="1.6"/>
               <text x="74" y="205" font-size="13" font-weight="700" fill="#b26a00" text-anchor="middle">!</text>
               <text x="74" y="227" font-size="11" font-weight="600" fill="#b26a00" text-anchor="middle">简起步</text>
             </g>
 
-            <g class="pl-gate" data-gate="g3" tabindex="0" role="button" aria-label="常见误判：09后导出即视为可部署">
+            <g class="pl-gate" data-gate="g3" tabindex="0" role="button" aria-label="核格式：常见误判，09 后导出即视为可部署">
               <circle class="pl-gate-ring" cx="328" cy="343" r="17" fill="#f5f0ff" stroke="#6b4c9a" stroke-opacity="0"/>
               <circle cx="328" cy="343" r="13" fill="#f5f0ff" stroke="#6b4c9a" stroke-width="1.6"/>
               <text x="328" y="348" font-size="13" font-weight="700" fill="#6b4c9a" text-anchor="middle">!</text>
@@ -153,7 +153,7 @@
             </g>
 
             <!-- 10 个核心节点 -->
-            <g class="pl-node" data-step="s1" tabindex="0" role="button" aria-label="01 量化需求评估">
+            <g class="pl-node" data-step="s1" tabindex="0" role="button">
               <rect class="pl-ring" x="103" y="29" width="162" height="76" rx="12" fill="none" stroke="#0b4a7a" stroke-opacity="0"/>
               <rect class="pl-card" x="106" y="32" width="156" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="106" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
@@ -164,7 +164,7 @@
               <text x="118" y="89" font-size="11" fill="#98a2b3">定阈值与目标格式</text>
             </g>
 
-            <g class="pl-node" data-step="s2" tabindex="0" role="button" aria-label="02 待量化模型结构解析">
+            <g class="pl-node" data-step="s2" tabindex="0" role="button">
               <rect class="pl-ring" x="377" y="29" width="170" height="76" rx="12" fill="none" stroke="#0b4a7a" stroke-opacity="0"/>
               <rect class="pl-card" x="380" y="32" width="164" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="380" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
@@ -175,7 +175,7 @@
               <text x="392" y="89" font-size="11" fill="#98a2b3">核对适配器路由</text>
             </g>
 
-            <g class="pl-node" data-step="s3" tabindex="0" role="button" aria-label="03 校准数据集准备">
+            <g class="pl-node" data-step="s3" tabindex="0" role="button">
               <rect class="pl-ring" x="569" y="29" width="170" height="76" rx="12" fill="none" stroke="#0b4a7a" stroke-opacity="0"/>
               <rect class="pl-card" x="572" y="32" width="164" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="572" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
@@ -186,7 +186,7 @@
               <text x="584" y="89" font-size="11" fill="#98a2b3">严禁混入评测集</text>
             </g>
 
-            <g class="pl-node" data-step="s4" tabindex="0" role="button" aria-label="04 量化风险点预判">
+            <g class="pl-node" data-step="s4" tabindex="0" role="button">
               <rect class="pl-ring" x="761" y="29" width="170" height="76" rx="12" fill="none" stroke="#0b4a7a" stroke-opacity="0"/>
               <rect class="pl-card" x="764" y="32" width="164" height="70" rx="10" fill="#ffffff" stroke="#d0dfec"/>
               <rect x="764" y="32" width="5" height="70" rx="2.5" fill="#0b4a7a"/>
@@ -203,7 +203,7 @@
             <text x="960" y="71" font-size="11" fill="#5b7185">· 基线与阈值记录</text>
             <text x="960" y="87" font-size="11" fill="#5b7185">· 敏感层回退清单</text>
 
-            <g class="pl-node" data-step="s5" tabindex="0" role="button" aria-label="05 量化参数配置">
+            <g class="pl-node" data-step="s5" tabindex="0" role="button">
               <rect class="pl-ring" x="103" y="162" width="170" height="76" rx="12" fill="none" stroke="#0e7c86" stroke-opacity="0"/>
               <rect class="pl-card" x="106" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#c8e3e6"/>
               <rect x="106" y="165" width="5" height="70" rx="2.5" fill="#0e7c86"/>
@@ -214,7 +214,7 @@
               <text x="118" y="222" font-size="11" fill="#98a2b3">旋转 → 抑制 → 量化</text>
             </g>
 
-            <g class="pl-node" data-step="s6" tabindex="0" role="button" aria-label="06 量化执行">
+            <g class="pl-node" data-step="s6" tabindex="0" role="button">
               <rect class="pl-ring" x="295" y="162" width="170" height="76" rx="12" fill="none" stroke="#0e7c86" stroke-opacity="0"/>
               <rect class="pl-card" x="298" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#c8e3e6"/>
               <rect x="298" y="165" width="5" height="70" rx="2.5" fill="#0e7c86"/>
@@ -225,7 +225,7 @@
               <text x="310" y="222" font-size="11" fill="#98a2b3">落盘权重与描述文件</text>
             </g>
 
-            <g class="pl-node" data-step="s7" tabindex="0" role="button" aria-label="07 精度对齐校验">
+            <g class="pl-node" data-step="s7" tabindex="0" role="button">
               <rect class="pl-ring" x="553" y="162" width="170" height="76" rx="12" fill="none" stroke="#b26a00" stroke-opacity="0"/>
               <rect class="pl-card" x="556" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#ecd9b9"/>
               <rect x="556" y="165" width="5" height="70" rx="2.5" fill="#b26a00"/>
@@ -236,7 +236,7 @@
               <text x="568" y="222" font-size="11" fill="#98a2b3">逐层排查精度损失</text>
             </g>
 
-            <g class="pl-node" data-step="s8" tabindex="0" role="button" aria-label="08 性能优化">
+            <g class="pl-node" data-step="s8" tabindex="0" role="button">
               <rect class="pl-ring" x="837" y="162" width="170" height="76" rx="12" fill="none" stroke="#b26a00" stroke-opacity="0"/>
               <rect class="pl-card" x="840" y="165" width="164" height="70" rx="10" fill="#ffffff" stroke="#ecd9b9"/>
               <rect x="840" y="165" width="5" height="70" rx="2.5" fill="#b26a00"/>
@@ -252,7 +252,7 @@
             <text x="1020" y="209" font-size="11" fill="#5b7185">异常可调</text>
             <text x="1020" y="224" font-size="11" fill="#5b7185">06 并行度</text>
 
-            <g class="pl-node" data-step="s9" tabindex="0" role="button" aria-label="09 量化模型导出">
+            <g class="pl-node" data-step="s9" tabindex="0" role="button">
               <rect class="pl-ring" x="103" y="305" width="190" height="76" rx="12" fill="none" stroke="#1d7a4c" stroke-opacity="0"/>
               <rect class="pl-card" x="106" y="308" width="184" height="70" rx="10" fill="#ffffff" stroke="#c5e2d2"/>
               <rect x="106" y="308" width="5" height="70" rx="2.5" fill="#1d7a4c"/>
@@ -263,7 +263,7 @@
               <text x="118" y="365" font-size="11" fill="#98a2b3">格式随引擎唯一锁定</text>
             </g>
 
-            <g class="pl-node" data-step="s10" tabindex="0" role="button" aria-label="10 部署兼容性验证">
+            <g class="pl-node" data-step="s10" tabindex="0" role="button">
               <rect class="pl-ring" x="363" y="305" width="190" height="76" rx="12" fill="none" stroke="#1d7a4c" stroke-opacity="0"/>
               <rect class="pl-card" x="366" y="308" width="184" height="70" rx="10" fill="#ffffff" stroke="#c5e2d2"/>
               <rect x="366" y="308" width="5" height="70" rx="2.5" fill="#1d7a4c"/>
@@ -327,8 +327,8 @@
   </div>
 </footer>
 
-<script src="assets/data.js?v=13"></script>
-<script src="assets/site.js?v=25"></script>
+<script src="assets/data.js?v=14"></script>
+<script src="assets/site.js?v=26"></script>
 <script src="assets/pipeline.js?v=2"></script>
 </body>
 </html>

@@ -355,7 +355,7 @@
   color: var(--ink-3);
   line-height: 1.6;
 }
-.wf-note.is-warn { background: var(--amber-soft); border-color: #f0dcbc; color: #7a4f00; }
+.wf-note.is-warn { background: var(--amber-soft); border-color: #f0dcbc; color: var(--amber); }
 
 /* ---------------- 工具类：替代逐处写 style="" ---------------- */
 .wf-pad { padding: var(--wf-s4) var(--wf-s5) var(--wf-s5); }
