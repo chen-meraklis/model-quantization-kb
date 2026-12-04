@@ -105,6 +105,11 @@ function cleanText(value) {
   return String(value).trim();
 }
 
+// 拼接多段旁白：先去掉各段结尾的句号/分号，避免出现「。；」这类重复标点。
+function joinZh(parts) {
+  return parts.filter(Boolean).map(part => part.replace(/[。；;]+$/u, '')).join('；');
+}
+
 function formatFact(value) {
   if (Array.isArray(value)) return value.map(formatFact).filter(Boolean).join('、');
   if (value && typeof value === 'object') return Object.values(value).map(formatFact).filter(Boolean).join('、');
@@ -144,7 +149,7 @@ function roleNote(model, role) {
 function overviewNarration(model, fallback = '未提供架构说明') {
   if (!model) return fallback;
   const parts = [cleanText(model.tagline), cleanText(model.summary)].filter(Boolean);
-  if (parts.length) return parts.join('；');
+  if (parts.length) return joinZh(parts);
   const facts = roleFact(model, 'attn') || roleFact(model, 'moe');
   if (facts) return facts;
   return cleanText(model.notes) || fallback;
@@ -171,7 +176,10 @@ function targetPair(left, right, leftRole, rightRole = leftRole) {
 function dedicatedChapters(left, right) {
   const leftName = modelName(left, '原版 Transformer');
   const rightName = modelName(right, 'DeepSeek V4.1');
-  const overview = `${leftName}：${overviewNarration(left, '6 个编码层与 6 个解码层')}；${rightName}：${overviewNarration(right, '20 个因果编码层与 20 个解码层')}。沿数据流对照注意力、专家、记忆与输出。`;
+  const overview = `${joinZh([
+    `${leftName}：${overviewNarration(left, '6 个编码层与 6 个解码层')}`,
+    `${rightName}：${overviewNarration(right, '20 个因果编码层与 20 个解码层')}`,
+  ])}。沿数据流对照注意力、专家、记忆与输出。`;
   return [
     {
       id: 'workload', name: '任务', title: '架构总览', duration: 6, cues: [
@@ -229,7 +237,7 @@ function genericChapters(left, right) {
   const models = right ? [left, right] : [left].filter(Boolean);
   const roles = ROLE_ORDER.filter(role => models.some(model => roleValue(model, role)));
   const overview = models.length
-    ? models.map((model, index) => `${modelName(model, index ? '右侧模型' : '左侧模型')}：${overviewNarration(model)}`).join('；')
+    ? joinZh(models.map((model, index) => `${modelName(model, index ? '右侧模型' : '左侧模型')}：${overviewNarration(model)}`))
     : '选择模型后，将按语义角色生成架构对照。';
   const result = [{
     id: 'generic-overview', name: '总览', title: '角色对照', duration: 6,
@@ -238,7 +246,7 @@ function genericChapters(left, right) {
   for (const role of roles) {
     const meta = ROLE_META[role];
     const targets = models.map(model => roleValue(model, role));
-    const caption = models.map((model, index) => `${modelName(model, index ? '右侧模型' : '左侧模型')}：${roleNarration(model, role)}`).join('；');
+    const caption = joinZh(models.map((model, index) => `${modelName(model, index ? '右侧模型' : '左侧模型')}：${roleNarration(model, role)}`));
     result.push({
       id: `generic-${role}`, name: meta.label, title: meta.label, duration: 5,
       cues: [{ at: 0, targets, caption: `${caption}。` }],

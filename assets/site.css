@@ -1288,17 +1288,18 @@ details.fold .table-wrap { margin: 0; border: 0; border-radius: 0; box-shadow: n
 details.fold > .motion { margin: 0; padding: 14px 18px 12px; border: 0; border-radius: 0; box-shadow: none; }
 section.block > details.fold:last-child { margin-bottom: 0; }
 
-/* 27.13 窄屏：图区横滚 + 图头换行，避免正文被撑破 */
+/* 27.13 图区横滚提示：只要图区真的溢出就显示（中等宽度下 .vz.wide 也会溢出），不限屏宽 */
 .scroll-hint { display: none; }
+.is-scrollable > .scroll-hint {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin: 0 14px 10px; padding: 2px 10px;
+  border: 1px solid var(--line); border-radius: var(--pill);
+  background: var(--surface-2); color: var(--ink-4);
+  font-size: 10.5px; line-height: 1.8;
+}
+.is-scrollable > .scroll-hint::before { content: "⇆"; color: var(--brand-2); font-size: 11px; }
+/* 窄屏：图头换行 + 图区横滚，避免正文被撑破 */
 @media (max-width: 760px) {
-  .is-scrollable > .scroll-hint {
-    display: inline-flex; align-items: center; gap: 5px;
-    margin: 0 14px 10px; padding: 2px 10px;
-    border: 1px solid var(--line); border-radius: var(--pill);
-    background: var(--surface-2); color: var(--ink-4);
-    font-size: 10.5px; line-height: 1.8;
-  }
-  .is-scrollable > .scroll-hint::before { content: "⇆"; color: var(--brand-2); font-size: 11px; }
   .vz-head { padding: 11px 14px 10px; }
   .vz-sub { margin-left: 0; flex: 1 0 100%; }
   .vz-body { padding: 12px 14px 2px; }

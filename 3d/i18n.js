@@ -72,6 +72,26 @@ const LABELS = new Map([
   ['verification', '验证'],
   ['original', '原版'],
   ['transformer', 'Transformer'],
+  // 2017 Transformer 场景的原始英文标签
+  ['inputs', '输入'],
+  ['outputs', '输出'],
+  ['input embedding', '输入嵌入'],
+  ['output embedding', '输出嵌入'],
+  ['multi-head attention', '多头注意力'],
+  ['masked multi-head attention', '掩码多头注意力'],
+  ['positional encoding', '位置编码'],
+  ['add & norm', '相加与归一化'],
+  ['linear', '线性层'],
+  ['k, v', 'K、V'],
+  ['output probabilities', '输出概率'],
+  ['outputs (shifted right)', '输出（右移）'],
+  ['causal encoder · 20', '因果编码器 · 20'],
+  ['decoder · 20', '解码器 · 20'],
+]);
+
+// 结构数据里 label 为空的节点：按 id 给出中文名，避免把内部 id 直接显示在界面上。
+export const NODE_LABELS = new Map([
+  ['residual_input', '残差输入'],
 ]);
 
 const PHRASES = [
