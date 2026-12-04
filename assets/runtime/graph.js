@@ -1,4 +1,4 @@
-import { layerType, isMoe, validateGraph } from './model.js';
+import { layerType, isMoe, validateGraph } from './model.js?v=11';
 
 const descriptions = {
   input: '文本经 Tokenizer 转成 token id。Prefill 处理提示序列，Decode 在已有状态上处理新增 token。',

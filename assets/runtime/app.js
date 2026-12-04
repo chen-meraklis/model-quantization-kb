@@ -1,6 +1,6 @@
-import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js';
+import { BUILTIN_MODELS, modelFromConfig, layerGroups, layerType, isMoe } from './model.js?v=11';
 import { createGraph, layoutGraph, routeEdge } from './graph.js?v=10';
-import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js';
+import { PREVIEWS, quantFor, quantLabel, readSafetensorsHeader, validateQuantization } from './quantization.js?v=11';
 
 const element = id => document.getElementById(id);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);

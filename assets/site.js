@@ -515,11 +515,14 @@
   }
 
   function fillStats() {
-    var c = counts();
-    $$('[data-count]').forEach(function (n) {
-      var v = countValue(c, n.getAttribute('data-count') || '');
-      if (v != null) n.textContent = String(v);
-    });
+    var nodes = $$('[data-count]');
+    if (nodes.length) {
+      var c = counts();
+      nodes.forEach(function (n) {
+        var v = countValue(c, n.getAttribute('data-count') || '');
+        if (v != null) n.textContent = String(v);
+      });
+    }
     fillAxisSelect();
     fillCatSelect();
   }
@@ -1153,7 +1156,44 @@
   }
 
   /* ---------------- 全站搜索 ---------------- */
-  var SEARCH = { index: null, open: false, sel: 0, items: [] };
+  var SEARCH = { index: null, ready: null, open: false, sel: 0, items: [] };
+
+  /* 搜索索引要读 RAW / STEPS / TERMS，但多数页面不再静态引入数据脚本。
+     首次打开搜索时按需注入；版本号由 scripts/sync-versions.mjs 统一维护。 */
+  var LAZY_DATA = {
+    data: 'assets/data.js?v=15',
+    glossary: 'assets/glossary-data.js?v=1'
+  };
+  var lazyScripts = {};
+
+  function loadScript(src) {
+    if (lazyScripts[src]) return lazyScripts[src];
+    lazyScripts[src] = new Promise(function (resolve, reject) {
+      var node = document.createElement('script');
+      node.src = src;
+      node.onload = function () { resolve(); };
+      node.onerror = function () { reject(new Error('无法加载 ' + src)); };
+      document.head.appendChild(node);
+    });
+    return lazyScripts[src];
+  }
+
+  function ensureSearchData() {
+    var need = [];
+    if (!window.RAW) need.push(LAZY_DATA.data);
+    if (!window.TERMS) need.push(LAZY_DATA.glossary);
+    if (!need.length) return Promise.resolve();
+    return Promise.all(need.map(loadScript)).catch(function () {
+      /* 加载失败时降级为只索引页面与工具，不阻断搜索面板 */
+    });
+  }
+
+  function searchReady() {
+    if (!SEARCH.ready) {
+      SEARCH.ready = ensureSearchData().then(function () { buildSearchIndex(); });
+    }
+    return SEARCH.ready;
+  }
 
   function buildSearchIndex() {
     if (SEARCH.index) return SEARCH.index;
@@ -1223,28 +1263,30 @@
   function renderResults(q) {
     var host = el('cmdkResults');
     if (!host) return;
-    var list = searchRank(q);
-    SEARCH.items = list;
-    SEARCH.sel = 0;
-    if (!list.length) {
-      host.innerHTML = '<div class="cmdk-empty">没有匹配结果，换个关键词试试。</div>';
-      return;
-    }
-    var html = '', group = '';
-    // 有查询时结果按相关度排序，不再插入分组标题（右侧标签已标明类型）
-    var showGroups = !q;
-    list.forEach(function (x, i) {
-      if (showGroups && x.g !== group) {
-        group = x.g;
-        html += '<div class="cmdk-group">' + esc(group) + '</div>';
+    searchReady().then(function () {
+      var list = searchRank(q);
+      SEARCH.items = list;
+      SEARCH.sel = 0;
+      if (!list.length) {
+        host.innerHTML = '<div class="cmdk-empty">没有匹配结果，换个关键词试试。</div>';
+        return;
       }
-      html += '<a class="cmdk-item" role="option" href="' + esc(x.href) + '" data-i="' + i + '"' +
-        ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
-        '<span class="ci-main"><b>' + esc(x.t) + '</b><span>' + esc(x.s || '') + '</span></span>' +
-        '<span class="ci-meta">' + esc(x.g) + '</span></a>';
+      var html = '', group = '';
+      // 有查询时结果按相关度排序，不再插入分组标题（右侧标签已标明类型）
+      var showGroups = !q;
+      list.forEach(function (x, i) {
+        if (showGroups && x.g !== group) {
+          group = x.g;
+          html += '<div class="cmdk-group">' + esc(group) + '</div>';
+        }
+        html += '<a class="cmdk-item" role="option" href="' + esc(x.href) + '" data-i="' + i + '"' +
+          ' aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
+          '<span class="ci-main"><b>' + esc(x.t) + '</b><span>' + esc(x.s || '') + '</span></span>' +
+          '<span class="ci-meta">' + esc(x.g) + '</span></a>';
+      });
+      host.innerHTML = html;
+      host.scrollTop = 0;
     });
-    host.innerHTML = html;
-    host.scrollTop = 0;
   }
 
   function moveSelection(step) {
@@ -1337,9 +1379,9 @@
   /* ---------------- 启动 ---------------- */
   /* 新手术语提示：.qt[data-term] 悬浮 / 点击 / 聚焦气泡，释义来自 window.GLOSS */
   function mountTermTips() {
-    var gloss = window.GLOSS || {};
     var nodes = document.querySelectorAll('.qt[data-term]');
     if (!nodes.length) return;
+    var gloss = window.GLOSS || {};
     var pop = document.createElement('div');
     pop.className = 'qt-pop';
     pop.id = 'qt-pop';

@@ -1,5 +1,5 @@
-import { quantFor } from './quantization.js';
-import evidence from './model-evidence.js';
+import { quantFor } from './quantization.js?v=11';
+import evidence from './model-evidence.js?v=11';
 
 export const QWEN38 = {
   id: 'qwen38', name: 'Qwen3.8-Flash-Next', family: 'qwen38', repeat: 12,

@@ -27,6 +27,7 @@ const pages = tracked.filter(file => file.endsWith('.html'));
 const context = { window: {} };
 vm.createContext(context);
 vm.runInContext(readFileSync(path.join(root, 'assets/data.js'), 'utf8'), context);
+vm.runInContext(readFileSync(path.join(root, 'assets/glossary-data.js'), 'utf8'), context);
 const entries = context.window.RAW;
 const steps = context.window.STEPS;
 const strip = html => html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -98,6 +99,42 @@ for (const [file, document] of documents) {
   for (const match of document.html.matchAll(/\b(?:href|src)=["']([^"']+)["']/g)) {
     checkLink(file, match[1]);
     if (/^https:\/\//.test(match[1])) checkSource(file, match[1]);
+  }
+}
+
+/* 页面样板约束：17 个真实页面（带 data-page）的 head / footer 结构与版本号引用必须一致。
+   样板本身保持手写，这里只防漂移；版本号数值由 scripts/sync-versions.mjs --check 负责。 */
+const assetVersions = JSON.parse(readFileSync(path.join(root, 'scripts/asset-versions.json'), 'utf8'));
+const HEAD_BOILERPLATE = [
+  '<meta charset="utf-8">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1">',
+  '<link rel="icon" href="assets/favicon.svg',
+  '<meta property="og:type" content="website">',
+  '<script src="assets/theme-boot.js?v=',
+  '<link rel="stylesheet" href="assets/site.css?v='
+];
+const FOOTER_NOTES = new Set([
+  '内容整理自公开技术资料与开源实现；量化示例与部署约束以昇腾 / msmodelslim 为主要参考，其他生态以对应版本文档为准。',
+  '内容整理自公开技术资料与开源实现；具体行为以对应版本文档为准。',
+  '数据引自公开技术资料与公开最佳实践；复现时请沿用原文配置。',
+  '条目整理自公开技术资料与开源实现；具体行为以对应版本文档为准。'
+]);
+const attr = (html, pattern) => html.match(pattern)?.[1] ?? '';
+for (const [file, document] of documents) {
+  if (file.includes('/') || !document.html.includes('data-page="')) continue;
+  const head = document.html.match(/<head>([\s\S]*?)<\/head>/i)?.[1] || '';
+  for (const line of HEAD_BOILERPLATE) if (!head.includes(line)) errors.push(`${file}: head 缺少固定样板 ${line}`);
+  const title = attr(head, /<title>([\s\S]*?)<\/title>/i);
+  const description = attr(head, /<meta name="description" content="([^"]*)"/i);
+  if (attr(head, /<meta property="og:title" content="([^"]*)"/i) !== title) errors.push(`${file}: og:title 与 title 不一致`);
+  if (attr(head, /<meta property="og:description" content="([^"]*)"/i) !== description) errors.push(`${file}: og:description 与 description 不一致`);
+  const foot = document.html.match(/<footer class="site-foot">([\s\S]*?)<\/footer>/i)?.[1] || '';
+  if (!/<div class="wrap">/.test(foot)) errors.push(`${file}: footer 缺少 div.wrap（mountPageNav 依赖）`);
+  const firstCol = foot.match(/<div class="fcol">([\s\S]*?)<\/div>/i)?.[1] || '';
+  const note = strip(firstCol.replace(/<b>[\s\S]*?<\/b>/i, ''));
+  if (!FOOTER_NOTES.has(note)) errors.push(`${file}: footer 首列文案不在白名单内 → ${note}`);
+  for (const match of document.html.matchAll(/\b(?:href|src)=["'](assets\/[^"']+?)\?v=\d+["']/g)) {
+    if (!assetVersions[match[1]]) errors.push(`${file}: ${match[1]} 未登记在 scripts/asset-versions.json`);
   }
 }
 const entryIds = new Set(entries.map(entry => entry.id));

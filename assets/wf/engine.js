@@ -3,7 +3,7 @@
    目标：把「图表 / 动效」从每页手写 canvas 降级成一段声明式 HTML。
 
    用法（在 <head> 里 defer 引入，随后任意位置声明即可）：
-     <script src="assets/wf/engine.js" defer></script>
+     <script src="assets/wf/engine.js?v=2" defer></script>
 
      <figure class="wf-figure">
        <div class="wf-figure-head"><b>标题</b><small>副标题</small></div>
