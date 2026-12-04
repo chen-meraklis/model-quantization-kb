@@ -174,7 +174,7 @@ function addLabel(view,text,point,className,action) {
   const label={view,el:element,point:new THREE.Vector3(...point),opacity:1};
   view.labels.push(label); return label;
 }
-function instances(parent,count,view) {
+function instances(parent,count) {
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.26,roughness:.33,transparent:true});
   const mesh=new THREE.InstancedMesh(cubeGeometry,mat,count);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled=false; parent.add(mesh);
@@ -194,8 +194,8 @@ function makeInterior(view,node) {
   const detail={node,group,objects:[],zoom:0,opacity:1,metric:null,label:null};
   const tint=view.model.accent, count=v=>Math.max(1,Math.min(128,v));
   if(['attention','cross'].includes(node.part)) {
-    detail.cells=instances(group,256,view); detail.objects.push(detail.cells);
-    detail.heads=instances(group,count(view.model.facts.heads||8),view);
+    detail.cells=instances(group,256); detail.objects.push(detail.cells);
+    detail.heads=instances(group,count(view.model.facts.heads||8));
     const heads=count(view.model.facts.heads||8);
     for(let i=0;i<heads;i++)setInstance(detail.heads,i,[(i%8-3.5)*.3,1.65+Math.floor(i/8)*.13,.2],[.2,.07,.28],tint);
     finishInstances(detail.heads); detail.objects.push(detail.heads);
@@ -203,26 +203,26 @@ function makeInterior(view,node) {
   } else if(node.part==='ffn') {
     const experts=node.dense?32:count(view.model.facts.routedExperts||32);
     detail.sharedCount=node.dense?0:(view.model.facts.sharedExperts||0);
-    detail.experts=instances(group,experts+detail.sharedCount,view); detail.expertCount=experts;
+    detail.experts=instances(group,experts+detail.sharedCount); detail.expertCount=experts;
     detail.objects.push(detail.experts);
   } else if(node.part==='residual'||node.part==='embedding') {
-    detail.vector=instances(group,node.part==='embedding'?64:count((view.model.facts.residualStreams||1)*8),view);detail.objects.push(detail.vector);
+    detail.vector=instances(group,node.part==='embedding'?64:count((view.model.facts.residualStreams||1)*8));detail.objects.push(detail.vector);
   } else if(node.part==='memory'||node.part==='hidden') {
-    detail.banks=instances(group,node.id==='global_kv'?4:6,view);detail.objects.push(detail.banks);
+    detail.banks=instances(group,node.id==='global_kv'?4:6);detail.objects.push(detail.banks);
   } else if(node.part==='vision') {
-    detail.patches=instances(group,81,view);detail.objects.push(detail.patches);
+    detail.patches=instances(group,81);detail.objects.push(detail.patches);
   } else if(node.part==='engram') {
-    detail.slots=instances(group,48,view);detail.objects.push(detail.slots);
+    detail.slots=instances(group,48);detail.objects.push(detail.slots);
   } else if(node.part==='speed') {
-    detail.drafts=instances(group,5,view);detail.objects.push(detail.drafts);
+    detail.drafts=instances(group,5);detail.objects.push(detail.drafts);
   } else if(node.part==='indexer') {
-    detail.pool=instances(group,64,view);detail.objects.push(detail.pool);
+    detail.pool=instances(group,64);detail.objects.push(detail.pool);
   } else if(node.part==='head') {
-    detail.distribution=instances(group,16,view);detail.objects.push(detail.distribution);
+    detail.distribution=instances(group,16);detail.objects.push(detail.distribution);
   } else if(node.part==='position') {
     for(let i=0;i<4;i++)line(group,Array.from({length:65},(_,j)=>[(j/64-.5)*2.8,positionalValue(j/64*64,i)*.5,(i-1.5)*.15]),palette.purple,.5);
   } else {
-    detail.generic=instances(group,12,view);detail.objects.push(detail.generic);
+    detail.generic=instances(group,12);detail.objects.push(detail.generic);
   }
   detail.shell=[];
   view.root.traverse(object=>{if(object.userData.component_id===node.id)object.traverse(child=>{if(child.isMesh)detail.shell.push(child);});});

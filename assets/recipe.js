@@ -9,8 +9,6 @@
   var PRESETS = window.RECIPE_PRESETS || [];
   if (!SCHEMA || !PRESETS.length) return;
 
-  function $(s, r) { return (r || document).querySelector(s); }
-  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function el(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -1277,8 +1275,8 @@
     if (s === '') return '""';
     if (/^(true|false|null|yes|no|on|off|~)$/i.test(s) ||
       /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(s) ||
-      /^[*&!%@`|>{\['"]/.test(s) ||
-      /[:#,\[\]{}\n\r]/.test(s) ||
+      /^[*&!%@`|>{['"]/.test(s) ||
+      /[:#,[\]{}\n\r]/.test(s) ||
       /^\s|\s$/.test(s)) {
       return '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r') + '"';
     }
@@ -1439,9 +1437,9 @@
     return src.split('\n').map(function (line) {
       var out = esc(line);
       if (/^\s*#/.test(line)) return '<span class="tok-com">' + out + '</span>';
-      out = out.replace(/^(\s*(?:-\s+)?)([\w.\-]+)(\s*:)(.*)$/, function (_, pre, k, col, rest) {
+      out = out.replace(/^(\s*(?:-\s+)?)([\w.-]+)(\s*:)(.*)$/, function (_, pre, k, col, rest) {
         var r = rest
-          .replace(/(&amp;[\w\-]+|\*[\w\-]+)/g, '<span class="tok-anchor">$1</span>')
+          .replace(/(&amp;[\w-]+|\*[\w-]+)/g, '<span class="tok-anchor">$1</span>')
           .replace(/(&quot;[^&]*?&quot;)/g, '<span class="tok-str">$1</span>')
           .replace(/(^|\s)(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)(?=$|\s)/gi, '$1<span class="tok-num">$2</span>')
           .replace(/(^|\s)(true|false|null)(?=$|\s)/gi, '$1<span class="tok-fn">$2</span>');
@@ -2001,7 +1999,7 @@
           var raw = t.value.trim();
           if (!raw) { delByPath(state.recipe, qext + '.ext'); updateOutput(); }
           else {
-            try { setByPath(state.recipe, qext + '.ext', JSON.parse(raw)); updateOutput(); } catch (err) { }
+            try { setByPath(state.recipe, qext + '.ext', JSON.parse(raw)); updateOutput(); } catch { }
           }
         }
       });
@@ -2066,7 +2064,7 @@
       } else {
         var ta = document.createElement('textarea');
         ta.value = txt; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (e) { }
+        try { document.execCommand('copy'); } catch { }
         document.body.removeChild(ta); ok();
       }
     }
@@ -2099,7 +2097,7 @@
     try {
       var qp = new URLSearchParams(location.search).get('preset');
       if (qp && PRESETS.some(function (p) { return p.id === qp; })) initialPreset = qp;
-    } catch (e) { }
+    } catch { }
     loadPreset(initialPreset);
   }
 

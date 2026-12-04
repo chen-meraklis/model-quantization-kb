@@ -177,7 +177,6 @@
     var sVal = svg.append('text').attr('x', 316).attr('y', 288).attr('font-size', 10)
       .attr('fill', '#98a2b3');
 
-    var randDots = makeRand(7788);
     var dotSel = dots.selectAll('circle').data(data).enter().append('circle')
       .attr('r', 2.5).attr('fill', '#0e7c86').attr('opacity', 0.8)
       .attr('cx', function (d) { return x(d); });
@@ -331,7 +330,7 @@
       });
     });
 
-    var ringSel = ringLayer.selectAll('circle').data(allDots).enter().append('circle')
+    ringLayer.selectAll('circle').data(allDots).enter().append('circle')
       .attr('r', 3.6).attr('fill', 'none').attr('stroke', '#0b4a7a')
       .attr('stroke-width', 1.2).attr('opacity', 0.65)
       .attr('cx', function (d) { return x(d.v); })

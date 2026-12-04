@@ -18,7 +18,7 @@
   function readJson(id) {
     var node = el(id);
     if (!node) return null;
-    try { return JSON.parse(node.textContent); } catch (e) { return null; }
+    try { return JSON.parse(node.textContent); } catch { return null; }
   }
 
   /* ---------------- md2 补偿位置点阵 ---------------- */

@@ -10,7 +10,7 @@
   function stored() {
     try {
       return localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || '';
-    } catch (e) { return ''; }
+    } catch { return ''; }
   }
   function system() { return media && media.matches ? 'dark' : 'light'; }
   function apply(theme, persist) {
@@ -21,7 +21,7 @@
       try {
         localStorage.setItem(KEY, theme);
         localStorage.setItem(LEGACY_KEY, theme);
-      } catch (e) { /* ignore */ }
+      } catch { /* ignore */ }
     }
     document.dispatchEvent(new CustomEvent('mqkb-themechange', { detail: { theme: theme } }));
   }

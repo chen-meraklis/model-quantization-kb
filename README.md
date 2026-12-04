@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-需要 Node.js 18 或以上版本。
+需要 Node.js 22.22.2 或以上版本（开发工具链里的 stylelint 18 要求该最低版本；站点本身对运行时没有更高要求）。
 
 ```powershell
 # 方式一：直接运行启动脚本（Windows）
@@ -65,8 +65,13 @@ node serve.mjs 8123
 ## 开发与校验
 
 ```powershell
-npm test         # 三维模型/导览测试与全站内容审计
+npm install      # 首次需要安装开发依赖
+npm test         # ESLint / Stylelint / html-validate + 三维模型与导览测试 + 全站内容审计
+npm run test:e2e # Playwright 冒烟与无障碍扫描（首次需 npx playwright install chromium）
+npm run format   # 可选：Prettier 格式化，尚未纳入 CI 门禁
 ```
+
+`npm run test:e2e` 会自动拉起 `serve.mjs`，检查各页面加载无报错、无横向溢出、favicon 可用，并对三维对照工具检查 WebGL 渲染与传输体积预算。无障碍扫描对已知债务只报告不阻断，出现新的严重/关键规则即失败，清单见 `tests/e2e/smoke.spec.mjs`。
 
 `docs/` 下记录了内容归属、页面分区与可视化约定，修改页面前可先阅读。
 
