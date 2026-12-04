@@ -34,6 +34,10 @@
 
   function bitName(bytes) { return BIT_NAME[bytes] || String(bytes); }
 
+  function textWidth(node) {
+    try { return node.getComputedTextLength(); } catch (e) { return 0; }
+  }
+
   function create(root, options) {
     if (!root) return null;
     options = options || {};
@@ -112,6 +116,16 @@
         x: X1, y: 16, 'text-anchor': 'end', 'font-size': 10.5, fill: '#98a2b3'
       }, 'GB'));
 
+      // 记录文字占位，参考线穿过时在此处断开，避免虚线压住读数。
+      var labelBoxes = [];
+
+      function refLine(x, y1, y2) {
+        return svgEl('line', {
+          x1: x, x2: x, y1: y1, y2: y2,
+          stroke: '#b42318', 'stroke-width': 1.2, 'stroke-dasharray': '4 4'
+        });
+      }
+
       function row(spec, i) {
         var y = top + i * rowH;
         var barY = y + 4;
@@ -166,6 +180,7 @@
           }, '省 ' + gbText(saved) + ' GB'));
         }
         svg.appendChild(total);
+        labelBoxes.push({ x0: endX + 8, x1: endX + 8 + textWidth(total), y0: barY + 5, y1: barY + 22 });
 
         var note = svgEl('text', { x: X0, y: barY + barH + 16, 'font-size': 12.5 });
         parts.forEach(function (p, idx) {
@@ -173,6 +188,7 @@
           note.appendChild(svgEl('tspan', { fill: fill, dx: idx === 0 ? 0 : 12 }, p.name + ' ' + gbText(p.gb)));
         });
         svg.appendChild(note);
+        labelBoxes.push({ x0: X0, x1: X0 + textWidth(note), y0: barY + barH + 5, y1: barY + barH + 21 });
       }
 
       row({ label: 'FP16 参照', pack: base, current: false }, 0);
@@ -180,10 +196,17 @@
 
       if (48 * pxPerGB <= axisW) {
         var lineX = xOf(48);
-        svg.appendChild(svgEl('line', {
-          x1: lineX, x2: lineX, y1: 22, y2: top + (n - 1) * rowH + 30,
-          stroke: '#b42318', 'stroke-width': 1.2, 'stroke-dasharray': '4 4'
-        }));
+        var lineTop = 22, lineBottom = top + (n - 1) * rowH + 30;
+        var cuts = labelBoxes
+          .filter(function (box) { return lineX > box.x0 - 4 && lineX < box.x1 + 4; })
+          .map(function (box) { return [box.y0, box.y1]; })
+          .sort(function (a, b) { return a[0] - b[0]; });
+        var cursor = lineTop;
+        cuts.forEach(function (cut) {
+          if (cut[0] > cursor) svg.appendChild(refLine(lineX, cursor, cut[0]));
+          cursor = Math.max(cursor, cut[1]);
+        });
+        if (cursor < lineBottom) svg.appendChild(refLine(lineX, cursor, lineBottom));
         svg.appendChild(svgEl('text', {
           x: lineX > X1 - 110 ? lineX - 6 : lineX + 6,
           y: 30,

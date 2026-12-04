@@ -1,4 +1,4 @@
-import * as THREE from './vendor/build/three.module.js';
+import * as THREE from './vendor/build/three.module.min.js';
 
 const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
 const COLORS = {attention:0xecb85f, ffn:0x64b4d5, residual:0xd5d09a, embedding:0xd98f9f, head:0xa1a5df, memory:0x69cbb7, auxiliary:0xbb91cc, frame:0x6e899a, flow:0x9ebdd0};

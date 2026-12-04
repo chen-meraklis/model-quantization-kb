@@ -5,7 +5,7 @@ import {attentionSpec, accessCell, positionalValue, toyLogits, softmax} from './
 import {MODELS, getModel, DEFAULTS} from './models/registry.js';
 import {blueprintFor, prepareGraph} from './models/blueprints.js';
 import {legendHTML, quantInfoFor} from './quant.js';
-import {zhLabel} from './i18n.js';
+import {NODE_LABELS, zhLabel} from './i18n.js';
 import {chapters, duration as storyDuration, storyPosition, StoryClock, setComparison, setQuantTour} from './story.mjs';
 import {buildCameraPaths, sampleCameraPath} from './camera-path.mjs';
 import {buildArchitecture, disposeScene} from './scene.js';
@@ -13,8 +13,8 @@ import {buildArchitecture, disposeScene} from './scene.js';
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const motionAllowed = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = {era:0, time:0, playing:motionAllowed, pace:1, n:4096, ready:false, selected:null, quant:false, single:false, loading:0, error:false};
-const story = {active:false, clock:new StoryClock(), paths:null, blend:null, cueKey:null, chapterButtons:[], resumeAfterDialog:false};
+const state = {era:0, time:0, playing:motionAllowed, pace:1, n:4096, ready:false, selected:null, quant:false, single:false, autoSingle:true, loading:0, error:false};
+const story = {active:false, clock:new StoryClock(), paths:null, blend:null, cueKey:null, chapterButtons:[], resumeAfterDialog:false, playIcon:null};
 const palette = {idle:0x365164, purple:0xc093dd, blue:0x70adf0, red:0xef7d80};
 const icons = {play:'<path d="m8 5 11 7-11 7z"/>', pause:'<path d="M9 5v14M15 5v14"/>', replay:'<path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/>'};
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
@@ -73,7 +73,10 @@ function loadGlb(name) {
   return glbTemplates.get(name);
 }
 
-const isSingle = () => !story.active && (state.single || width < 980);
+// 窄屏默认单模型；用户点过「对照 / 单模型」后以用户选择为准，不再随宽度强制切换。
+const isSingle = () => !story.active && (state.autoSingle ? width < 980 : state.single);
+const clock = value => `${Math.floor(value/60)}:${String(value%60).padStart(2,'0')}`;
+const nodeName = node => zhLabel(node.label) || NODE_LABELS.get(node.id) || (node.part === 'position' ? '位置编码' : node.id);
 const viewport = view => ({x:isSingle()?0:view.side*width/2, w:isSingle()?width:width/2, show:!isSingle()||view.side===state.era});
 const views = [0,1].map(side => {
   const scene = new THREE.Scene();
@@ -223,7 +226,9 @@ function makeInterior(view,node) {
   }
   detail.shell=[];
   view.root.traverse(object=>{if(object.userData.component_id===node.id)object.traverse(child=>{if(child.isMesh)detail.shell.push(child);});});
-  detail.label=addLabel(view,zhLabel(node.label)||node.id,[node.x,node.y,1.65],'component',()=>focus(view,node));
+  // 位置编码块在结构数据里另有文字标签（*_position_label），这里留空避免重复；其余空标签节点按 id 查中文名。
+  const labelText=zhLabel(node.label)||NODE_LABELS.get(node.id)||'';
+  detail.label=addLabel(view,labelText,[node.x,node.y,1.65],'component',labelText?()=>focus(view,node):null);
   detail.label.node=node; detail.label.el.dataset.component=node.id;
   detail.metric=addLabel(view,'',[node.x,node.y+2.6,2.7],'metric side-'+view.side);detail.metric.opacity=0;detail.metric.owner=detail;
   detail.label.el.style.setProperty('--q-ink',quantInfoFor(node).ink);
@@ -309,7 +314,7 @@ function moveToComponents(nodes,side,animate=true) {
     const d=Math.max(9,2.4/(Math.tan(Math.PI/10)*aspect));return new THREE.Vector3(d*.12,d*.09,d);
   });
   cameraTo(targets,offsets,animate);
-  const node=nodes[side];$('#selection-name').textContent=node?`${node.branch?zhLabel(node.branch)+' · ':''}${zhLabel(node.label)||node.id}`:'';$('#selection').hidden=!node;
+  const node=nodes[side];$('#selection-name').textContent=node?`${node.branch?zhLabel(node.branch)+' · ':''}${nodeName(node)}`:'';$('#selection').hidden=!node;
 }
 function focus(view,node) {
   interruptStory();
@@ -355,7 +360,7 @@ function metricFor(view,node) {
   if(node.part==='indexer')return `${f.topk||f.candidatePool||0}<small>选中条目</small>`;
   if(node.part==='head')return `${(f.vocab||0).toLocaleString('en-US')}<small>词表条目</small>`;
   if(node.part==='position')return 'RoPE / 正弦<small>位置编码</small>';
-  return zhLabel(node.label)||node.id;
+  return nodeName(node);
 }
 function tickInterior(view,detail) {
   const {node,group}=detail,tint=state.quant?quantInfoFor(node).color:view.model.accent,step=Math.floor(state.time*.65),pos=new THREE.Vector3(node.x,node.y,.7);
@@ -452,6 +457,11 @@ function updateLabels() {
     }
   }
 }
+function syncDuration() {
+  const total=Math.ceil(storyDuration);
+  $('#story-duration').textContent=clock(total);
+  if(!story.active)$('#story-time').textContent=`0:00 / ${clock(total)}`;
+}
 function updateStoryModels() {
   views.forEach((view,index)=>{const el=$(`[data-story-model="${index}"]`);el.replaceChildren();const small=document.createElement('small');small.textContent=view.model.year;el.append(small,document.createTextNode(view.model.short));});
 }
@@ -468,7 +478,7 @@ function updateChrome() {
   $('#app-title').textContent=heading;document.title=`${heading} · 模型量化知识库`;
   document.documentElement.style.setProperty('--old','#'+new THREE.Color(left.accent).getHexString());document.documentElement.style.setProperty('--new','#'+new THREE.Color(right.accent).getHexString());
   views.forEach((view,index)=>{const pick=$(`.model-pick[data-era="${index}"]`);pick.querySelector('.year').textContent=view.model.year;pick.querySelector('strong').textContent=view.model.name;pick.querySelector('.count').textContent=view.model.tagline;pick.querySelector('select').value=view.model.id;});
-  updateStoryModels();setComparison(storyModel(views[0]),storyModel(views[1]));rebuildChapters();refreshSources();
+  updateStoryModels();setComparison(storyModel(views[0]),storyModel(views[1]));rebuildChapters();refreshSources();syncDuration();
   if(story.active){story.paths=buildCameraPaths(views.map(v=>v.data),isSingle()?width*2:width,height);}
 }
 function bindPickers() {
@@ -498,11 +508,12 @@ function updateStoryCamera(now) {
   syncing=false;if(blend===1)story.blend=null;
 }
 function updateStoryTransport(position=storyPosition(story.clock.time)) {
+  const iconName=position.complete?'replay':story.clock.playing?'pause':'play';
   const label=position.complete?'重新播放导览':story.clock.playing?'暂停导览':'继续导览';
-  if($('#story-play').getAttribute('aria-label')!==label){$('#story-play').innerHTML=icon(position.complete?'replay':story.clock.playing?'pause':'play');$('#story-play').setAttribute('aria-label',label);$('#story-play').title=label;}
+  if(story.playIcon!==iconName){story.playIcon=iconName;$('#story-play').innerHTML=icon(iconName);$('#story-play').setAttribute('aria-label',label);$('#story-play').title=label;}
   $('#story-previous').disabled=story.clock.time===0;$('#story-next').disabled=position.complete;
-  const seconds=Math.floor(position.time),total=Math.ceil(storyDuration),time=value=>`${Math.floor(value/60)}:${String(value%60).padStart(2,'0')}`;
-  $('#story-time').textContent=`${time(seconds)} / ${time(total)}`;
+  const seconds=Math.floor(position.time),total=Math.ceil(storyDuration);
+  $('#story-time').textContent=`${clock(seconds)} / ${clock(total)}`;
   story.chapterButtons.forEach((button,index)=>{const chapter=chapters[index];button.style.setProperty('--progress',Math.max(0,Math.min(1,(position.time-chapter.start)/chapter.duration)));if(index===position.index)button.setAttribute('aria-current','step');else button.removeAttribute('aria-current');});
 }
 function startStory() {
@@ -551,7 +562,7 @@ $('#home').onclick=$('#selection').onclick=()=>story.active?stopStory():home();
 $('#play').onclick=()=>{state.playing=!state.playing;updatePlay();};
 $('#context').oninput=event=>{state.n=2**+event.target.value;$('#context-value').textContent=format(state.n)+' tokens';};
 $('#pace').onchange=event=>state.pace=+event.target.value;
-$('#layout-toggle').onclick=()=>{state.single=!state.single;syncViewport();resize();updateChrome();};
+$('#layout-toggle').onclick=()=>{state.single=!isSingle();state.autoSingle=false;syncViewport();resize();updateChrome();};
 $('#quant-toggle').onclick=()=>{
   state.quant=!state.quant;document.body.classList.toggle('quant-mode',state.quant);$('#quant-toggle').setAttribute('aria-pressed',String(state.quant));$('#quant-legend').hidden=!state.quant;
   views.forEach(paintQuant);setQuantTour(state.quant);updateChrome();if(story.active){story.blend={start:performance.now(),starts:views.map(v=>({target:v.controls.target.clone(),position:v.camera.position.clone()}))};story.clock.seek(0,performance.now());story.clock.play(performance.now());story.paths=buildCameraPaths(views.map(v=>v.data),isSingle()?width*2:width,height);applyStoryCue(storyPosition(0));updateStoryTransport();}
@@ -570,7 +581,7 @@ document.addEventListener('keydown',event=>{
   if(pan[event.key]){event.preventDefault();keyboardPan(...pan[event.key],event.shiftKey);}else if(['+','=','-','_'].includes(event.key)){event.preventDefault();keyboardZoom(['+','='].includes(event.key)?1:-1,event.shiftKey);}else if(event.code==='Space'&&document.activeElement.tagName!=='BUTTON'){event.preventDefault();state.playing=!state.playing;updatePlay();}
 });
 document.addEventListener('visibilitychange',()=>story.clock.resetVisibility());
-updatePlay();
+updatePlay();syncDuration();
 Promise.all(views.map((view,index)=>applyModel(view,DEFAULTS[index]))).catch(()=>{});
 let before=performance.now();
 function frame(now) {
@@ -580,7 +591,7 @@ function frame(now) {
     if((story.active?story.clock.playing:state.playing)&&!document.hidden)state.time+=dt*(story.active?1:state.pace);
     if(transition){const t=Math.min(1,(now-transition.time)/1000),s=t*t*(3-2*t);syncing=true;views.forEach((view,index)=>{view.controls.target.lerpVectors(transition.starts[index].t,transition.targets[index],s);view.camera.position.lerpVectors(transition.starts[index].p,transition.targets[index].clone().add(transition.offsets[index]),s);view.controls.update();});syncing=false;if(t===1)transition=null;}
     for(const view of views){findHot(view);flow(view);view.components.forEach(detail=>tickInterior(view,detail));const fade=1-(story.active?(view.storyFocus??0)*.93:(view.hot?.zoom??0)*.72);view.root.traverse(object=>{if(/^(wire_|arrow_|repeat_)/.test(object.name)&&object.userData.initialOpacity!==undefined)object.material.opacity=object.userData.initialOpacity*fade;});view.flow.material.opacity=fade;if(!story.active)view.controls.update();}
-    const active=views[state.era].hot;$('#selection').hidden=story.active||!(active&&active.zoom>.55);if(active)$('#selection-name').textContent=`${active.node.branch?zhLabel(active.node.branch)+' · ':''}${zhLabel(active.node.label)||active.node.id}`;
+    const active=views[state.era].hot;$('#selection').hidden=story.active||!(active&&active.zoom>.55);if(active)$('#selection-name').textContent=`${active.node.branch?zhLabel(active.node.branch)+' · ':''}${nodeName(active.node)}`;
     updateLabels();renderer.setScissorTest(false);renderer.clear();renderer.setScissorTest(true);
     for(const view of views){const vp=viewport(view);if(!vp.show)continue;renderer.setViewport(vp.x,0,vp.w,height);renderer.setScissor(vp.x,0,vp.w,height);renderer.render(view.scene,view.camera);}renderer.setScissorTest(false);
   }
